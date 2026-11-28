@@ -81,6 +81,20 @@
     return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
   };
 
+  /* Share of total 12-bin chroma energy landing on a chord's pitch classes (0..1).
+     Ukulele strums concentrate >= 0.48–0.88 of their energy in the chord; broadband speech stays ~0.25–0.42. */
+  DSP.chordEnergy = function (chroma, midis) {
+    let tot = 0, hit = 0;
+    const seen = {};
+    for (let i = 0; i < 12; i++) tot += chroma[i];
+    if (!tot) return 0;
+    for (const m of midis) {
+      const pc = ((m % 12) + 12) % 12;
+      if (!seen[pc]) { seen[pc] = 1; hit += chroma[pc]; }
+    }
+    return hit / tot;
+  };
+
   /* Onset (strum / pluck) detector based on spectral flux of successive magnitude frames. */
   /* The flux of steady noise is not zero: frame to frame, random bins rise by about a quarter of the total, all the
      time. A fixed threshold therefore fires on any room that is not silent. So the threshold adapts: an onset must

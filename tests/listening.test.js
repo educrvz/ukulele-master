@@ -89,6 +89,20 @@ for (const [name, s] of [
   }
   check('every chord-sequence lesson passes when played correctly', bad.length === 0, 'doses ' + bad.join(' '));
   check('every strum lesson knows its chords', H.UKE.DOSES.filter((d) => d.check && d.check.k === 'strum').every((d) => d.check.chords && d.check.chords.length));
+
+  // Regression: 2-strum-per-chord change lesson must NOT pass on 1 strum per chord, and MUST pass on 2 per chord.
+  const oneEach = ['C', 'G', 'C', 'G'].map((chord, i) => ({ at: 1.5 + i * 1.4, chord }));
+  const rOne = run({ k: 'chords', seq: ['C', 'G', 'C', 'G'], per: 2 }, H.mix(H.strums(8, oneEach), H.noise(8, 0.003)));
+  check('2-strum chord-change check rejects playing only 1 strum per chord (C-G-C-G)', !rOne.pass && !rOne.done && rOne.i === 0 && rOne.hits[0] === 0, `i=${rOne.i} hits=${JSON.stringify(rOne.hits)} pass=${rOne.pass}`);
+
+  const twoEach = ['C', 'C', 'G', 'G', 'C', 'C', 'G', 'G'].map((chord, i) => ({ at: 1.5 + i * 0.85, chord }));
+  const rTwo = run({ k: 'chords', seq: ['C', 'G', 'C', 'G'], per: 2 }, H.mix(H.strums(10, twoEach), H.noise(10, 0.003)));
+  check('2-strum chord-change check passes when 2 strums are played per chord', rTwo.pass && rTwo.done && rTwo.hits.every((h) => h >= 2), `i=${rTwo.i} hits=${JSON.stringify(rTwo.hits)} pass=${rTwo.pass}`);
+
+  // Regression: talking must register 0 false chord hits in ChordsCheck (not even hits[0]=1)
+  const talkLong = H.mix(H.voice(20, 0.05), H.noise(20, 0.003));
+  const rTalkChords = run({ k: 'chords', seq: ['C', 'G', 'C', 'G'], per: 2 }, talkLong);
+  check('20 s of talking registers 0 chord hits in ChordsCheck', !rTalkChords.pass && rTalkChords.hits.every((h) => h === 0) && rTalkChords.last === null, `hits=${JSON.stringify(rTalkChords.hits)} last=${rTalkChords.last}`);
 }
 
 // ── tuner and single notes

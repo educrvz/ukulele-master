@@ -321,6 +321,8 @@ dialog .card { margin-top: 0; }
 .stage-dock { flex: none; display: grid; gap: 8px; padding-top: 6px; }
 .dock-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .dock-tools .btn { width: 100%; }
+.reward-dock { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: stretch; }
+.reward-dock .btn { width: 100%; padding-inline: 12px; min-height: 48px; white-space: nowrap; }
 .dock-links { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 36px; }
 .link-btn { background: none; border: 0; color: var(--soft); font-weight: 700; font-size: .9rem; padding: 6px 8px; display: inline-flex; align-items: center; gap: 5px; }
 .link-btn.strong { color: var(--sea); font-weight: 800; }

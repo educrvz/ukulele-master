@@ -60,6 +60,21 @@
   const loud = (fr) => fr.rms > Math.max(0.006, 2.5 * (fr.floor || 0));
   const voiced = (fr) => fr.midi && fr.clarity > 0.8 && loud(fr);
   const CHORD_MIN = 0.72; // how closely the sound must match a chord's notes (1 = perfectly) to count as that chord
+  const CHORD_ENERGY_MIN = 0.45; // minimum share of chroma energy inside the chord's pitch classes (rejects broadband speech)
+
+  /* Shared chord matcher for StrumCheck, ChordsCheck, and ChangesCheck: requires both template cosine fit
+     and harmonic energy concentration in the chord's actual pitch classes. */
+  function matchChord(acc, cands) {
+    let best = null, bs = -1, second = -1;
+    for (const c of cands) {
+      const s = DSP.cosine(acc, c.t);
+      if (s > bs) { second = bs; bs = s; best = c; }
+      else if (s > second) second = s;
+    }
+    if (!best) return null;
+    const energy = DSP.chordEnergy(acc, best.midi);
+    return { id: best.id, fit: bs, energy, diff: second >= 0 ? bs - second : 1, ok: bs >= CHORD_MIN && energy >= CHORD_ENERGY_MIN };
+  }
 
   /* Tuner: every open string must sit within ±10 cents for about a quarter of a second.
      A plucked string holds its pitch; a voice or a bump does not. So the needle only moves once the last few
@@ -115,19 +130,19 @@
      it must contain that chord's notes (talking, counting aloud and room noise do not). */
   function StrumCheck(n, even, chords) {
     this.k = 'strum'; this.n = n; this.even = even; this.times = []; this.done = false; this.pass = false; this.stats = null;
-    this.cands = (chords || []).map((id) => DSP.chordTemplate(U.CHORDS[id].midi));    this.pending = null; this.rejected = 0;
+    this.cands = (chords || []).map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
+    this.pending = null; this.rejected = 0;
     this.trace = []; // why each candidate was or was not counted; read by the tests and handy when calibrating
   }
   StrumCheck.prototype.settle = function () {
     const p = this.pending; this.pending = null;
     if (!p || p.n < 2) return;
     // Strings keep ringing after the attack. A tap or a click vanishes at once; a long swell is not a strum either.
-    const after = p.rms / p.n / p.peak, rings = after >= 0.4 && after <= 2.5;
-    // With named chords: the sound must be made of that chord's notes. Without: it must at least be tones, not hiss.
-    // (Measured on synthetic strums: 0.82–0.97. Talking and room noise: mostly 0.3–0.7.)
-    const fit = this.cands.length ? Math.max(...this.cands.map((t) => DSP.cosine(p.acc, t))) : null;
-    const match = fit === null ? p.flat / p.n < 0.75 : fit >= CHORD_MIN;
-    this.trace.push({ t: Math.round(p.t), fit: fit === null ? null : +fit.toFixed(2), after: +after.toFixed(2), ok: rings && match });
+    const after = p.rms / p.n / p.peak, rings = after >= 0.25 && after <= 2.5;
+    // With named chords: must match both chord shape (cosine) and chord pitch-class energy (rejects speech formants).
+    const m = this.cands.length ? matchChord(p.acc, this.cands) : null;
+    const match = m === null ? p.flat / p.n < 0.75 : m.ok;
+    this.trace.push({ t: Math.round(p.t), fit: m === null ? null : +m.fit.toFixed(2), energy: m === null ? null : +m.energy.toFixed(2), after: +after.toFixed(2), ok: rings && match });
     if (this.trace.length > 80) this.trace.shift();
     if (!rings || !match) { this.rejected++; return; }
     this.times.push(p.t);
@@ -150,33 +165,42 @@
   };
   StrumCheck.prototype.progress = function () { return Math.min(1, this.times.length / this.n); };
 
-  /* A chord sequence. After each strum the sound is compared with the chords of this exercise. */
-  function ChordsCheck(ids) {
-    this.k = 'chords'; this.seq = ids; this.i = 0; this.hits = ids.map(() => 0); this.last = null; this.pending = null; this.done = false; this.pass = false;
-    this.cands = [...new Set(ids)].map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi) }));
+  /* A chord sequence. Requires `per` clean strums per box (default 1; 2 for two-strum chord-change drills).
+     Checks ring, room floor, cosine fit, and chord-energy concentration so talking and taps never advance it. */
+  function ChordsCheck(ids, per) {
+    this.k = 'chords'; this.seq = ids; this.per = Math.max(1, Number(per) || 1);
+    this.i = 0; this.hits = ids.map(() => 0); this.last = null; this.pending = null; this.rejected = 0; this.done = false; this.pass = false;
+    this.cands = [...new Set(ids)].map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
   }
   ChordsCheck.prototype.classify = function () {
     const p = this.pending; this.pending = null;
     if (!p || p.n < 2) return;
-    let best = null, bs = -1;
-    for (const c of this.cands) { const s = DSP.cosine(p.acc, c.t); if (s > bs) { bs = s; best = c.id; } }
-    if (bs < CHORD_MIN) return; // not close to any chord of this exercise: a voice, a noise, or a muffled strum
+    const after = p.rms / p.n / p.peak, rings = after >= 0.2 && after <= 2.5;
+    const m = matchChord(p.acc, this.cands);
+    if (!rings || !m || !m.ok || (this.cands.length > 1 && m.diff < 0.04)) { this.rejected++; return; }
+    const best = m.id;
     this.last = best;
     if (best === this.seq[this.i]) this.hits[this.i]++;
-    else if (this.i + 1 < this.seq.length && best === this.seq[this.i + 1] && this.hits[this.i] > 0) { this.i++; this.hits[this.i] = 1; }
-    if (this.i === this.seq.length - 1 && this.hits[this.i] >= 1) this.done = this.pass = true;
+    else if (this.i + 1 < this.seq.length && best === this.seq[this.i + 1] && this.hits[this.i] >= this.per) { this.i++; this.hits[this.i] = 1; }
+    else if (this.hits[this.i] < this.per) this.hits[this.i] = 0;
+    if (this.i === this.seq.length - 1 && this.hits[this.i] >= this.per) this.done = this.pass = true;
   };
   ChordsCheck.prototype.feed = function (fr) {
     if (this.done) return;
-    if (fr.onset) { this.classify(); this.pending = { t: fr.t, acc: new Float32Array(12), n: 0 }; return; }
+    if (fr.onset) { this.classify(); if (!this.done) this.pending = { t: fr.t, peak: fr.rms, acc: new Float32Array(12), n: 0, rms: 0 }; return; }
     const p = this.pending;
-    if (p && fr.t - p.t >= 170 && fr.rms > 0.004) {
-      const c = fr.chroma();
-      for (let i = 0; i < 12; i++) p.acc[i] += c[i];
-      if (++p.n >= 5) this.classify();
-    }
+    if (!p) return;
+    if (fr.t - p.t < 150) { p.peak = Math.max(p.peak, fr.rms); return; }
+    if (!loud(fr)) return;
+    const c = fr.chroma();
+    for (let i = 0; i < 12; i++) p.acc[i] += c[i];
+    p.rms += fr.rms;
+    if (++p.n >= 5) this.classify();
   };
-  ChordsCheck.prototype.progress = function () { return (this.i + (this.hits[this.i] > 0 ? 1 : 0)) / this.seq.length; };
+  ChordsCheck.prototype.progress = function () {
+    const done = this.hits.reduce((sum, h) => sum + Math.min(this.per, h), 0);
+    return done / (this.seq.length * this.per);
+  };
 
   /* Hands-free alternating chord-change counter for timed drills (30s bonus & 60s changes).
      Counts each clean switch A → B or B → A automatically; ignores repeated strums of the same chord,
@@ -185,17 +209,15 @@
     this.k = 'changes'; this.pair = [a, b];
     this.count = 0; this.last = null; this.next = null; this.heard = null;
     this.rejected = 0; this.pending = null; this.done = false; this.pass = false;
-    this.cands = [a, b].map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi) }));
+    this.cands = [a, b].map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
   }
   ChangesCheck.prototype.settle = function () {
     const p = this.pending; this.pending = null;
     if (!p || p.n < 2) return;
-    const after = p.rms / p.n / p.peak, rings = after >= 0.35 && after <= 2.5;
-    if (!rings) { this.rejected++; return; }
-    const s0 = DSP.cosine(p.acc, this.cands[0].t), s1 = DSP.cosine(p.acc, this.cands[1].t);
-    const best = s0 >= s1 ? this.cands[0].id : this.cands[1].id;
-    const bs = Math.max(s0, s1), other = Math.min(s0, s1);
-    if (bs < CHORD_MIN || bs - other < 0.04) { this.rejected++; return; }
+    const after = p.rms / p.n / p.peak, rings = after >= 0.2 && after <= 2.5;
+    const m = matchChord(p.acc, this.cands);
+    if (!rings || !m || !m.ok || m.diff < 0.04) { this.rejected++; return; }
+    const best = m.id;
     this.heard = best;
     if (this.last === null) {
       this.last = best;
@@ -214,7 +236,7 @@
     const p = this.pending;
     if (!p) return;
     if (fr.t - p.t < 65) { p.peak = Math.max(p.peak, fr.rms); return; }
-    if (fr.rms <= 0.004) return;
+    if (!loud(fr)) return;
     const c = fr.chroma();
     for (let i = 0; i < 12; i++) p.acc[i] += c[i];
     p.rms += fr.rms;
@@ -228,7 +250,7 @@
     if (spec.k === 'notes') return new NotesCheck(spec.seq.map(([s, f]) => U.OPEN[s] + f));
     if (spec.k === 'strum') return new StrumCheck(spec.n, spec.even, spec.chords);
     if (spec.k === 'changes') return new ChangesCheck(spec.pair[0], spec.pair[1]);
-    return new ChordsCheck(spec.seq);
+    return new ChordsCheck(spec.seq, spec.per);
   }
 
   /* Recordings live in IndexedDB on this device only. */
