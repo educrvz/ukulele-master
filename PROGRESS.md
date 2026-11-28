@@ -1,5 +1,16 @@
 # Progress log
 
+## 2026-11-28 — Fix mic chord-change false pass & voice rejection via chord energy (Gemini)
+- **Root cause (reproduced on Edu's real Scrawl `audio.wav`):**
+  1. `ChordsCheck` (`js/mic.js`) accepted **1 strum per box** (`hits[i] > 0`, `hits[i] >= 1`) and `js/song-goal.js` passed `{ k: 'chords', seq: [...s.chords, ...s.chords] }` without a per-chord count, so playing `1 C → 1 G → 1 C → 1 G` passed an exercise asking for **2 slow downstrums per chord**.
+  2. `ChordsCheck` had no ring check (`after`), no room-floor gate (`loud(fr)`), no chord-margin check, and none of the chord checks verified pitch-class energy concentration (`inChord`). On Edu's real recording, pure talking (`0..26.5 s`) hit `cosine = 0.727` with only `36%` of chroma energy in the chord (`inChord = 0.36`), triggering false chord hits before he played, whereas real ukulele strums measured `inChord = 0.68–0.76`.
+- **Changed:**
+  - Added `DSP.chordEnergy(chroma, midis)` in `js/dsp.js` and a shared `matchChord(acc, cands)` helper in `js/mic.js` requiring both `CHORD_MIN` (`0.72`) and `CHORD_ENERGY_MIN` (`0.45`) across `StrumCheck`, `ChordsCheck`, and `ChangesCheck`.
+  - Updated `ChordsCheck(ids, per)` to enforce `per` consecutive strums per box (resetting the current box's count if an early switch occurs), verify ring (`after >= 0.2 && after <= 2.5`), adaptive loudness (`loud(fr)`), and candidate margin (`diff >= 0.04`).
+  - Wired `per: 2` for `change` lessons in `js/song-goal.js` and updated live chord boxes to display `0/2`, `1/2`, `✓` progress plus clear next-strum guidance.
+- **Checks:** `node --check js/*.js sw.js`; `node tests/listening.test.js` (43/43, including 3 new regression tests for `per: 2` rejection on 1-each, pass on 2-each, and 0 voice hits); re-ran Edu's real 46.5 s `audio.wav` reproduction (`0` false hits during 26.5 s of talking; `1 C → 1 G → 1 C → 1 G` properly rejected); `node tests/song-api.test.js`; `node tests/migrate.test.js`; `python3 tests/smoke.py` (56/56); `git diff --check` clean.
+- **Unfinished / next step:** Shipped via PR on branch `fix/mic-chord-change-verification`; real-ukulele testing of a full `2 C → 2 G → 2 C → 2 G` pass on production remains for Edu's next session.
+
 ## 2026-11-28 — Play-along pattern matches 2-strum + pause chord-change instructions (Gemini)
 - **Changed:** Extracted `SongGoal.playSpec(goal, step)` in `js/song-goal.js` so play-along audio matches each lesson's written cue:
   - `change` steps now play `pat: 'D.D.....'` at `<= 68 BPM` (2 slow downstrums + 2-beat pause to switch fingers, then 2 slow downstrums on the second chord), and clear the active chord highlight during the pause beats instead of playing 4 strums with no pause.

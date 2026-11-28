@@ -443,8 +443,23 @@
           <div class="dots">${Array.from({ length: c.n }, (_, i) => `<i class="${i < c.times.length ? 'on' : ''}"></i>`).join('')}</div></div>`;
       }
       if (c.k === 'chords') {
-        return `<div class="live-strip"><div class="seq live">${c.seq.map((id, i) => `<div class="box compact-box${i < c.i || (i === c.i && c.done) ? ' hit' : i === c.i ? ' next' : ''}"><b>${CHORDS[id].sym}</b><small>${CHORDS[id].pt}</small></div>`).join('')}</div>
-          <p class="read">${c.last ? T('Hearing', 'Ouvindo') + ' <b>' + CHORDS[c.last].label + '</b>' : T('Play the chords in order…', 'Toque os acordes em ordem…')}</p></div>`;
+        const per = c.per || 1;
+        const activeIdx = c.hits[c.i] >= per && c.i + 1 < c.seq.length ? c.i + 1 : c.i;
+        const targetId = c.seq[activeIdx];
+        const need = per - Math.min(per, c.hits[activeIdx] || 0);
+        const readTxt = !c.last
+          ? T(`Play ${per}× ${CHORDS[targetId].label}…`, `Toque ${per}× ${CHORDS[targetId].label}…`)
+          : c.hits[c.i] >= per && c.i + 1 < c.seq.length
+            ? T(`${CHORDS[c.seq[c.i]].sym} ✓ · now ${per}× ${CHORDS[targetId].label}`, `${CHORDS[c.seq[c.i]].sym} ✓ · agora ${per}× ${CHORDS[targetId].label}`)
+            : c.last === targetId
+              ? T(`Heard ${CHORDS[c.last].sym} · ${need} more`, `Ouvi ${CHORDS[c.last].sym} · falta ${need}`)
+              : T(`Heard ${CHORDS[c.last].sym} — need ${need} more ${CHORDS[targetId].sym}`, `Ouvi ${CHORDS[c.last].sym} — falta ${need} de ${CHORDS[targetId].sym}`);
+        return `<div class="live-strip"><div class="seq live">${c.seq.map((id, i) => {
+          const hit = i < c.i || c.hits[i] >= per;
+          const isNext = !hit && i === activeIdx;
+          const cnt = Math.min(per, c.hits[i] || 0);
+          return `<div class="box compact-box${hit ? ' hit' : isNext ? ' next' : ''}"><b>${CHORDS[id].sym}</b><small>${CHORDS[id].pt}</small>${per > 1 ? `<i>${hit ? '✓' : `${cnt}/${per}`}</i>` : ''}</div>`;
+        }).join('')}</div><p class="read">${readTxt}</p></div>`;
       }
       return '';
     }
@@ -1016,7 +1031,7 @@
         Player.stop();
         const spec = s.kind === 'open' ? { k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }
           : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
-            : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords] }
+            : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
               : { k: 'strum', n: 12, even: true, chords: songChordList(g) };
         liveCheck = makeCheck(spec);
         liveKind = 'lesson';
