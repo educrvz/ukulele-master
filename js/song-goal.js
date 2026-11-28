@@ -103,6 +103,25 @@
     };
   }
 
+  /* Deterministic play-along spec matching each step's written instruction. */
+  function playSpec(goal, step) {
+    const song = goal?.song;
+    const beats = song?.beats === 3 ? 3 : 4;
+    const basePat = beats === 3 ? 'D.D.D.' : 'D.D.D.D.';
+    const tempo = song?.tempo || 72;
+    const firstChord = song?.sections?.[0]?.bars?.[0]?.[0] || 'C';
+    if (step.kind === 'open') return { notes: [[0, 0], [1, 0], [2, 0], [3, 0]], bpm: 68, click: false };
+    if (step.kind === 'change') return { seq: step.chords, pat: 'D.D.....', bpm: Math.min(68, tempo), click: true };
+    if (step.kind === 'chord') return { seq: [step.chord], pat: 'D.D.D.D.', bpm: Math.min(72, tempo), click: true };
+    if (step.kind === 'downstrum') return { seq: [firstChord], pat: basePat, bpm: Math.min(76, tempo), click: true };
+    if (step.kind === 'pulse') return { seq: [firstChord], pat: basePat, bpm: Math.min(82, tempo), click: true };
+    if (step.kind === 'section' && song?.sections?.[step.section]) {
+      return { seq: song.sections[step.section].bars.slice(0, 8).map((b) => b[0]), pat: basePat, bpm: Math.min(86, tempo), click: true, byBar: true };
+    }
+    const allBars = song ? song.sections.flatMap((x) => x.bars).slice(0, 12).map((b) => b[0]) : ['C'];
+    return { seq: allBars.length ? allBars : ['C'], pat: basePat, bpm: Math.min(86, tempo), click: true, byBar: true };
+  }
+
   /* Healthy weekly rhythm (ADR 0004): distinct non-tuning practice days in Mon–Sun weeks vs WEEKLY_TARGET. */
   function computeWeeklyMomentum(history, nowIso) {
     const days = new Set((history || []).filter((h) => h.id !== 'tuning' && h.date).map((h) => h.date));
@@ -850,9 +869,9 @@
       render();
     }
 
-    function highlightChordCards(chordId) {
-      document.querySelectorAll('.goal-diagram[data-chord]').forEach((el) => el.classList.toggle('active-play', el.dataset.chord === chordId));
-      document.querySelectorAll('.bar-chip[data-chord]').forEach((el) => el.classList.toggle('active-play', el.dataset.chord === chordId));
+    function highlightChordCards(chordId, barIdx) {
+      document.querySelectorAll('.goal-diagram[data-chord]').forEach((el) => el.classList.toggle('active-play', Boolean(chordId) && el.dataset.chord === chordId));
+      document.querySelectorAll('.bar-chip[data-bi]').forEach((el) => el.classList.toggle('active-play', barIdx != null ? Number(el.dataset.bi) === barIdx : Boolean(chordId) && el.dataset.chord === chordId));
     }
 
     async function action(b) {
@@ -959,7 +978,7 @@
         const p = plan(g, today()), s = activeStep(g, p);
         if (Player.on) {
           Player.stop();
-          highlightChordCards(null);
+          highlightChordCards(null, null);
           document.querySelectorAll('.slot.on').forEach((el) => el.classList.remove('on'));
           b.innerHTML = `${icon('play')} ${T('Play along', 'Tocar junto')}`;
           b.classList.remove('sea');
@@ -968,24 +987,17 @@
         if (listening) { listening = false; liveCheck = null; liveKind = null; await Mic.stop(); }
         b.innerHTML = `${icon('stop')} ${T('Stop', 'Parar')}`;
         b.classList.add('sea');
-        if (s.kind === 'open') {
-          await Player.start({ notes: [[0, 0], [1, 0], [2, 0], [3, 0]] }, 68, { click: false });
+        const spec = playSpec(g, s);
+        if (spec.notes) {
+          await Player.start({ notes: spec.notes }, spec.bpm, { click: spec.click });
           return;
         }
-        const seq = s.chord ? [s.chord]
-          : s.chords ? s.chords
-            : g.song
-              ? (s.section != null
-                ? g.song.sections[s.section].bars.flat().filter((c, i, a) => i === 0 || c !== a[i - 1]).slice(0, 8)
-                : g.song.sections.flatMap((x) => x.bars.flat()).filter((c, i, a) => i === 0 || c !== a[i - 1]).slice(0, 8))
-              : ['C'];
-        const playSeq = s.kind === 'downstrum' ? [seq[0] || 'C'] : (seq.length ? seq : ['C']);
-        const pat = g.song?.beats === 3 ? 'D.D.D.' : 'D.D.D.D.';
-        await Player.start({ seq: playSeq, pat }, Math.min(86, g.song?.tempo || 72), {
-          click: true,
+        await Player.start({ seq: spec.seq, pat: spec.pat }, spec.bpm, {
+          click: spec.click,
           onSlot: (slot, ci) => {
             document.querySelectorAll('.slot').forEach((el) => el.classList.toggle('on', Number(el.dataset.slot) === slot));
-            highlightChordCards(playSeq[ci]);
+            const isPause = s.kind === 'change' && slot >= 4;
+            highlightChordCards(isPause ? null : spec.seq[ci], spec.byBar ? ci : null);
           },
         });
         if (Snd.mode === 'synth') {
@@ -1233,5 +1245,5 @@
     };
   }
 
-  window.SongGoal = { init, parseSong, songSteps, plan, computeWeeklyMomentum };
+  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, computeWeeklyMomentum };
 })();

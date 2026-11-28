@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-28 — Play-along pattern matches 2-strum + pause chord-change instructions (Gemini)
+- **Changed:** Extracted `SongGoal.playSpec(goal, step)` in `js/song-goal.js` so play-along audio matches each lesson's written cue:
+  - `change` steps now play `pat: 'D.D.....'` at `<= 68 BPM` (2 slow downstrums + 2-beat pause to switch fingers, then 2 slow downstrums on the second chord), and clear the active chord highlight during the pause beats instead of playing 4 strums with no pause.
+  - `section` and `playthrough` play-along now preserve consecutive repeated bars (`bars.map((b) => b[0])`) and highlight the exact active bar index (`data-bi`) in sync.
+- **Why:** Edu caught via Scrawl on Step 8 (`F to C`) that the text said "Two slow downstrums on F, pause, then two on C" while Play Along strummed each chord four times back-to-back.
+- **Checks:** `node --check js/*.js sw.js`; `node tests/listening.test.js` (40/40); `node tests/song-api.test.js`; `node tests/migrate.test.js`; `python3 tests/smoke.py` (56/56, including explicit `SongGoal.playSpec` check verifying `D.D.....` + pause on `change` steps); `git diff --check` clean.
+- **Unfinished / next step:** Shipped to production via PR #11 on `ukulele-master-two.vercel.app`; existing `uke-master-v1` progress preserved without reset.
+
 ## 2026-11-27 — Hands-free automatic chord-change counting via microphone (Gemini)
 - **Changed:** Replaced manual tap-after-every-switch counting in both **One-minute changes** (Tools drawer) and the **30s Bonus Jam** (`js/song-goal.js`) with hands-free microphone detection (`ChangesCheck` in `js/mic.js`).
   - `ChangesCheck(a, b)` listens to alternating strums between chord A and chord B, counts only genuine switches (`A → B` or `B → A`), ignores repeated strums of the same chord, desk taps, room noise, talking, and unrelated chords, and highlights the chord just heard (green) and next target chord (amber) live alongside a mic level bar.
