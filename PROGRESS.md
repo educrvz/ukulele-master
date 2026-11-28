@@ -1,5 +1,19 @@
 # Progress log
 
+| ID | Item | Stage | Updated | Link |
+|---|---|---|---|---|
+| uke-1 | Real-ukulele microphone check; tune thresholds (`CHORD_MIN` 0.72 in `js/mic.js`) if strums are missed | deployed | 2026-11-23 | |
+| uke-2 | Real install on an iPhone/Android home screen (PWA, wake lock, vibration) | deployed | 2026-11-23 | |
+| uke-3 | Approve Notion's GitHub connection inside Notion (rich repo previews) | captured | 2026-11-23 | |
+| uke-4 | Lighthouse PWA audit not run | captured | 2026-11-23 | |
+| uke-5 | Choose a capped lookup backend for one-step arbitrary-song analysis (?) | captured | 2026-11-19 | |
+| uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | |
+
+## 2026-11-28 — Items table for Supervisor (Claude Sonnet, Supervisor U12)
+The table at the top lists open items by stage (captured, in progress, fixed, deployed, tested, dropped).
+Supervisor reads it for the morning brief; update a row's Stage and Updated date when an item moves.
+Drafted from the latest Open lines, Edu to trim.
+
 ## 2026-11-28 — Fix mic chord-change false pass & voice rejection via chord energy (Gemini)
 - **Root cause (reproduced on Edu's real Scrawl `audio.wav`):**
   1. `ChordsCheck` (`js/mic.js`) accepted **1 strum per box** (`hits[i] > 0`, `hits[i] >= 1`) and `js/song-goal.js` passed `{ k: 'chords', seq: [...s.chords, ...s.chords] }` without a per-chord count, so playing `1 C → 1 G → 1 C → 1 G` passed an exercise asking for **2 slow downstrums per chord**.
