@@ -94,6 +94,12 @@ with sync_playwright() as p:
     pg.click('#top-song')
     pg.click('[data-goal-act="jump-step"][data-step="change:C:F"]')
     check('2-chord change shows both chord pairs', pg.locator('.pair-stack .goal-diagram').count() == 2)
+    check('change play-along uses 2 strums + pause (not 4 strums)', pg.evaluate("""(() => {
+      const g = __uke.S().goal;
+      const step = SongGoal.songSteps(g).find((s) => s.id === 'change:C:F');
+      const spec = SongGoal.playSpec(g, step);
+      return spec.pat === 'D.D.....' && spec.seq.join(':') === 'C:F' && spec.bpm <= 68;
+    })()"""))
     check_no_scroll(pg, '2-chord change lesson (C to F)')
 
     pg.click('#top-song')
