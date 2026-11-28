@@ -73,12 +73,15 @@ with sync_playwright() as p:
     pg.click('[data-goal-act="continue"]')
     check('hard check-in keeps lesson', 'open strings' in pg.locator('.lesson-title').inner_text())
 
-    # Complete open strings (easy) -> reward -> downstrum
+    # Complete open strings (easy) -> reward -> verify Again button goes back, then Next -> downstrum
     pg.click('[data-goal-act="reveal-checkin"]')
     pg.click('[data-goal-act="check"][data-result="easy"]')
     check('reward shows weekly momentum', pg.locator('.rhythm-card').count() == 1 and '1/4' in pg.locator('.rhythm-head').inner_text())
+    check('reward dock has Again (left), Done (center), Next (right)', pg.locator('.reward-dock [data-goal-act="retry-step"]').count() == 1 and pg.locator('.reward-dock [data-goal-act="done-today"]').count() == 1 and pg.locator('.reward-dock [data-goal-act="continue"]').count() == 1)
     check_no_scroll(pg, 'reward stage (easy)')
-    pg.click('[data-goal-act="continue"]')
+    pg.click('[data-goal-act="retry-step"]')
+    check('Again returns to the exact step just practiced', 'open strings' in pg.locator('.lesson-title').inner_text())
+    pg.click('[data-goal-act="back-next"]')
     check('next lesson is downstrum with finger guide', 'downstrum' in pg.locator('.lesson-title').inner_text() and pg.locator('svg.strum-guide').count() == 1)
     check('plan recalculates after check-in', pg.evaluate('SongGoal.plan(__uke.S().goal, "2026-11-26").remaining') < remaining)
     check('history distinguishes self report', pg.evaluate("__uke.S().goal.history[0].evidence === 'self'"))

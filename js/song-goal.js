@@ -111,7 +111,7 @@
     const tempo = song?.tempo || 72;
     const firstChord = song?.sections?.[0]?.bars?.[0]?.[0] || 'C';
     if (step.kind === 'open') return { notes: [[0, 0], [1, 0], [2, 0], [3, 0]], bpm: 68, click: false };
-    if (step.kind === 'change') return { seq: step.chords, pat: 'D.D.....', bpm: Math.min(68, tempo), click: true };
+    if (step.kind === 'change') return { seq: step.chords, pat: beats === 3 ? 'D.D...' : 'D.D.....', bpm: Math.min(68, tempo), click: true };
     if (step.kind === 'chord') return { seq: [step.chord], pat: 'D.D.D.D.', bpm: Math.min(72, tempo), click: true };
     if (step.kind === 'downstrum') return { seq: [firstChord], pat: basePat, bpm: Math.min(76, tempo), click: true };
     if (step.kind === 'pulse') return { seq: [firstChord], pat: basePat, bpm: Math.min(82, tempo), click: true };
@@ -423,7 +423,9 @@
       if (s.kind === 'open') return T('Pluck from face to floor: G (Sol), C (Dó), E (Mi), A (Lá) — no fingers on frets.', 'Toque do rosto ao chão: G (Sol), C (Dó), E (Mi), A (Lá) — sem apertar casas.');
       if (s.kind === 'downstrum') return T('Curl your index finger softly (leave your thumb out) and brush down with the nail side.', 'Curve de leve o indicador (sem usar o polegar) e deslize para baixo com o lado da unha.');
       if (s.kind === 'chord') return T(`Form ${name(s.chord)}. Pluck each string to check clarity, then four slow downstrums.`, `Monte ${name(s.chord)}. Toque cada corda para conferir o som e faça quatro batidas lentas.`);
-      if (s.kind === 'change') return T(`Two slow downstrums on ${name(s.chords[0])}, pause, then two on ${name(s.chords[1])}.`, `Duas batidas lentas em ${name(s.chords[0])}, pause, depois duas em ${name(s.chords[1])}.`);
+      if (s.kind === 'change') return song?.beats === 3
+        ? T(`Strum beats 1–2 on ${name(s.chords[0])}, switch on beat 3, then beats 1–2 on ${name(s.chords[1])}.`, `Toque nos tempos 1–2 em ${name(s.chords[0])}, troque no tempo 3, depois 1–2 em ${name(s.chords[1])}.`)
+        : T(`Strum beats 1–2 on ${name(s.chords[0])}, use beats 3–4 to switch, then beats 1–2 on ${name(s.chords[1])}.`, `Toque nos tempos 1–2 em ${name(s.chords[0])}, use os tempos 3–4 para trocar, depois 1–2 em ${name(s.chords[1])}.`);
       if (s.kind === 'pulse') return T(`Count 1–${song?.beats || 4} steadily. One gentle downstrum on each beat.`, `Conte 1–${song?.beats || 4} firme. Uma batida suave para baixo em cada tempo.`);
       if (s.kind === 'section') return T('One slow downstrum per beat. Pause at chord changes, then connect them.', 'Uma batida lenta por tempo. Pause nas trocas e depois conecte.');
       return T('Play from start to finish at your own steady pace. Note the trickiest change.', 'Toque do início ao fim no seu ritmo. Observe a troca mais difícil.');
@@ -637,9 +639,10 @@
           ${showSafari ? `<button type="button" class="safari-tip" data-act="sheet" data-tab="diary">${T('Tip: keep progress safe — export backup or add to Home Screen →', 'Dica: proteja seu progresso — exporte cópia ou adicione à Tela de Início →')}</button>` : ''}
         </div>
         <footer class="stage-dock">
-          <div class="dock-tools">
-            <button type="button" class="btn ghost" data-goal-act="done-today">${T('Done for today', 'Fim por hoje')}</button>
-            <button type="button" class="btn" data-goal-act="continue">${T('Next step →', 'Próximo passo →')}</button>
+          <div class="reward-dock">
+            <button type="button" class="btn sm ghost" data-goal-act="retry-step">← ${T('Again', 'Repetir')}</button>
+            <button type="button" class="btn" data-goal-act="done-today">${T('Done for today', 'Fim por hoje')}</button>
+            <button type="button" class="btn sm ghost" data-goal-act="continue">${T('Next', 'Próximo')} →</button>
           </div>
         </footer>
       </section>`;
@@ -1104,6 +1107,13 @@
 
       if (act === 'section-chord') {
         sectionChord = b.dataset.chord;
+        render(); return;
+      }
+
+      if (act === 'retry-step') {
+        stopAudioAndMic();
+        if (rewardState?.step?.id) previewStepId = rewardState.step.id;
+        rewardState = null; restMode = false; bonus = null; checkinOpen = false;
         render(); return;
       }
 

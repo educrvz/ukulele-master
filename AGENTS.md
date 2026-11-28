@@ -12,7 +12,7 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 - Test before every push: `python3 tests/smoke.py` (headless Playwright; must print "All checks passed."). Also run `node tests/song-api.test.js` when changing the lookup route.
 - Touching `js/dsp.js` or `js/mic.js`? Also run `node tests/listening.test.js` (no browser needed; must print "All listening checks passed."). To hear what the checks make of a real recording: `python3 tests/fake-mic.py recording.wav` (replays it as the microphone) or `node tests/lib/trace.js recording.wav` (per-sound scores). Do not commit personal voice recordings: the repo is public.
 - Visual check: `python3 tests/shots.py <folder>` writes phone, desktop and dark-mode screenshots. Look at them.
-- Deploy: merge to `main`; Vercel (project `ukulele-master`) serves the private app and posts a preview link on every pull request; check the preview before merging. GitHub Pages redirects to the private address and transfers local progress in the URL fragment.
+- Deploy: merge verified fixes directly to `main`; Vercel (project `ukulele-master`) deploys automatically to `https://ukulele-master-two.vercel.app/`. Edu is the sole user and his saved history lives on the production origin, so do not ask him to test on a separate blank preview URL — verify with tests/screenshots locally and ship to production while preserving `uke-master-v1`. GitHub Pages redirects to the private address and transfers local progress in the URL fragment.
 - Learner's record and app guide live in Notion; links are in `docs/RUNBOOK.md`. Update the Notion app guide's change history when shipping something the learner will notice.
 
 ## Layout
