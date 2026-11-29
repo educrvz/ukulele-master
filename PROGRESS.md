@@ -1,13 +1,21 @@
 # Progress log
 
-| ID | Item | Stage | Updated | Link |
-|---|---|---|---|---|
-| uke-1 | Real-ukulele microphone check; tune thresholds (`CHORD_MIN` 0.72 in `js/mic.js`) if strums are missed | deployed | 2026-11-23 | |
-| uke-2 | Real install on an iPhone/Android home screen (PWA, wake lock, vibration) | deployed | 2026-11-23 | |
-| uke-3 | Approve Notion's GitHub connection inside Notion (rich repo previews) | captured | 2026-11-23 | |
-| uke-4 | Lighthouse PWA audit not run | captured | 2026-11-23 | |
-| uke-5 | Choose a capped lookup backend for one-step arbitrary-song analysis (?) | captured | 2026-11-19 | |
-| uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | |
+| ID | Item | Stage | Updated | Link | Context | Next action | Completion criteria | Waiting on | Review date |
+|---|---|---|---|---|---|---|---|---|---|
+| uke-1 | Real-ukulele microphone check; tune thresholds (`CHORD_MIN` 0.72 in `js/mic.js`) if strums are missed | in progress | 2026-11-29 | [Calibration evidence](docs/microphone-calibration.md) · [Notion check](https://app.notion.com/p/427eeae1044a812c946ddfc24ccf4eae) | PR #12 fixes early completion. Replay checked; Edu says the last attempt worked well, with one possible earlier miss not localized. Thresholds unchanged. | Identify the possibly missed chord/exercise or review the next normal practice; tune only a confirmed missed clean strum. | Correct full sequence advances once per strum; speech and early switches cannot complete it; listening/browser checks pass after any tuning. | Edu — chord/exercise for possible miss or next practice result | 2026-11-30 |
+| uke-2 | Real install on an iPhone/Android home screen (PWA, wake lock, vibration) | deployed | 2026-11-23 | | | | | | |
+| uke-3 | Approve Notion's GitHub connection inside Notion (rich repo previews) | captured | 2026-11-23 | | | | | | |
+| uke-4 | Lighthouse PWA audit not run | captured | 2026-11-23 | | | | | | |
+| uke-5 | Choose a capped lookup backend for one-step arbitrary-song analysis (?) | captured | 2026-11-19 | | | | | | |
+| uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
+
+## 2026-11-29 — uke-1 real-recording replay; live check still open (Codex)
+- **Changed:** Set `uke-1` to **in progress**, updated today, and added context, direct links, completion criteria, Waiting on Edu and review date **2026-11-30**. Added [calibration evidence](docs/microphone-calibration.md) and a duplicate-checked [Notion follow-up](https://app.notion.com/p/427eeae1044a812c946ddfc24ccf4eae), linked to Ukulele Master. App code, thresholds and saved progress are unchanged.
+- **Evidence:** Recovered the original private Scrawl WAV (42.752 s; source identity and checksum in the report) and replayed it through the real Node DSP/check harness and headless Chromium’s actual microphone/dual-analyser path. Both two-strum C/G/C/G checks register no hits during opening speech and reject the incomplete attempt. However, both accept only three playing events (C/G/G), while the general strum counter accepts one speech fragment; this is not a verified correct full performance. The earlier log describes 46.5 s; that input/duration discrepancy remains unreconciled, so its numbers are preserved as historical evidence.
+- **Learner feedback:** Edu reports, “I think one was missed, but the last one worked well.” The latest live attempt worked; the possible earlier miss has not been localized. Asked whether both attempts were the same C/G exercise; no new recording is required.
+- **Decision:** Keep `CHORD_MIN = 0.72`, energy minimum `0.45`, and pair margin `0.04`. Clear chord-sequence events already have fit 0.882–0.979 in Chromium; lowering the fit gate alone is not justified while speech can pass the faster counter. No personal recording or transcript is committed.
+- **Checks:** `node tests/listening.test.js` (“All listening checks passed.”); `python3 tests/smoke.py` (“All checks passed.”); `node tests/migrate.test.js`; `node tests/song-api.test.js`; private Node and Chromium replay results recorded above. `git diff --check` clean.
+- **Unfinished / next step:** Identify the chord/exercise for the possible miss, or review the next normal practice in the existing production browser. Confirm clean strums advance once each, speech does not advance, and early switches cannot pass. No new recording is required just to report the outcome. Review on 2026-11-30; tune only against confirmed misses, then rerun listening/browser checks. `uke-1` is not fixed; real phone installation remains `uke-2`.
 
 ## 2026-11-28 — Items table for Supervisor (Claude Sonnet, Supervisor U12)
 The table at the top lists open items by stage (captured, in progress, fixed, deployed, tested, dropped).
