@@ -32,12 +32,12 @@ with sync_playwright() as p:
     page.select_option('#profile', 'theo')
     page.wait_for_url('**profile=theo')
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
-    assert page.locator('[data-act="lang"]').count() == 2
+    assert page.evaluate('__uke.S().lang') == 'en'
+    assert page.evaluate('__uke.S().goal.title') == 'One Love'
+    assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
+    assert page.evaluate('__uke.S().goal.mastery') == {}
     assert page.evaluate("RecStore.all().then(a => a.length)") == 0
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
-    page.click('[data-act="lang"][data-l="en"]')
-    page.click('[data-goal-act="pick-song"]:not([data-title="Three Little Birds"]) >> nth=0')
-    page.click('#goal-setup button[type="submit"]')
     page.click('[data-goal-act="tune-self"]')
     page.click('[data-goal-act="next-hold"]')
     theo_title = page.evaluate('__uke.S().goal.title')

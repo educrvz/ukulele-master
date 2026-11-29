@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '4.4.0';
+  const VERSION = '4.4.1';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -20,6 +20,24 @@
     S.journeyVersion = 3; S.journeyStartedAt = Date.now(); save();
   }
   migrateJourney();
+
+  // Edu's requested setup for Theo (2026-11-29). Apply once, never on Edu's key.
+  // Keep an existing matching journey; archive any earlier test song before switching.
+  const theoSetup = 'one-love-2026-12-31';
+  if (profile.id === 'theo' && !S.appliedSetups?.includes(theoSetup)) {
+    const song = SongGoal.parseSong(SONG_CATALOG.find((s) => s.title === 'One Love' && s.artist === 'Bob Marley & The Wailers'));
+    const sameSong = S.goal?.title?.toLowerCase() === 'one love' && /bob marley/i.test(S.goal?.artist || '');
+    if (!sameSong) {
+      if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
+      S.goal = { title: song.title, artist: song.artist, minutes: 15,
+        skill: { tune: false, strum: false, chords: [] }, song,
+        mastery: {}, history: [], tunedOn: null };
+    } else if (!S.goal.song) S.goal.song = song;
+    S.goal.date = '2026-12-31';
+    S.lang = 'en'; S.onboarded = true;
+    (S.appliedSetups ||= []).push(theoSetup);
+    save();
+  }
 
   const T = (en, pt) => (S.lang === 'pt' ? pt : en);
   const L = (o) => (o ? o[S.lang === 'pt' ? 'pt' : 'en'] : '');

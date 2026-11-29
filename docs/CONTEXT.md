@@ -6,6 +6,8 @@ Ukulele Master is a personal practice game for Eduardo (Edu) and his son Theo, l
 
 The Notion page *Ukulele — lessons, visuals & progress* holds Edu's earlier teaching rules and history. The app stores new song check-ins on the device; they are not automatically synchronized to Notion.
 
+On 2026-11-29 Edu confirmed the profile switch works and requested Theo's goal: **One Love — Bob Marley**, English, target **2026-12-31**. A one-time setup in `js/app.js` applies this when Theo next opens the updated app, using the existing 15 min/day default for a new goal. It archives a different test song or preserves a matching One Love journey. `appliedSetups` prevents repeated resets; later learner edits stay authoritative. Edu's storage is never involved. The bundled arrangement contains sourced intro/chorus/verse teaching excerpts in C, not a full transcription or the original recording's key.
+
 ## Product shape
 
 - **Single-screen stage:** song and target date first, then a daily GCEA live tuner (once per calendar day, reopenable anytime), one-screen song lessons with side-by-side paired diagrams, and a quiet post-check-in reward screen (goal-gradient pips, next step, 4-days/week rhythm, optional ~35% 30-second chord-change bonus).

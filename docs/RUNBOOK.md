@@ -45,6 +45,8 @@ Must end with "All checks passed." It needs the local server above and Python Pl
 
 For profile/storage changes also run `python3 tests/profiles.py` (must end with "All profile checks passed"). This verifies a synthetic 12/18 Edu journey, independent Theo setup/check-ins/recordings, concurrent tabs, backups and offline switching.
 
+Run `python3 tests/theo-setup.py` for Theo's requested One Love setup: first-open English/2026-12-31 defaults, archival of an earlier test song, preservation of an existing matching journey, later edits surviving reload, and title+artist search when remote suggestions fail. The `appliedSetups` marker in Theo's state must be kept in backups; do not remove it to force an unwanted reset.
+
 ## Deploy
 
 1. Work on a branch, run the smoke test and song API test, inspect phone screenshots, then open a pull request.

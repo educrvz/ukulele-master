@@ -248,7 +248,15 @@
       const results = form.querySelector('#song-results');
       const query = input.value.trim();
       if (query.length < 2) { results.textContent = ''; return; }
-      results.textContent = T('Searching…', 'Buscando…');
+      // Bundled songs remain discoverable even when the external index misses
+      // an artist, or the learner searches for title and artist together/offline.
+      const words = norm(query).split(' ');
+      const local = catalog.filter((song) => words.every((word) => norm(`${song.title} ${song.artist}`).includes(word)));
+      const show = (songs) => {
+        results.innerHTML = songs.slice(0, 5).map((song) => `<button type="button" class="song-result" data-goal-act="pick-song" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></button>`).join('');
+      };
+      if (local.length) show(local);
+      else results.textContent = T('Searching…', 'Buscando…');
       searchTimer = setTimeout(async () => {
         const controller = new AbortController(); searchController = controller;
         try {
@@ -256,12 +264,12 @@
           if (!response.ok) throw Error('search');
           const data = await response.json();
           if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
-          const songs = Array.isArray(data.songs) ? data.songs : [];
-          results.innerHTML = songs.length
-            ? songs.slice(0, 5).map((song) => `<button type="button" class="song-result" data-goal-act="pick-song" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></button>`).join('')
-            : `<p class="hint">${T('No chord chart found. Try another spelling or artist.', 'Nenhuma cifra encontrada. Tente outra grafia ou artista.')}</p>`;
+          const remote = Array.isArray(data.songs) ? data.songs : [];
+          const songs = [...local, ...remote.filter((s) => !local.some((l) => sameTitle(l.title, s.title) && norm(l.artist).includes(norm(s.artist))))];
+          if (songs.length) show(songs);
+          else results.innerHTML = `<p class="hint">${T('No chord chart found. Try another spelling or artist.', 'Nenhuma cifra encontrada. Tente outra grafia ou artista.')}</p>`;
         } catch {
-          if (!controller.signal.aborted && form.isConnected) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
+          if (!controller.signal.aborted && form.isConnected && !local.length) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
         }
       }, 320);
     }
@@ -802,7 +810,8 @@
     function submit(form) {
       const fd = new FormData(form), title = String(fd.get('title') || '').trim(), date = String(fd.get('date') || '');
       if (!title || daysBetween(today(), date) < 0) return;
-      const found = catalog.find((s) => sameTitle(s.title, title));
+      const artist = String(fd.get('artist') || '').trim();
+      const found = catalog.find((s) => sameTitle(s.title, title) && (!artist || norm(s.artist).includes(norm(artist))));
       lookupStarted = false; lookupError = '';
       forceTuner = false; checkinOpen = false; previewStepId = null; rewardState = null; restMode = false; bonus = null; sectionChord = null;
       state().goal = {
