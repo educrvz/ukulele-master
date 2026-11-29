@@ -29,6 +29,7 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 
 ## Rules for changes
 - **Never rename the localStorage key `uke-master-v1`** or change the shape of saved progress without a migration: the learner's progress lives only in his browser.
+- Edu keeps `uke-master-v1` and IndexedDB `uke-master`; Theo uses `uke-master-v1-theo` and `uke-master-theo`. `js/profile.js` fixes the learner per page load. Never route storage through a shared mutable active-profile flag. Run `python3 tests/profiles.py` after profile/storage changes (ADR 0005).
 - **New file the app loads? Add it to `SHELL` in `sw.js`**, or it will be missing offline. The smoke test's offline check catches most cases.
 - The service worker caches the CC0 sample bank; dynamic `/api/` requests bypass caching. Deploys need no version bump. Change `CACHE` in `sw.js` only to force-drop old cached files.
 - Every user-facing string goes through `T(en, pt)` or a `B(en, pt)` pair. No English-only text.

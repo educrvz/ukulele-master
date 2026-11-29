@@ -76,6 +76,16 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 540px; margin: 0 auto; pa
 .song-pill-txt small { flex: none; font-size: .74rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 1px 7px; border-radius: 99px; }
 .song-pill-chev { color: var(--soft); font-size: .78rem; flex: none; }
 .meta { display: flex; gap: 6px; align-items: center; flex: none; }
+#profile { width: 76px; min-height: 44px; padding: 0 8px; border: 1px solid var(--sea); border-radius: 16px; background: var(--sea-soft); color: var(--ink); font: 800 .88rem var(--body); }
+@media (max-width: 420px) {
+  .song-pill { flex: 1; padding: 5px 8px; gap: 3px; }
+  .song-pill img { display: none; }
+  .song-pill-txt { flex-direction: column; align-items: flex-start; gap: 1px; overflow: hidden; }
+  .song-pill-txt b { max-width: 100%; }
+  .brand { min-width: 0; }
+  .brand span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .brand img { flex: none; }
+}
 .top-ic {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: 99px;
   border: 1px solid var(--line-d); background: var(--card); color: var(--ink); padding: 0;

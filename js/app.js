@@ -2,8 +2,9 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '4.0.0';
-  const KEY = 'uke-master-v1'; // unchanged since v1; older state is archived during migration
+  const VERSION = '4.4.0';
+  const profile = window.UkeProfile;
+  const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
   const $$ = (q, el) => [...(el || document).querySelectorAll(q)];
 
@@ -101,6 +102,9 @@
 
   // ───────── Main single-screen render
   function render() {
+    $('#profile').value = profile.id;
+    $('#profile').setAttribute('aria-label', T('Learner', 'Aluno'));
+    $('#top-brand').href = profile.url(profile.id);
     const hasGoal = Boolean(S.onboarded && S.goal);
     UI.wake(hasGoal);
     $('#lang').textContent = S.lang === 'pt' ? 'EN' : 'PT';
@@ -243,8 +247,8 @@
         ${archived.slice().reverse().map((a) => `<details><summary>${escapeHTML(a.goal?.title || T('Original lessons', 'Aulas originais'))} · ${escapeHTML(a.archivedAt.slice(0, 10))}</summary><ol>${(a.goal?.history || a.log || []).slice(-20).reverse().map((h) => `<li>${escapeHTML(h.date || h.d)} · ${escapeHTML(h.title || h.id)} · ${escapeHTML(h.evidence || h.level || 'self')}</li>`).join('') || `<li>${T('No entries', 'Sem registros')}</li>`}</ol></details>`).join('')}
         <div id="old-recs"></div></details>` : ''}
       <article class="card compact-card">
-        <h3>${T('Back up & report', 'Cópia e relatório')}</h3>
-        <p class="hint">${T('Progress stays in this browser. Export a backup to keep it or move devices.', 'O progresso fica neste navegador. Exporte uma cópia para guardar ou trocar de aparelho.')}</p>
+        <h3>${profile.name} · ${T('Back up & report', 'Cópia e relatório')}</h3>
+        <p class="hint">${T('Progress and backups belong to the selected learner and stay in this browser. Export each learner’s backup to keep it or move devices.', 'O progresso e as cópias pertencem ao aluno selecionado e ficam neste navegador. Exporte a cópia de cada aluno para guardar ou trocar de aparelho.')}</p>
         <div class="row wrap">
           <button type="button" class="btn sm ghost" data-act="export">${icon('download')} ${T('Export backup', 'Exportar cópia')}</button>
           <label class="btn sm ghost">${T('Import backup', 'Importar cópia')}<input type="file" id="imp" accept="application/json" hidden></label>
@@ -435,14 +439,14 @@
     install() { if (window.PWA) PWA.install(T); },
     dismissinstall() { if (window.PWA) PWA.dismiss(); render(); },
     async report() {
-      const txt = `Ukulele Master — ${T('progress report', 'relatório de progresso')} (${today()})\n\n${goalAPI.report()}`;
+      const txt = `Ukulele Master — ${profile.name} — ${T('progress report', 'relatório de progresso')} (${today()})\n\n${goalAPI.report()}`;
       try { await navigator.clipboard.writeText(txt); toast(T('Report copied.', 'Relatório copiado.')); }
       catch (e) { const el = $('#shmsg', $('#sheet')); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
     },
     export() {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
-      a.download = `ukulele-master-${today()}.json`;
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, learnerProfile: profile.id })], { type: 'application/json' }));
+      a.download = `ukulele-master-${profile.id}-${today()}.json`;
       a.click();
     },
   };
@@ -459,6 +463,10 @@
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'song-search') goalAPI.searchInput(e.target); });
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'profile') {
+      if (e.target.value !== profile.id) { stopAll(); location.assign(profile.url(e.target.value)); }
+      return;
+    }
     const scope = $('#sheet');
     if (e.target.id === 'cgA' || e.target.id === 'cgB') {
       V.cgA = $('#cgA', scope).value; V.cgB = $('#cgB', scope).value;
@@ -473,6 +481,12 @@
       try {
         const o = JSON.parse(t);
         if (!o || (!o.doses && !o.goal)) throw Error('shape');
+        if (o.learnerProfile && o.learnerProfile !== profile.id) {
+          toast(T('Switch to the learner named in this backup before importing.', 'Troque para o aluno indicado nesta cópia antes de importar.'));
+          return;
+        }
+        if (!confirm(T(`Replace ${profile.name}’s progress with this backup? The other learner is unaffected.`, `Substituir o progresso de ${profile.name} por esta cópia? O outro aluno não será afetado.`))) return;
+        stopAll();
         S = Object.assign(S, o); migrateJourney(); save(); setLang(S.lang || 'en'); UI.theme(S.theme); render();
         toast(T('Backup imported.', 'Cópia importada.'));
       } catch (err) { toast(T('That file is not a backup.', 'Esse arquivo não é uma cópia.')); }

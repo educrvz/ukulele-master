@@ -14,6 +14,8 @@
 
 ### Progress when moving addresses
 
+Use the top-bar **Edu / Theo** selector on the existing production address. Edu resumes the original saved journey. Theo starts with language, song and target date selection. Direct Theo link: https://ukulele-master-two.vercel.app/?profile=theo. Each profile has separate local progress and recordings; no browser sign-in change is needed. Reload/bookmark preserves the selected URL; opening the base URL defaults to Edu. Export a backup separately from each learner's Diary. Imports reject backups tagged for the other learner; legacy untagged imports ask before replacing the selected learner. A rollback to pre-profile code should use the base URL for Edu; Theo's separate stored data remains but older code cannot display it.
+
 Saved progress belongs to the web address it was made on. Version 3 archives prior course state in `previousJourneys` under the same localStorage key and starts new song setup. Archive data is included in Diary backup export. Previous IndexedDB recordings remain stored on that device under Previous journeys in Diary. The JSON backup and old-origin transfer exclude recording audio. Opening the old GitHub Pages address online redirects to Vercel with the saved `uke-master-v1` state in the URL fragment. Vercel imports it if no state exists there; if there is already state, it asks before replacing it. The source copy remains on the old address. IndexedDB microphone recordings do not transfer. Preview deployments have their own origin and local progress.
 
 ### Vercel settings
@@ -40,6 +42,8 @@ python3 tests/smoke.py
 ```
 
 Must end with "All checks passed." It needs the local server above and Python Playwright with Chromium. It never opens a visible window. Run `node tests/song-api.test.js` after changes to either server route.
+
+For profile/storage changes also run `python3 tests/profiles.py` (must end with "All profile checks passed"). This verifies a synthetic 12/18 Edu journey, independent Theo setup/check-ins/recordings, concurrent tabs, backups and offline switching.
 
 ## Deploy
 
