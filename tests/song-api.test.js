@@ -84,6 +84,11 @@ const html = (data) => `<div data-content="${JSON.stringify({ store: { page: { d
   assert.equal(simplify('And'), null, 'words are not chords');
   assert.equal(simplify('Go'), null);
   assert.equal(simplify('C/Xyz'), null);
+  assert.equal(simplify('C7(#5)'), null, 'augmented fifth');
+  assert.equal(simplify('C7#5'), null);
+  assert.equal(simplify('C6/9'), 'C');
+  assert.equal(simplify('Am6/9'), 'Am');
+  assert.equal(simplify('C/G/garbage'), null);
   assert.equal(simplify('C#m7(b5)'), null);
   assert.equal(decode('Jo&atilde;o Gilberto &amp; Matu&ecirc; &#233;'), 'João Gilberto & Matuê é');
 
@@ -96,6 +101,14 @@ const html = (data) => `<div data-content="${JSON.stringify({ store: { page: { d
     ? { ok: false, status: 404, text: async () => html({ results: [] }) }
     : { ok: true, text: async () => html({ results: [{ type: 'Chords', tab_url: 'https://tabs.ultimate-guitar.com/tab/joao-gilberto/chega-de-saudade-chords-1', song_name: 'Chega de Saudade', artist_name: 'Jo&atilde;o Gilberto', votes: 10 }] }) };
   assert.deepEqual(await searchSongs('João'), [{ title: 'Chega de Saudade', artist: 'João Gilberto' }]);
+
+  // Artist branch: no title matches, the band index has the entity-encoded artist.
+  global.fetch = async (url) => {
+    if (String(url).includes('search_type=band')) return { ok: true, text: async () => html({ results: [{ artist_name: 'Jo&atilde;o Gilberto', artist_url: '/artist/joao_gilberto_1', tabs_cnt: 50 }] }) };
+    if (String(url).includes('/artist/joao_gilberto_1')) return { ok: true, text: async () => html({ other_tabs: [{ type: 'Chords', tab_url: 'https://tabs.ultimate-guitar.com/tab/joao-gilberto/desafinado-chords-2', song_name: 'Desafinado', artist_name: 'Jo&atilde;o Gilberto', votes: 5 }] }) };
+    return { ok: false, status: 404, text: async () => html({ results: [] }) };
+  };
+  assert.deepEqual(await searchSongs('João'), [{ title: 'Desafinado', artist: 'João Gilberto' }]);
 
   // Web search fallback for a song missing from the index: model chords are simplified and fitted.
   let modelCalls = 0;

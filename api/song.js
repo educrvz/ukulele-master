@@ -1,8 +1,12 @@
 const GATEWAY = 'https://ai-gateway.vercel.sh/v1/responses';
 const MODEL = 'openai/gpt-5-mini';
 const { findSong, fitSections } = require('../lib/chord-source');
-// Belt-and-braces spend limit on top of the $2/day AI Gateway key and project budgets:
-// each warm server instance makes at most this many model calls per UTC day.
+// Spend limits, in order of strength:
+// 1. Global hard cap: the AI Gateway key budget and project budget ($2/day each). The gateway refuses
+//    further calls once spend reaches the limit; at most the one call in flight can overshoot (cents).
+// 2. One model call per lookup, low search context, 1,600 output tokens.
+// 3. This per-instance counter: a warm instance makes at most this many model calls per UTC day.
+//    It is NOT global (each new instance or cold start has its own count); it only stops a runaway loop early.
 const MODEL_DAILY_CAP = 25;
 const usage = { day: '', calls: 0 };
 function takeModelCall(now = new Date()) {
