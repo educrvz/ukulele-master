@@ -1,0 +1,62 @@
+"""One-time requested Theo setup: history-safe, editable afterwards, searchable offline."""
+from playwright.sync_api import sync_playwright
+
+base = 'http://127.0.0.1:8765/'
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    cx = browser.new_context(viewport={'width': 390, 'height': 844})
+    page = cx.new_page()
+    page.goto(base)
+    page.click('[data-act="lang"][data-l="en"]')
+    page.click('[data-goal-act="pick-song"][data-title="Three Little Birds"]')
+    page.click('#goal-setup button[type="submit"]')
+    # Simulate Theo's existing test song. Preserve its history and older archives.
+    page.evaluate("""() => {
+      const s = structuredClone(__uke.S()); s.lang = 'pt';
+      s.goal.mastery.hold = 2;
+      s.goal.history.push({date:'2026-11-29',id:'hold',result:'easy',evidence:'self'});
+      s.previousJourneys = [{archivedAt:'2026-11-28T00:00:00Z',goal:{title:'Older test'}}];
+      localStorage.setItem('uke-master-v1-theo', JSON.stringify(s));
+    }""")
+    edu = page.evaluate("localStorage.getItem('uke-master-v1')")
+    page.select_option('#profile', 'theo')
+    page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
+    s = page.evaluate('__uke.S()')
+    assert s['lang'] == 'en' and s['goal']['date'] == '2026-12-31'
+    assert s['goal']['title'] == 'One Love' and s['goal']['minutes'] == 15
+    assert s['goal']['mastery'] == {} and s['goal']['history'] == []
+    assert len(s['previousJourneys']) == 2
+    assert s['previousJourneys'][1]['goal']['mastery']['hold'] == 2
+    assert len(s['previousJourneys'][1]['goal']['history']) == 1
+    assert s['goal']['song']['coverage'] == 'excerpt'
+    assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
+    page.click('[data-goal-act="tune-self"]')
+    page.click('[data-goal-act="next-hold"]')
+    page.click('#lang')  # Later choices must not be overridden by the setup again.
+    page.evaluate("""() => { const s = __uke.S(); s.goal.date = '2027-01-02'; localStorage.setItem(UkeProfile.key, JSON.stringify(s)); }""")
+    page.reload()
+    s = page.evaluate('__uke.S()')
+    assert s['lang'] == 'pt' and s['goal']['date'] == '2027-01-02'
+    assert s['goal']['mastery']['hold'] == 2 and len(s['previousJourneys']) == 2
+    # A matching pre-existing One Love goal keeps all its practiced steps.
+    page.evaluate("""() => {const s = __uke.S(); delete s.appliedSetups; localStorage.setItem(UkeProfile.key, JSON.stringify(s));} """)
+    page.reload()
+    assert page.evaluate('__uke.S().goal.mastery.hold') == 2
+    assert page.evaluate('__uke.S().lang') == 'en'
+    assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
+    assert page.evaluate('__uke.S().previousJourneys.length') == 2
+    # Bundled search stays available when external search fails.
+    page.on('dialog', lambda d: d.accept())
+    page.click('#top-menu')
+    page.click('[data-goal-act="remove"]')
+    page.evaluate("""() => { const old = fetch; window.fetch = (url, opts) => String(url).includes('/api/search') ? Promise.reject(Error('offline')) : old(url, opts); }""")
+    page.fill('#song-search', 'One Love Bob Marley')
+    page.wait_for_timeout(600)
+    assert page.locator('.song-result:not(.web)').count() == 1
+    assert 'Bob Marley' in page.locator('.song-result:not(.web)').inner_text()
+    page.locator('.song-result:not(.web)').click()
+    page.click('#goal-setup button[type="submit"]')
+    assert page.evaluate('__uke.S().goal.song.title') == 'One Love'
+    assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
+    browser.close()
+print('Theo setup checks passed: requested goal, archives, one-time settings, matching progress, offline title + artist search.')

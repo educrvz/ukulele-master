@@ -257,7 +257,7 @@
   const Store = {
     db() {
       return new Promise((res, rej) => {
-        const r = indexedDB.open('uke-master', 1);
+        const r = indexedDB.open(window.UkeProfile?.recordings || 'uke-master', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('rec', { keyPath: 'id' });
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
       });

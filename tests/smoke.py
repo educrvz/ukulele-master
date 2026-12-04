@@ -182,10 +182,10 @@ with sync_playwright() as p:
     # 8. In-app search suggestions + unsourced song still tunes & teaches foundations
     pg.evaluate("""() => { const old = fetch; window.fetch = (url, options) => String(url).includes('/api/search') ? Promise.resolve(new Response(JSON.stringify({songs:[{title:'Three Little Birds',artist:'Bob Marley & The Wailers'},{title:'Redemption Song',artist:'Bob Marley'}]}), {status:200,headers:{'Content-Type':'application/json'}})) : old(url, options); }""")
     pg.fill('#song-search', 'Bob Marley')
-    pg.locator('.song-result').first.wait_for()
-    check('artist search suggests choices', pg.locator('.song-result:not(.web)').count() == 2)
+    pg.locator('.song-result[data-title="Redemption Song"]').wait_for()
+    check('artist search suggests choices', pg.locator('.song-result:not(.web)').count() == 3)
     check('typed song can always be searched on the web', pg.locator('.song-result.web').count() == 1)
-    pg.locator('.song-result').nth(1).click()
+    pg.locator('.song-result[data-title="Redemption Song"]').click()
     check('choosing suggestion enables goal', pg.locator('#goal-setup button[type="submit"]').is_enabled())
     check('no external AI paste flow', pg.locator('#goal-json, [data-goal-act="copy-prompt"]').count() == 0)
     pg.click('#goal-setup button[type="submit"]')

@@ -5,7 +5,7 @@
 const CACHE = 'uke-master-shell-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/migrate.js', 'js/dsp.js', 'js/data.js', 'js/diagrams.js', 'js/audio.js', 'js/mic.js', 'js/ui.js', 'js/pwa.js',
+  'js/migrate.js', 'js/profile.js', 'js/dsp.js', 'js/data.js', 'js/diagrams.js', 'js/audio.js', 'js/mic.js', 'js/ui.js', 'js/pwa.js',
   'js/song-catalog.js', 'js/song-goal.js', 'js/app.js',
   ...['C4', 'D4', 'E4', 'F#4', 'G4', 'A4', 'B4', 'C#5', 'D#5', 'F5', 'G5', 'A5', 'C6', 'body-tap', 'chuck'].map((n) => `audio/ukulele/${encodeURIComponent(n)}.mp3`),
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
