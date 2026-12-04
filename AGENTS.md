@@ -43,3 +43,5 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 - G (Sol maior) uses the learner's fingering 2–3–1. Standard high-G tuning, right-handed.
 - Keep evidence honest: `mic` (verified by microphone) is distinct from `self` (self-reported). Never mark mastery from silence.
 - Built-in curriculum songs remain public domain or original. Song goals may use any title, but store chord symbols and short section sequences only, with a source link; do not copy lyrics or full third-party chord sheets into the app.
+
+At the end of every run, follow the global "End of every run: update Notion" rule (Notion Task Database collection://31eeeae1-044a-800c-b3ee-000b62f0ae9f).
