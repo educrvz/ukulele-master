@@ -166,7 +166,18 @@ with sync_playwright() as p:
     check('no index match offers web search', 'O sapo não lava o pé' in pg.locator('.song-result.web').inner_text())
     pg.click('.song-result.web')
     check('web search pick enables goal', pg.locator('#goal-setup button[type="submit"]').is_enabled() and pg.input_value('#goal-setup [name="title"]') == 'O sapo não lava o pé')
+    pg.evaluate("""() => { window.fetch = (url, options) => String(url).includes('/api/search') ? Promise.resolve(new Response('{}', {status:502})) : window.__oldFetch(url, options); }""")
+    pg.fill('#song-search', 'Escravos de Jó')
+    pg.locator('.song-result.web').wait_for()
+    check('index outage still offers web search', 'Escravos de Jó' in pg.locator('.song-result.web').inner_text())
     pg.evaluate('window.fetch = window.__oldFetch')
+    check('title match is exact or a tiny typo, never a similar song', pg.evaluate("""() => {
+      const t = SongGoal.closeTitle;
+      return t('Yesterday', 'The Beatles', 'Yesterday') && t('O Sapo Não Lava o Pé', '', 'o sapo nao lava o pe')
+        && t('Aquarela', 'Toquinho', 'Aquarela Toquinho') && t('Three Little Birds', '', 'Three Litle Birds')
+        && !t('Yesterday Once More', 'Carpenters', 'Yesterday') && !t('Three Little Words', '', 'Three Little Birds')
+        && SongGoal.sameTitle('Three Little Birds', 'three little birds') && !SongGoal.sameTitle('Three Little Words', 'Three Little Birds');
+    }"""))
 
     # 8. In-app search suggestions + unsourced song still tunes & teaches foundations
     pg.evaluate("""() => { const old = fetch; window.fetch = (url, options) => String(url).includes('/api/search') ? Promise.resolve(new Response(JSON.stringify({songs:[{title:'Three Little Birds',artist:'Bob Marley & The Wailers'},{title:'Redemption Song',artist:'Bob Marley'}]}), {status:200,headers:{'Content-Type':'application/json'}})) : old(url, options); }""")

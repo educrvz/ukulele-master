@@ -76,12 +76,26 @@ const html = (data) => `<div data-content="${JSON.stringify({ store: { page: { d
   assert.equal(simplify('E7/G#'), 'E7');
   assert.equal(simplify('F6'), 'F');
   assert.equal(simplify('Bdim'), null);
+  assert.equal(simplify('C7+'), 'C', 'Brazilian major seventh');
+  assert.equal(simplify('Bb7M'), 'Bb');
+  assert.equal(simplify('D4'), 'D');
+  assert.equal(simplify('Bbm7'), 'Bbm');
+  assert.equal(simplify('C+'), null);
+  assert.equal(simplify('And'), null, 'words are not chords');
+  assert.equal(simplify('Go'), null);
+  assert.equal(simplify('C/Xyz'), null);
   assert.equal(simplify('C#m7(b5)'), null);
   assert.equal(decode('Jo&atilde;o Gilberto &amp; Matu&ecirc; &#233;'), 'João Gilberto & Matuê é');
 
   // The index answers 404 for an empty search: that is "no suggestions", not an outage.
   global.fetch = async () => ({ ok: false, status: 404, text: async () => html({ results: [] }) });
   assert.deepEqual(await searchSongs('Escravos de Jó'), []);
+
+  // Names are decoded before matching, so an accented query finds an entity-encoded result.
+  global.fetch = async (url) => String(url).includes('search_type=band')
+    ? { ok: false, status: 404, text: async () => html({ results: [] }) }
+    : { ok: true, text: async () => html({ results: [{ type: 'Chords', tab_url: 'https://tabs.ultimate-guitar.com/tab/joao-gilberto/chega-de-saudade-chords-1', song_name: 'Chega de Saudade', artist_name: 'Jo&atilde;o Gilberto', votes: 10 }] }) };
+  assert.deepEqual(await searchSongs('João'), [{ title: 'Chega de Saudade', artist: 'João Gilberto' }]);
 
   // Web search fallback for a song missing from the index: model chords are simplified and fitted.
   let modelCalls = 0;

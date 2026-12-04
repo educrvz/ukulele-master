@@ -22,12 +22,15 @@
     }
     return row[b.length];
   };
-  // Same song despite typos, accents or an artist typed into the search box.
-  const sameTitle = (a, b) => {
-    const x = norm(a).replace(/[^a-z0-9]/g, ''), y = norm(b).replace(/[^a-z0-9]/g, '');
-    if (!x || !y) return false;
-    if (x === y || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x)))) return true;
-    return editDistance(x, y) <= Math.max(1, Math.floor(Math.max(x.length, y.length) * 0.2));
+  const squash = (s) => norm(s).replace(/[^a-z0-9]/g, '');
+  const sameTitle = (a, b) => { const x = squash(a); return !!x && x === squash(b); };
+  // Lookup result vs what the learner typed: same title despite accents, case, one typo per ~10 letters,
+  // or the artist typed next to the title ("Aquarela Toquinho"). Never a merely similar title.
+  const closeTitle = (found, artist, typed) => {
+    const t = squash(found), a = squash(artist), q = squash(typed);
+    if (!t || !q) return false;
+    if (q === t || (a && (q === t + a || q === a + t))) return true;
+    return Math.abs(q.length - t.length) <= 1 && editDistance(q, t) <= Math.floor(Math.max(q.length, t.length) / 10);
   };
 
   function parseSong(raw) {
@@ -263,6 +266,8 @@
       const query = input.value.trim();
       if (query.length < 2) { results.textContent = ''; return; }
       results.textContent = T('Searching…', 'Buscando…');
+      // Always offer the typed name itself: the server checks the chord index, then searches the web.
+      const web = query.length >= 3 && onlineLookup ? `<button type="button" class="song-result web" data-goal-act="pick-song" data-title="${esc(query)}" data-artist=""><b>${T(`Find “${esc(query)}” on the web`, `Buscar “${esc(query)}” na internet`)}</b><small>${T('Searches chord sites and converts to ukulele', 'Procura em sites de cifras e converte para ukulele')}</small></button>` : '';
       searchTimer = setTimeout(async () => {
         const controller = new AbortController(); searchController = controller;
         try {
@@ -271,13 +276,14 @@
           const data = await response.json();
           if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
           const songs = Array.isArray(data.songs) ? data.songs : [];
-          // Always offer the typed name itself: the server checks the chord index, then searches the web.
-          const web = query.length >= 3 ? `<button type="button" class="song-result web" data-goal-act="pick-song" data-title="${esc(query)}" data-artist=""><b>${T(`Find “${esc(query)}” on the web`, `Buscar “${esc(query)}” na internet`)}</b><small>${T('Searches chord sites and converts to ukulele', 'Procura em sites de cifras e converte para ukulele')}</small></button>` : '';
           results.innerHTML = (songs.length
             ? songs.slice(0, 5).map((song) => `<button type="button" class="song-result" data-goal-act="pick-song" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></button>`).join('')
             : `<p class="hint">${T('Not in the chord index. Search the web instead:', 'Não está no índice de cifras. Busque na internet:')}</p>`) + web;
         } catch {
-          if (!controller.signal.aborted && form.isConnected) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
+          if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
+          results.innerHTML = navigator.onLine === false || !web
+            ? `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`
+            : `<p class="hint">${T('Chord index unavailable. Search the web instead:', 'Índice de cifras indisponível. Busque na internet:')}</p>${web}`;
         }
       }, 320);
     }
@@ -316,7 +322,7 @@
         const data = await response.json();
         if (!response.ok) throw Error(response.status === 404 ? 'not found' : response.status === 429 ? 'limit' : 'lookup');
         const song = parseSong(data.song);
-        if (!sameTitle(song.title, g.title)) throw Error('different title');
+        if (!closeTitle(song.title, song.artist, g.title)) throw Error('different title');
         if (!song.source) throw Error('source');
         if (g !== goal()) return;
         g.title = song.title; g.artist = song.artist; g.song = song; save();
@@ -1290,5 +1296,5 @@
     };
   }
 
-  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, computeWeeklyMomentum };
+  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, computeWeeklyMomentum, sameTitle, closeTitle };
 })();
