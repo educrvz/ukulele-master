@@ -4,9 +4,9 @@ Date: 2026-11-29. Status: accepted.
 
 ## Decision
 
-The top-bar learner selector offers Edu and Theo. The default URL is Edu; `?profile=theo` selects Theo. Switching navigates on the same origin and stops practice tools. Each page keeps its profile for its whole lifetime, so asynchronous callbacks and separate tabs cannot accidentally save into another learner's state.
+The top-bar learner selector offers Edu, Theo, and Nino (added 2026-12-04). The default URL is Edu; `?profile=theo` selects Theo and `?profile=nino` selects Nino. Switching navigates on the same origin and stops practice tools. Each page keeps its profile for its whole lifetime, so asynchronous callbacks and separate tabs cannot accidentally save into another learner's state.
 
-Edu retains `uke-master-v1` localStorage and the `uke-master` IndexedDB database, without migrating or copying his existing journey. Theo uses `uke-master-v1-theo` and `uke-master-theo`. Each learner has separate onboarding, language, song, deadline, mastery, check-ins, archives, theme, and up to 30 recordings.
+Edu retains `uke-master-v1` localStorage and the `uke-master` IndexedDB database, without migrating or copying his existing journey. Theo uses `uke-master-v1-theo` and `uke-master-theo`; Nino uses `uke-master-v1-nino` and `uke-master-nino`. Each learner has separate onboarding, language, song, deadline, mastery, check-ins, archives, theme, and up to 30 recordings.
 
 Backups remain individual state objects for compatibility, with an added `learnerProfile` field and learner name in the filename. Imports reject a labeled backup for the other learner and confirm replacement for the current learner. Older unlabeled backups are still accepted after confirmation. JSON backups exclude recording audio, as before.
 

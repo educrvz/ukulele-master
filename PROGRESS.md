@@ -9,6 +9,11 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-04 — Clarify Rehearsal completion cue, sync Nino docs, and update Notion (Gemini)
+- **Changed:** Reconciled with [PR 15](https://github.com/educrvz/ukulele-master/pull/15) (`2dc7b95`, already merged to `main`). Clarified the `rehearse` step cue in `js/song-goal.js` ("All lessons done! Play every section below, or pick a new song in the menu.") so Edu sees right away that 18/18 means all lessons are complete. Updated `AGENTS.md` and `docs/decisions/0005-separate-local-learners.md` to list Nino's storage keys (`uke-master-v1-nino` / `uke-master-nino`).
+- **Checks:** `node --check js/*.js sw.js`, `python3 tests/smoke.py`, `python3 tests/profiles.py`, `python3 tests/theo-setup.py`, `git diff --check`; verified unauthenticated production returns HTTP 302 to Vercel sign-in. Updated the Notion App Guide change history and Task Database.
+- **Unfinished / next step:** Edu to test Rehearsal play-along on his profile (`https://ukulele-master-two.vercel.app/`) and try Nino's profile (`https://ukulele-master-two.vercel.app/?profile=nino`).
+
 ## 2026-12-04 — Full-song Rehearsal play-along sync & Nino profile (Gemini 3.1 Pro)
 - **Feedback/request:** Edu tested `Rehearse the whole song` on *Three Little Birds* and saw two play-along bugs: (1) the chord diagram below stayed frozen on `C` instead of switching as the playhead moved across chords, and (2) only 8 bars were visible so audio kept playing past bar 8 with nothing highlighting on screen, making it unclear whether it was the whole song. Edu also asked for a 3rd learner profile for **Nino** with an easy 1-finger rock song (1–2 chords, e.g. *We Will Rock You*).
 - **Changed:**

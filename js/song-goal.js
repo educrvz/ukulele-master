@@ -501,6 +501,7 @@
         : T(`Strum beats 1–2 on ${name(s.chords[0])}, use beats 3–4 to switch, then beats 1–2 on ${name(s.chords[1])}.`, `Toque nos tempos 1–2 em ${name(s.chords[0])}, use os tempos 3–4 para trocar, depois 1–2 em ${name(s.chords[1])}.`);
       if (s.kind === 'pulse') return T(`Count 1–${song?.beats || 4} steadily. One gentle downstrum on each beat.`, `Conte 1–${song?.beats || 4} firme. Uma batida suave para baixo em cada tempo.`);
       if (s.kind === 'section') return T('One slow downstrum per beat. Pause at chord changes, then connect them.', 'Uma batida lenta por tempo. Pause nas trocas e depois conecte.');
+      if (s.kind === 'rehearse') return T('All lessons done! Play every section below, or pick a new song in the menu.', 'Todas as aulas concluídas! Toque todas as partes abaixo ou escolha outra música no menu.');
       return T('Play from start to finish at your own steady pace. Note the trickiest change.', 'Toque do início ao fim no seu ritmo. Observe a troca mais difícil.');
     }
 
