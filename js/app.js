@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '4.4.1';
+  const VERSION = '4.5.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -36,6 +36,24 @@
     S.goal.date = '2026-12-31';
     S.lang = 'en'; S.onboarded = true;
     (S.appliedSetups ||= []).push(theoSetup);
+    save();
+  }
+
+  // Edu's requested setup for Nino (2026-12-04): easy 1-finger rock song (Am & C).
+  // Apply once, never on Edu's or Theo's key.
+  const ninoSetup = 'we-will-rock-you-2026-12-31';
+  if (profile.id === 'nino' && !S.appliedSetups?.includes(ninoSetup)) {
+    const song = SongGoal.parseSong(SONG_CATALOG.find((s) => s.title === 'We Will Rock You' && s.artist === 'Queen'));
+    const sameSong = S.goal?.title?.toLowerCase() === 'we will rock you' && /queen/i.test(S.goal?.artist || '');
+    if (!sameSong) {
+      if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
+      S.goal = { title: song.title, artist: song.artist, minutes: 10,
+        skill: { tune: false, strum: false, chords: [] }, song,
+        mastery: {}, history: [], tunedOn: null };
+    } else if (!S.goal.song) S.goal.song = song;
+    S.goal.date = '2026-12-31';
+    S.lang = 'en'; S.onboarded = true;
+    (S.appliedSetups ||= []).push(ninoSetup);
     save();
   }
 
@@ -503,7 +521,7 @@
           toast(T('Switch to the learner named in this backup before importing.', 'Troque para o aluno indicado nesta cópia antes de importar.'));
           return;
         }
-        if (!confirm(T(`Replace ${profile.name}’s progress with this backup? The other learner is unaffected.`, `Substituir o progresso de ${profile.name} por esta cópia? O outro aluno não será afetado.`))) return;
+        if (!confirm(T(`Replace ${profile.name}’s progress with this backup? Other learners are unaffected.`, `Substituir o progresso de ${profile.name} por esta cópia? Os outros alunos não serão afetados.`))) return;
         stopAll();
         S = Object.assign(S, o); migrateJourney(); save(); setLang(S.lang || 'en'); UI.theme(S.theme); render();
         toast(T('Backup imported.', 'Cópia importada.'));

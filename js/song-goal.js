@@ -120,6 +120,36 @@
     };
   }
 
+  /* Split a step's bars into visible groups (at most 8 bars per group) so every bar in every section is shown and playable. */
+  function sectionBarGroups(song, step) {
+    if (!song?.sections?.length) return [];
+    const sourceSections = step.kind === 'section' && song.sections[step.section]
+      ? [song.sections[step.section]]
+      : song.sections;
+    const groups = [];
+    let globalBar = 0;
+    sourceSections.forEach((sec) => {
+      const bars = sec.bars || [];
+      if (bars.length <= 8) {
+        groups.push({
+          name: sec.name,
+          bars: bars.map((bar) => ({ bar, chord: bar[0], bi: globalBar++ })),
+        });
+        return;
+      }
+      for (let start = 0; start < bars.length; start += 8) {
+        const slice = bars.slice(start, start + 8);
+        const end = start + slice.length;
+        const range = slice.length === 1 ? `${start + 1}` : `${start + 1}–${end}`;
+        groups.push({
+          name: `${sec.name} (${range})`,
+          bars: slice.map((bar) => ({ bar, chord: bar[0], bi: globalBar++ })),
+        });
+      }
+    });
+    return groups;
+  }
+
   /* Deterministic play-along spec matching each step's written instruction. */
   function playSpec(goal, step) {
     const song = goal?.song;
@@ -132,11 +162,17 @@
     if (step.kind === 'chord') return { seq: [step.chord], pat: 'D.D.D.D.', bpm: Math.min(72, tempo), click: true };
     if (step.kind === 'downstrum') return { seq: [firstChord], pat: basePat, bpm: Math.min(76, tempo), click: true };
     if (step.kind === 'pulse') return { seq: [firstChord], pat: basePat, bpm: Math.min(82, tempo), click: true };
-    if (step.kind === 'section' && song?.sections?.[step.section]) {
-      return { seq: song.sections[step.section].bars.slice(0, 8).map((b) => b[0]), pat: basePat, bpm: Math.min(86, tempo), click: true, byBar: true };
-    }
-    const allBars = song ? song.sections.flatMap((x) => x.bars).slice(0, 12).map((b) => b[0]) : ['C'];
-    return { seq: allBars.length ? allBars : ['C'], pat: basePat, bpm: Math.min(86, tempo), click: true, byBar: true };
+    const groups = sectionBarGroups(song, step);
+    const entries = groups.flatMap((grp, gi) => grp.bars.map((b) => ({ chord: b.chord, groupIdx: gi, bi: b.bi })));
+    return {
+      seq: entries.length ? entries.map((e) => e.chord) : ['C'],
+      entries,
+      groups,
+      pat: basePat,
+      bpm: Math.min(86, tempo),
+      click: true,
+      byBar: true,
+    };
   }
 
   /* Healthy weekly rhythm (ADR 0004): distinct non-tuning practice days in Mon–Sun weeks vs WEEKLY_TARGET. */
@@ -193,6 +229,8 @@
     let checkinOpen = false;
     let previewStepId = null;
     let sectionChord = null;
+    let sectionGroup = 0;
+    let sectionStepId = null;
     let rewardState = null;
     let restMode = false;
     let bonus = null;
@@ -501,6 +539,23 @@
       return '';
     }
 
+    function renderGroupBars(grp, activeChord, activeBi) {
+      return (grp?.bars || []).map(({ bar, chord, bi }) => {
+        const label = bar.filter((c, i) => i === 0 || c !== bar[i - 1]).map((c) => CHORDS[c]?.sym || c).join('·');
+        const cls = activeBi != null
+          ? (bi === activeBi ? ' active-play' : '')
+          : (chord === activeChord ? ' on' : '');
+        return `<button type="button" class="bar-chip${cls}" data-goal-act="section-chord" data-chord="${chord}" data-bi="${bi}">${esc(label)}</button>`;
+      }).join('');
+    }
+
+    function sectionMetaHTML(grp, gi, totalGroups, totalBars) {
+      const barsTxt = `${totalBars} ${T('bars', 'compassos')}`;
+      return totalGroups > 1
+        ? `<b>${esc(grp?.name || '')}</b> <small>${gi + 1}/${totalGroups} · ${barsTxt}</small>`
+        : `<b>${esc(grp?.name || '')}</b> <small>${barsTxt}</small>`;
+    }
+
     function lessonVisual(g, s) {
       const song = g.song;
       if (s.kind === 'hold') {
@@ -542,18 +597,26 @@
         return `<div class="goal-diagram compact">${diagrams.strum(pat, beats)}</div>${compactChordVisual(firstChord, true)}`;
       }
       // section, playthrough, rehearse
-      const bars = s.kind === 'section' && song
-        ? song.sections[s.section].bars
-        : song ? song.sections.flatMap((x) => x.bars).slice(0, 12) : [];
-      const uniq = [...new Set(bars.flat())].filter((c) => CHORDS[c]);
-      const shownChord = uniq.includes(sectionChord) ? sectionChord : uniq[0];
-      return `<div class="goal-bars compact-bars">${bars.slice(0, 8).map((bar, bi) => {
-        const ch = bar[0];
-        const label = bar.filter((c, i) => i === 0 || c !== bar[i - 1]).map((c) => CHORDS[c]?.sym || c).join('·');
-        return `<button type="button" class="bar-chip${ch === shownChord ? ' on' : ''}" data-goal-act="section-chord" data-chord="${ch}" data-bi="${bi}">${esc(label)}</button>`;
-      }).join('')}</div>
-      ${uniq.length > 1 ? `<div class="chips compact-chips">${uniq.map((c) => `<button type="button" class="chip sm${c === shownChord ? ' on' : ''}" data-goal-act="section-chord" data-chord="${c}">${esc(CHORDS[c].label)}</button>`).join('')}</div>` : ''}
-      ${shownChord ? compactChordVisual(shownChord, true) : ''}`;
+      if (s.id !== sectionStepId) { sectionStepId = s.id; sectionGroup = 0; sectionChord = null; }
+      const groups = sectionBarGroups(song, s);
+      sectionGroup = Math.max(0, Math.min(sectionGroup, Math.max(0, groups.length - 1)));
+      const grp = groups[sectionGroup] || { name: '', bars: [] };
+      const totalBars = groups.reduce((n, gr) => n + gr.bars.length, 0);
+      const uniq = [...new Set(groups.flatMap((gr) => gr.bars.flatMap((b) => b.bar)))].filter((c) => CHORDS[c]);
+      const shownChord = uniq.includes(sectionChord) ? sectionChord : (grp.bars[0]?.chord || uniq[0]);
+      const navHTML = groups.length > 1
+        ? `<div class="sec-nav" id="section-nav">
+            <button type="button" class="sec-arrow" data-goal-act="section-nav" data-dir="-1" aria-label="${T('Previous part', 'Parte anterior')}">‹</button>
+            <span class="sec-meta" id="section-label">${sectionMetaHTML(grp, sectionGroup, groups.length, totalBars)}</span>
+            <button type="button" class="sec-arrow" data-goal-act="section-nav" data-dir="1" aria-label="${T('Next part', 'Próxima parte')}">›</button>
+          </div>`
+        : grp.name
+          ? `<div class="sec-nav single" id="section-nav"><span class="sec-meta" id="section-label">${sectionMetaHTML(grp, 0, 1, totalBars)}</span></div>`
+          : '';
+      return `${navHTML}
+      <div class="goal-bars compact-bars" id="section-bars">${renderGroupBars(grp, shownChord, null)}</div>
+      ${uniq.length > 1 ? `<div class="chips compact-chips" id="section-chords">${uniq.map((c) => `<button type="button" class="chip sm${c === shownChord ? ' on' : ''}" data-goal-act="section-chord" data-chord="${c}">${esc(CHORDS[c].label)}</button>`).join('')}</div>` : ''}
+      <div id="section-chord-box">${shownChord ? compactChordVisual(shownChord, true) : ''}</div>`;
     }
 
     function lessonStage(g, p) {
@@ -1033,6 +1096,7 @@
         if (Player.on) {
           Player.stop();
           highlightChordCards(null, null);
+          if (sectionChord) document.querySelectorAll('#section-bars .bar-chip').forEach((el) => el.classList.toggle('on', el.dataset.chord === sectionChord));
           document.querySelectorAll('.slot.on').forEach((el) => el.classList.remove('on'));
           b.innerHTML = `${icon('play')} ${T('Play along', 'Tocar junto')}`;
           b.classList.remove('sea');
@@ -1046,10 +1110,35 @@
           await Player.start({ notes: spec.notes }, spec.bpm, { click: spec.click });
           return;
         }
+        let lastGroup = -1;
+        let lastChord = null;
         await Player.start({ seq: spec.seq, pat: spec.pat }, spec.bpm, {
           click: spec.click,
           onSlot: (slot, ci) => {
             document.querySelectorAll('.slot').forEach((el) => el.classList.toggle('on', Number(el.dataset.slot) === slot));
+            if (spec.entries?.length) {
+              const entry = spec.entries[ci];
+              if (entry) {
+                if (entry.groupIdx !== lastGroup) {
+                  lastGroup = entry.groupIdx;
+                  sectionGroup = entry.groupIdx;
+                  const grp = spec.groups[entry.groupIdx];
+                  const lblEl = document.querySelector('#section-label');
+                  const barsEl = document.querySelector('#section-bars');
+                  if (lblEl && grp) lblEl.innerHTML = sectionMetaHTML(grp, entry.groupIdx, spec.groups.length, spec.entries.length);
+                  if (barsEl && grp) barsEl.innerHTML = renderGroupBars(grp, entry.chord, entry.bi);
+                }
+                if (entry.chord !== lastChord) {
+                  lastChord = entry.chord;
+                  sectionChord = entry.chord;
+                  const box = document.querySelector('#section-chord-box');
+                  if (box && CHORDS[entry.chord]) box.innerHTML = compactChordVisual(entry.chord, true);
+                  document.querySelectorAll('#section-chords [data-goal-act="section-chord"]').forEach((el) => {
+                    el.classList.toggle('on', el.dataset.chord === entry.chord);
+                  });
+                }
+              }
+            }
             const isPause = s.kind === 'change' && slot >= 4;
             highlightChordCards(isPause ? null : spec.seq[ci], spec.byBar ? ci : null);
           },
@@ -1142,8 +1231,22 @@
       }
 
       if (act === 'section-chord') {
+        if (Player.on) Player.stop();
         sectionChord = b.dataset.chord;
         render(); return;
+      }
+
+      if (act === 'section-nav') {
+        if (Player.on) Player.stop();
+        const p = plan(g, today()), s = activeStep(g, p);
+        const groups = sectionBarGroups(g.song, s);
+        if (groups.length > 1) {
+          const dir = Number(b.dataset.dir) || 1;
+          sectionGroup = (sectionGroup + dir + groups.length) % groups.length;
+          sectionChord = groups[sectionGroup]?.bars?.[0]?.chord || sectionChord;
+          render();
+        }
+        return;
       }
 
       if (act === 'retry-step') {
@@ -1306,5 +1409,5 @@
     };
   }
 
-  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, computeWeeklyMomentum, sameTitle, closeTitle };
+  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, sectionBarGroups, computeWeeklyMomentum, sameTitle, closeTitle };
 })();
