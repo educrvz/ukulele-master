@@ -110,6 +110,27 @@ with sync_playwright() as p:
     check('section shows bars + active paired chord', pg.locator('.bar-chip').count() >= 2 and pg.locator('.compact-pair svg').count() == 2)
     check_no_scroll(pg, 'section lesson')
 
+    # Full-song Playthrough / Rehearsal: all 5 sections (32 bars), section nav, and live chord swap during play-along
+    pg.click('#top-song')
+    pg.click('[data-goal-act="jump-step"][data-step="playthrough"]')
+    check('playthrough shows section header with total bars (32 bars across 5 parts)', 'Chorus' in pg.locator('#section-label').inner_text() and '1/5' in pg.locator('#section-label').inner_text() and '32' in pg.locator('#section-label').inner_text())
+    check('playSpec covers every bar of every section with no cutoff', pg.evaluate("""(() => {
+      const g = __uke.S().goal;
+      const step = SongGoal.songSteps(g).find((s) => s.id === 'playthrough');
+      const spec = SongGoal.playSpec(g, step);
+      return spec.seq.length === 32 && spec.entries.length === 32 && spec.groups.length === 5 && spec.entries[31].groupIdx === 4;
+    })()"""))
+    check_no_scroll(pg, 'playthrough lesson')
+    pg.click('[data-goal-act="section-nav"][data-dir="1"]')
+    check('section nav browses into Verse (2/5 · 7 bars)', 'Verse' in pg.locator('#section-label').inner_text() and '2/5' in pg.locator('#section-label').inner_text() and pg.locator('#section-bars .bar-chip').count() == 7)
+    check_no_scroll(pg, 'playthrough Verse section')
+    # Start Play along -> snaps to bar 0 (Chorus, C) and automatically swaps chord diagram live to F on bar 1
+    pg.click('[data-goal-act="play"]')
+    pg.wait_for_function("document.querySelector('#section-label')?.textContent.includes('1/5') && document.querySelector('#section-chord-box .goal-diagram')?.dataset.chord === 'C'", timeout=4000)
+    pg.wait_for_function("document.querySelector('#section-chord-box .goal-diagram')?.dataset.chord === 'F' && document.querySelector('#section-bars .bar-chip[data-bi=\"1\"]')?.classList.contains('active-play')", timeout=6000)
+    check('play-along updates chord diagram live from C to F on bar 2', True)
+    pg.click('[data-goal-act="play"]')  # stop play-along cleanly
+
     # 4. Reload same day skips tuner; next day reopens tuner automatically!
     pg.reload()
     check('same-day reload remembers tuning', pg.locator('.stage-lesson').count() == 1)

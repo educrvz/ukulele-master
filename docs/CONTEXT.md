@@ -2,11 +2,13 @@
 
 ## What and who
 
-Ukulele Master is a personal practice game for Eduardo (Edu) and his son Theo, learning ukulele in short daily sessions. The top-bar learner selector switches between independent local journeys on the same page. It is not a commercial product.
+Ukulele Master is a personal practice game for Eduardo (Edu) and his sons Theo and Nino, learning ukulele in short daily sessions. The top-bar learner selector switches between independent local journeys on the same page. It is not a commercial product.
 
 The Notion page *Ukulele — lessons, visuals & progress* holds Edu's earlier teaching rules and history. The app stores new song check-ins on the device; they are not automatically synchronized to Notion.
 
 On 2026-11-29 Edu confirmed the profile switch works and requested Theo's goal: **One Love — Bob Marley**, English, target **2026-12-31**. A one-time setup in `js/app.js` applies this when Theo next opens the updated app, using the existing 15 min/day default for a new goal. It archives a different test song or preserves a matching One Love journey. `appliedSetups` prevents repeated resets; later learner edits stay authoritative. Edu's storage is never involved. The bundled arrangement contains sourced intro/chorus/verse teaching excerpts in C, not a full transcription or the original recording's key.
+
+On 2026-12-04 Edu requested a third profile for **Nino** with an easy 1-finger rock song. A one-time setup in `js/app.js` sets **We Will Rock You — Queen** (1-finger beginner excerpt in Am using only **Am** and **C**, 81 BPM, 10 min/day, English, target **2026-12-31**) when Nino opens `?profile=nino`. Edu's and Theo's storage are never touched.
 
 ## Product shape
 
@@ -32,7 +34,7 @@ Plain HTML, CSS and JavaScript served as static files from Vercel, with Vercel F
 | localStorage | `uke-install-dismissed` | whether the install banner was closed |
 | IndexedDB | `uke-master` / `rec` | up to 30 microphone recordings |
 
-These original storage names belong to Edu and stay unchanged. Theo uses `uke-master-v1-theo` (localStorage) and `uke-master-theo` / `rec` (IndexedDB), with the same shapes and his own recording limit. `js/profile.js` selects the learner once per page load: default Edu, `?profile=theo` for Theo. Backups include a `learnerProfile` tag and remain per learner; they do not contain recording audio. See ADR 0005.
+These original storage names belong to Edu and stay unchanged. Theo uses `uke-master-v1-theo` (localStorage) and `uke-master-theo` / `rec` (IndexedDB); Nino uses `uke-master-v1-nino` (localStorage) and `uke-master-nino` / `rec` (IndexedDB), each with the same shapes and their own recording limit. `js/profile.js` selects the learner once per page load: default Edu, `?profile=theo` for Theo, `?profile=nino` for Nino. Backups include a `learnerProfile` tag and remain per learner; they do not contain recording audio. See ADR 0005.
 
 Evidence levels: `mic` (verified by the microphone) and `self` (self-reported). Tuning check-ins do not count toward song mastery. The old `placement` level remains only in archived journeys.
 

@@ -1,7 +1,8 @@
 """One-time requested Theo setup: history-safe, editable afterwards, searchable offline."""
+import sys
 from playwright.sync_api import sync_playwright
 
-base = 'http://127.0.0.1:8765/'
+base = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/'
 with sync_playwright() as p:
     browser = p.chromium.launch()
     cx = browser.new_context(viewport={'width': 390, 'height': 844})

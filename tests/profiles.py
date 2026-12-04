@@ -75,7 +75,41 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#toast').textContent.includes('Backup imported')")
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
     page.click('[data-act="closesheet"]')
-    # Both links work with the cached shell, including switching while offline.
+    # Nino profile: independent storage, easy 1-finger rock song (We Will Rock You: Am & C only).
+    theo_saved = page.evaluate("localStorage.getItem('uke-master-v1-theo')")
+    page.select_option('#profile', 'nino')
+    page.wait_for_url('**profile=nino')
+    page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
+    assert page.evaluate('__uke.S().lang') == 'en'
+    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.artist') == 'Queen'
+    assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
+    assert page.evaluate('__uke.S().goal.minutes') == 10
+    assert page.evaluate('__uke.S().goal.mastery') == {}
+    assert page.evaluate("""(() => {
+      const chords = [...new Set(__uke.S().goal.song.sections.flatMap(s => s.bars.flat()))];
+      return chords.length === 2 && chords.every(c => UKE.CHORDS[c].frets.filter(f => f > 0).length === 1);
+    })()""")
+    assert page.evaluate("RecStore.all().then(a => a.length)") == 0
+    assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
+    assert page.evaluate("localStorage.getItem('uke-master-v1-theo')") == theo_saved
+    page.click('[data-goal-act="tune-self"]')
+    page.click('[data-goal-act="next-hold"]')
+    page.evaluate("RecStore.put({id: 101, blob: new Blob(['nino']), d: '2026-11-29'})")
+    page.reload()
+    assert page.locator('#profile').input_value() == 'nino'
+    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.mastery.hold') == 2
+    assert page.evaluate("RecStore.all().then(a => a[0].blob.text())") == 'nino'
+    page.click('#top-menu')
+    page.click('[data-act="sheettab"][data-tab="diary"]')
+    with page.expect_download() as nino_dl:
+        page.click('[data-act="export"]')
+    nino_backup = json.loads(open(nino_dl.value.path()).read())
+    assert nino_dl.value.suggested_filename == 'ukulele-master-nino-2026-11-29.json'
+    assert nino_backup['learnerProfile'] == 'nino' and nino_backup['goal']['title'] == 'We Will Rock You'
+    page.click('[data-act="closesheet"]')
+    # All three links work with the cached shell, including switching while offline.
     page.evaluate('navigator.serviceWorker.ready')
     page.wait_for_function('!!navigator.serviceWorker.controller')
     cx.set_offline(True)
@@ -87,6 +121,10 @@ with sync_playwright() as p:
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     assert page.evaluate('__uke.S().goal.title') == theo_title
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
+    page.select_option('#profile', 'nino')
+    page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
+    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.mastery.hold') == 2
     assert not errors, errors
     browser.close()
-print('All profile checks passed: 12/18 preserved, separate songs/check-ins/recordings, reload, tabs, backups, offline.')
+print('All profile checks passed: Edu 12/18, Theo & Nino isolated (songs/check-ins/recordings/reload/tabs/backups/offline).')
