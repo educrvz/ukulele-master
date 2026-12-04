@@ -52,9 +52,9 @@ with sync_playwright() as p:
     page.evaluate("""() => { const old = fetch; window.fetch = (url, opts) => String(url).includes('/api/search') ? Promise.reject(Error('offline')) : old(url, opts); }""")
     page.fill('#song-search', 'One Love Bob Marley')
     page.wait_for_timeout(600)
-    assert page.locator('.song-result').count() == 1
-    assert 'Bob Marley' in page.locator('.song-result').inner_text()
-    page.locator('.song-result').click()
+    assert page.locator('.song-result:not(.web)').count() == 1
+    assert 'Bob Marley' in page.locator('.song-result:not(.web)').inner_text()
+    page.locator('.song-result:not(.web)').click()
     page.click('#goal-setup button[type="submit"]')
     assert page.evaluate('__uke.S().goal.song.title') == 'One Love'
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu

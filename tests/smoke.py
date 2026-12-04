@@ -159,11 +159,32 @@ with sync_playwright() as p:
     check('old journey archived', pg.evaluate("__uke.S().previousJourneys?.length === 1 && __uke.S().previousJourneys[0].goal.title === 'Old Song'"))
     check('migration restarts at song selection', pg.locator('#goal-setup').count() == 1)
 
+    # 8a. A song missing from the chord index can still be looked up on the web
+    pg.evaluate("""() => { window.__oldFetch = fetch; window.fetch = (url, options) => String(url).includes('/api/search') ? Promise.resolve(new Response(JSON.stringify({songs:[]}), {status:200,headers:{'Content-Type':'application/json'}})) : window.__oldFetch(url, options); }""")
+    pg.fill('#song-search', 'O sapo não lava o pé')
+    pg.locator('.song-result.web').wait_for()
+    check('no index match offers web search', 'O sapo não lava o pé' in pg.locator('.song-result.web').inner_text())
+    pg.click('.song-result.web')
+    check('web search pick enables goal', pg.locator('#goal-setup button[type="submit"]').is_enabled() and pg.input_value('#goal-setup [name="title"]') == 'O sapo não lava o pé')
+    pg.evaluate("""() => { window.fetch = (url, options) => String(url).includes('/api/search') ? Promise.resolve(new Response('{}', {status:502})) : window.__oldFetch(url, options); }""")
+    pg.fill('#song-search', 'Escravos de Jó')
+    pg.locator('.song-result.web').wait_for()
+    check('index outage still offers web search', 'Escravos de Jó' in pg.locator('.song-result.web').inner_text())
+    pg.evaluate('window.fetch = window.__oldFetch')
+    check('title match is exact or a tiny typo, never a similar song', pg.evaluate("""() => {
+      const t = SongGoal.closeTitle;
+      return t('Yesterday', 'The Beatles', 'Yesterday') && t('O Sapo Não Lava o Pé', '', 'o sapo nao lava o pe')
+        && t('Aquarela', 'Toquinho', 'Aquarela Toquinho') && t('Three Little Birds', '', 'Three Litle Birds')
+        && !t('Yesterday Once More', 'Carpenters', 'Yesterday') && !t('Three Little Words', '', 'Three Little Birds')
+        && SongGoal.sameTitle('Three Little Birds', 'three little birds') && !SongGoal.sameTitle('Three Little Words', 'Three Little Birds');
+    }"""))
+
     # 8. In-app search suggestions + unsourced song still tunes & teaches foundations
     pg.evaluate("""() => { const old = fetch; window.fetch = (url, options) => String(url).includes('/api/search') ? Promise.resolve(new Response(JSON.stringify({songs:[{title:'Three Little Birds',artist:'Bob Marley & The Wailers'},{title:'Redemption Song',artist:'Bob Marley'}]}), {status:200,headers:{'Content-Type':'application/json'}})) : old(url, options); }""")
     pg.fill('#song-search', 'Bob Marley')
     pg.locator('.song-result[data-title="Redemption Song"]').wait_for()
-    check('artist search suggests choices', pg.locator('.song-result').count() == 3)
+    check('artist search suggests choices', pg.locator('.song-result:not(.web)').count() == 3)
+    check('typed song can always be searched on the web', pg.locator('.song-result.web').count() == 1)
     pg.locator('.song-result[data-title="Redemption Song"]').click()
     check('choosing suggestion enables goal', pg.locator('#goal-setup button[type="submit"]').is_enabled())
     check('no external AI paste flow', pg.locator('#goal-json, [data-goal-act="copy-prompt"]').count() == 0)

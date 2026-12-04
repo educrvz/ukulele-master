@@ -14,7 +14,24 @@
     const candidate = String(s || '').replace(/\\([:()])/g, '$1').match(/https:\/\/[^\s\])]+/i)?.[0];
     try { const u = new URL(candidate); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
   };
-  const sameTitle = (a, b) => norm(a).replace(/ /g, '') === norm(b).replace(/ /g, '');
+  const editDistance = (a, b) => {
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = row[0]; row[0] = i;
+      for (let k = 1; k <= b.length; k++) { const old = row[k]; row[k] = Math.min(row[k] + 1, row[k - 1] + 1, prev + (a[i - 1] === b[k - 1] ? 0 : 1)); prev = old; }
+    }
+    return row[b.length];
+  };
+  const squash = (s) => norm(s).replace(/[^a-z0-9]/g, '');
+  const sameTitle = (a, b) => { const x = squash(a); return !!x && x === squash(b); };
+  // Lookup result vs what the learner typed: same title despite accents, case, one typo per ~10 letters,
+  // or the artist typed next to the title ("Aquarela Toquinho"). Never a merely similar title.
+  const closeTitle = (found, artist, typed) => {
+    const t = squash(found), a = squash(artist), q = squash(typed);
+    if (!t || !q) return false;
+    if (q === t || (a && (q === t + a || q === a + t))) return true;
+    return Math.abs(q.length - t.length) <= 1 && editDistance(q, t) <= Math.floor(Math.max(q.length, t.length) / 10);
+  };
 
   function parseSong(raw) {
     if (!raw || typeof raw !== 'object') throw Error('song');
@@ -252,8 +269,10 @@
       // an artist, or the learner searches for title and artist together/offline.
       const words = norm(query).split(' ');
       const local = catalog.filter((song) => words.every((word) => norm(`${song.title} ${song.artist}`).includes(word)));
-      const show = (songs) => {
-        results.innerHTML = songs.slice(0, 5).map((song) => `<button type="button" class="song-result" data-goal-act="pick-song" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></button>`).join('');
+      // Always offer the typed name itself: the server checks the chord index, then searches the web.
+      const web = query.length >= 3 && onlineLookup ? `<button type="button" class="song-result web" data-goal-act="pick-song" data-title="${esc(query)}" data-artist=""><b>${T(`Find “${esc(query)}” on the web`, `Buscar “${esc(query)}” na internet`)}</b><small>${T('Searches chord sites and converts to ukulele', 'Procura em sites de cifras e converte para ukulele')}</small></button>` : '';
+      const show = (songs, extra = '') => {
+        results.innerHTML = songs.slice(0, 5).map((song) => `<button type="button" class="song-result" data-goal-act="pick-song" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></button>`).join('') + extra;
       };
       if (local.length) show(local);
       else results.textContent = T('Searching…', 'Buscando…');
@@ -266,10 +285,14 @@
           if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
           const remote = Array.isArray(data.songs) ? data.songs : [];
           const songs = [...local, ...remote.filter((s) => !local.some((l) => sameTitle(l.title, s.title) && norm(l.artist).includes(norm(s.artist))))];
-          if (songs.length) show(songs);
-          else results.innerHTML = `<p class="hint">${T('No chord chart found. Try another spelling or artist.', 'Nenhuma cifra encontrada. Tente outra grafia ou artista.')}</p>`;
+          if (songs.length) show(songs, web);
+          else results.innerHTML = `<p class="hint">${T('Not in the chord index. Search the web instead:', 'Não está no índice de cifras. Busque na internet:')}</p>${web}`;
         } catch {
-          if (!controller.signal.aborted && form.isConnected && !local.length) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
+          if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
+          if (navigator.onLine === false || !web) {
+            if (!local.length) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
+          } else if (local.length) show(local, web);
+          else results.innerHTML = `<p class="hint">${T('Chord index unavailable. Search the web instead:', 'Índice de cifras indisponível. Busque na internet:')}</p>${web}`;
         }
       }, 320);
     }
@@ -306,16 +329,20 @@
       try {
         const response = await fetch('/api/song', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: g.title, artist: g.artist }) });
         const data = await response.json();
-        if (!response.ok) throw Error(data.error || 'lookup');
+        if (!response.ok) throw Error(response.status === 404 ? 'not found' : response.status === 429 ? 'limit' : 'lookup');
         const song = parseSong(data.song);
-        if (!sameTitle(song.title, g.title)) throw Error('different title');
+        if (!closeTitle(song.title, song.artist, g.title)) throw Error('different title');
         if (!song.source) throw Error('source');
         if (g !== goal()) return;
         g.title = song.title; g.artist = song.artist; g.song = song; save();
       } catch (error) {
         lookupError = error.message === 'different title'
           ? T('Source named a different song. Pick another result.', 'A fonte indicou outra música. Escolha outro resultado.')
-          : T('Could not verify chords right now. Try again.', 'Não consegui verificar os acordes agora. Tente de novo.');
+          : error.message === 'not found'
+            ? T('No reliable chord chart found on the web. Try adding the artist.', 'Nenhuma cifra confiável encontrada na internet. Tente incluir o artista.')
+            : error.message === 'limit'
+              ? T('Daily song search limit reached. Try again tomorrow.', 'Limite diário de buscas atingido. Tente amanhã.')
+              : T('Could not verify chords right now. Try again.', 'Não consegui verificar os acordes agora. Tente de novo.');
       } finally { lookupBusy = false; render(); }
     }
 
@@ -1279,5 +1306,5 @@
     };
   }
 
-  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, computeWeeklyMomentum };
+  window.SongGoal = { init, parseSong, songSteps, plan, playSpec, computeWeeklyMomentum, sameTitle, closeTitle };
 })();
