@@ -14,7 +14,21 @@
     const candidate = String(s || '').replace(/\\([:()])/g, '$1').match(/https:\/\/[^\s\])]+/i)?.[0];
     try { const u = new URL(candidate); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
   };
-  const sameTitle = (a, b) => norm(a).replace(/ /g, '') === norm(b).replace(/ /g, '');
+  const editDistance = (a, b) => {
+    const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      let prev = row[0]; row[0] = i;
+      for (let k = 1; k <= b.length; k++) { const old = row[k]; row[k] = Math.min(row[k] + 1, row[k - 1] + 1, prev + (a[i - 1] === b[k - 1] ? 0 : 1)); prev = old; }
+    }
+    return row[b.length];
+  };
+  // Same song despite typos, accents or an artist typed into the search box.
+  const sameTitle = (a, b) => {
+    const x = norm(a).replace(/[^a-z0-9]/g, ''), y = norm(b).replace(/[^a-z0-9]/g, '');
+    if (!x || !y) return false;
+    if (x === y || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x)))) return true;
+    return editDistance(x, y) <= Math.max(1, Math.floor(Math.max(x.length, y.length) * 0.2));
+  };
 
   function parseSong(raw) {
     if (!raw || typeof raw !== 'object') throw Error('song');
@@ -257,9 +271,11 @@
           const data = await response.json();
           if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
           const songs = Array.isArray(data.songs) ? data.songs : [];
-          results.innerHTML = songs.length
+          // Always offer the typed name itself: the server checks the chord index, then searches the web.
+          const web = query.length >= 3 ? `<button type="button" class="song-result web" data-goal-act="pick-song" data-title="${esc(query)}" data-artist=""><b>${T(`Find “${esc(query)}” on the web`, `Buscar “${esc(query)}” na internet`)}</b><small>${T('Searches chord sites and converts to ukulele', 'Procura em sites de cifras e converte para ukulele')}</small></button>` : '';
+          results.innerHTML = (songs.length
             ? songs.slice(0, 5).map((song) => `<button type="button" class="song-result" data-goal-act="pick-song" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></button>`).join('')
-            : `<p class="hint">${T('No chord chart found. Try another spelling or artist.', 'Nenhuma cifra encontrada. Tente outra grafia ou artista.')}</p>`;
+            : `<p class="hint">${T('Not in the chord index. Search the web instead:', 'Não está no índice de cifras. Busque na internet:')}</p>`) + web;
         } catch {
           if (!controller.signal.aborted && form.isConnected) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
         }
@@ -298,7 +314,7 @@
       try {
         const response = await fetch('/api/song', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: g.title, artist: g.artist }) });
         const data = await response.json();
-        if (!response.ok) throw Error(data.error || 'lookup');
+        if (!response.ok) throw Error(response.status === 404 ? 'not found' : response.status === 429 ? 'limit' : 'lookup');
         const song = parseSong(data.song);
         if (!sameTitle(song.title, g.title)) throw Error('different title');
         if (!song.source) throw Error('source');
@@ -307,7 +323,11 @@
       } catch (error) {
         lookupError = error.message === 'different title'
           ? T('Source named a different song. Pick another result.', 'A fonte indicou outra música. Escolha outro resultado.')
-          : T('Could not verify chords right now. Try again.', 'Não consegui verificar os acordes agora. Tente de novo.');
+          : error.message === 'not found'
+            ? T('No reliable chord chart found on the web. Try adding the artist.', 'Nenhuma cifra confiável encontrada na internet. Tente incluir o artista.')
+            : error.message === 'limit'
+              ? T('Daily song search limit reached. Try again tomorrow.', 'Limite diário de buscas atingido. Tente amanhã.')
+              : T('Could not verify chords right now. Try again.', 'Não consegui verificar os acordes agora. Tente de novo.');
       } finally { lookupBusy = false; render(); }
     }
 

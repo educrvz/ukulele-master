@@ -511,6 +511,8 @@ dialog .card { margin-top: 0; }
 .song-result { display: grid; gap: 1px; width: 100%; min-height: 44px; padding: 7px 10px; text-align: left; color: var(--ink); background: var(--raised); border: 1px solid var(--line-d); border-radius: 12px; }
 .song-result:hover, .song-result:focus-visible { border-color: var(--sea); }
 .song-result small { color: var(--soft); font-size: .8rem; }
+.song-result.web { border-style: dashed; }
+.song-result.on { border-color: var(--sea); }
 .sel-ok { margin: 0; font-weight: 800; color: var(--sea); }
 .starter-box { display: grid; gap: 6px; }
 .goal-form button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
