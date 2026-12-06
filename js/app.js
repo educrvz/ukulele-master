@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '4.5.0';
+  const VERSION = '4.5.1';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -21,19 +21,16 @@
   }
   migrateJourney();
 
-  // Edu's requested setup for Theo (2026-11-29). Apply once, never on Edu's key.
-  // Keep an existing matching journey; archive any earlier test song before switching.
-  const theoSetup = 'one-love-2026-12-31';
+  // Edu requested a fresh, easier start for Theo (2026-12-06).
+  // Archive once; later reloads and learner edits must not reset the new journey.
+  const theoSetup = 'theo-one-finger-restart-2026-12-06';
   if (profile.id === 'theo' && !S.appliedSetups?.includes(theoSetup)) {
-    const song = SongGoal.parseSong(SONG_CATALOG.find((s) => s.title === 'One Love' && s.artist === 'Bob Marley & The Wailers'));
-    const sameSong = S.goal?.title?.toLowerCase() === 'one love' && /bob marley/i.test(S.goal?.artist || '');
-    if (!sameSong) {
-      if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
-      S.goal = { title: song.title, artist: song.artist, minutes: 15,
-        skill: { tune: false, strum: false, chords: [] }, song,
-        mastery: {}, history: [], tunedOn: null };
-    } else if (!S.goal.song) S.goal.song = song;
-    S.goal.date = '2026-12-31';
+    const source = SONG_CATALOG.find((s) => s.title === 'We Will Rock You' && s.artist === 'Queen');
+    const song = SongGoal.parseSong({ ...source, tempo: 60 });
+    if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
+    S.goal = { title: song.title, artist: song.artist, date: '2026-12-31', minutes: 5,
+      skill: { tune: false, strum: false, chords: [] }, song,
+      mastery: {}, history: [], tunedOn: null };
     S.lang = 'en'; S.onboarded = true;
     (S.appliedSetups ||= []).push(theoSetup);
     save();

@@ -33,7 +33,7 @@ with sync_playwright() as p:
     page.wait_for_url('**profile=theo')
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     assert page.evaluate('__uke.S().lang') == 'en'
-    assert page.evaluate('__uke.S().goal.title') == 'One Love'
+    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
     assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
     assert page.evaluate('__uke.S().goal.mastery') == {}
     assert page.evaluate("RecStore.all().then(a => a.length)") == 0
