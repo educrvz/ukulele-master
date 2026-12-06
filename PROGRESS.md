@@ -9,6 +9,20 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-06 — Restart Theo with one-finger chords (Codex GPT-6)
+
+- Edu requested a simpler fresh start and production update. Reused the existing sourced
+  We Will Rock You beginner excerpt: Am/C, one finger each; Theo alone gets 60 BPM,
+  five minutes/day, English and the existing December 31 target.
+- New one-time setup archives Theo's previous goal/history/mastery, then starts from tuning
+  and holding/open strings. Later reloads/edits do not reset again. Edu/Nino unaffected.
+- Checks: Theo restart/migration and three-profile isolation, smoke/offline suite, and
+  phone/desktop screenshots. Production verification recorded in Notion after release.
+- Rollback: revert this release through the normal runbook; archived goals remain under
+  Theo's unchanged storage key. Existing One Love remains selectable from the song picker.
+- No item changes to existing rows. Notion: deployment task and app guide updated at close.
+- Remaining: actual ease/playability feedback from Theo during ordinary practice.
+
 ## 2026-12-04 — Clarify Rehearsal completion cue, sync Nino docs, and update Notion (Gemini)
 - **Changed:** Reconciled with [PR 15](https://github.com/educrvz/ukulele-master/pull/15) (`2dc7b95`, already merged to `main`). Clarified the `rehearse` step cue in `js/song-goal.js` ("All lessons done! Play every section below, or pick a new song in the menu.") so Edu sees right away that 18/18 means all lessons are complete. Updated `AGENTS.md` and `docs/decisions/0005-separate-local-learners.md` to list Nino's storage keys (`uke-master-v1-nino` / `uke-master-nino`).
 - **Checks:** `node --check js/*.js sw.js`, `python3 tests/smoke.py`, `python3 tests/profiles.py`, `python3 tests/theo-setup.py`, `git diff --check`; verified unauthenticated production returns HTTP 302 to Vercel sign-in. Updated the Notion App Guide change history and Task Database.

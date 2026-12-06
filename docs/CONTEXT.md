@@ -8,6 +8,14 @@ The Notion page *Ukulele — lessons, visuals & progress* holds Edu's earlier te
 
 On 2026-11-29 Edu confirmed the profile switch works and requested Theo's goal: **One Love — Bob Marley**, English, target **2026-12-31**. A one-time setup in `js/app.js` applies this when Theo next opens the updated app, using the existing 15 min/day default for a new goal. It archives a different test song or preserves a matching One Love journey. `appliedSetups` prevents repeated resets; later learner edits stay authoritative. Edu's storage is never involved. The bundled arrangement contains sourced intro/chorus/verse teaching excerpts in C, not a full transcription or the original recording's key.
 
+On 2026-12-06 Edu asked to restart Theo with genuinely easy chords (one finger preferred,
+two maximum). A new one-time setup archives Theo's current goal, including its mastery
+and history, and starts the existing **We Will Rock You — Queen** beginner excerpt with
+**Am and C only**, one finger each, slowed to **60 BPM**, **5 min/day**, English and the
+same **2026-12-31** target. This supersedes the earlier One Love default, whose G chord
+requires three fingers. It runs once per Theo browser state; later edits/progress remain.
+Edu and Nino keep their existing goals, tempos, progress and recordings unchanged.
+
 On 2026-12-04 Edu requested a third profile for **Nino** with an easy 1-finger rock song. A one-time setup in `js/app.js` sets **We Will Rock You — Queen** (1-finger beginner excerpt in Am using only **Am** and **C**, 81 BPM, 10 min/day, English, target **2026-12-31**) when Nino opens `?profile=nino`. Edu's and Theo's storage are never touched.
 
 ## Product shape

@@ -14,6 +14,8 @@ with sync_playwright() as p:
     # Simulate Theo's existing test song. Preserve its history and older archives.
     page.evaluate("""() => {
       const s = structuredClone(__uke.S()); s.lang = 'pt';
+      s.appliedSetups = ['one-love-2026-12-31'];
+      s.goal.title = 'One Love'; s.goal.artist = 'Bob Marley & The Wailers';
       s.goal.mastery.hold = 2;
       s.goal.history.push({date:'2026-11-29',id:'hold',result:'easy',evidence:'self'});
       s.previousJourneys = [{archivedAt:'2026-11-28T00:00:00Z',goal:{title:'Older test'}}];
@@ -24,7 +26,10 @@ with sync_playwright() as p:
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     s = page.evaluate('__uke.S()')
     assert s['lang'] == 'en' and s['goal']['date'] == '2026-12-31'
-    assert s['goal']['title'] == 'One Love' and s['goal']['minutes'] == 15
+    assert s['goal']['title'] == 'We Will Rock You' and s['goal']['minutes'] == 5
+    assert s['goal']['song']['tempo'] == 60
+    assert page.evaluate("SongGoal.plan(__uke.S().goal, '2026-12-06').steps.filter(s => s.kind === 'chord').map(s => s.chord)") == ['Am', 'C']
+    assert page.evaluate("__uke.S().goal.song.sections.flatMap(s => s.bars.flat()).every(id => new Set(UKE.CHORDS[id].fingers.filter(Boolean)).size <= 1)")
     assert s['goal']['mastery'] == {} and s['goal']['history'] == []
     assert len(s['previousJourneys']) == 2
     assert s['previousJourneys'][1]['goal']['mastery']['hold'] == 2
@@ -39,12 +44,12 @@ with sync_playwright() as p:
     s = page.evaluate('__uke.S()')
     assert s['lang'] == 'pt' and s['goal']['date'] == '2027-01-02'
     assert s['goal']['mastery']['hold'] == 2 and len(s['previousJourneys']) == 2
-    # A matching pre-existing One Love goal keeps all its practiced steps.
-    page.evaluate("""() => {const s = __uke.S(); delete s.appliedSetups; localStorage.setItem(UkeProfile.key, JSON.stringify(s));} """)
+    # The restart marker persists, and the new journey is not reset on reload.
+    assert 'theo-one-finger-restart-2026-12-06' in s['appliedSetups']
     page.reload()
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
-    assert page.evaluate('__uke.S().lang') == 'en'
-    assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
+    assert page.evaluate('__uke.S().lang') == 'pt'
+    assert page.evaluate('__uke.S().goal.date') == '2027-01-02'
     assert page.evaluate('__uke.S().previousJourneys.length') == 2
     # Bundled search stays available when external search fails.
     page.on('dialog', lambda d: d.accept())
@@ -60,4 +65,4 @@ with sync_playwright() as p:
     assert page.evaluate('__uke.S().goal.song.title') == 'One Love'
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
     browser.close()
-print('Theo setup checks passed: requested goal, archives, one-time settings, matching progress, offline title + artist search.')
+print('Theo setup checks passed: one-finger restart, archived history, one-time settings, new progress, offline song search.')
