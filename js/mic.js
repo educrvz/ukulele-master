@@ -244,12 +244,56 @@
   };
   ChangesCheck.prototype.flush = function () { this.settle(); };
 
+  /* Single-round kid chord verifier: uses the same ring-decay, loud(fr), and matchChord() pipeline
+     as ChordsCheck so talking, desk taps, room noise, and wrong chords never earn stars. */
+  function KidChordCheck(chord, distractors) {
+    this.k = 'kid-chord';
+    this.reset(chord, distractors);
+  }
+  KidChordCheck.prototype.reset = function (chord, distractors) {
+    this.target = chord;
+    const pool = [chord, ...(distractors || ['Fadd9', 'C7', 'Am', 'C', 'G']).filter((id) => id !== chord && U.CHORDS[id])];
+    this.cands = [...new Set(pool)].filter((id) => U.CHORDS[id]).map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
+    this.hits = 0; this.heard = null; this.rejected = 0; this.pending = null; this.done = false; this.pass = false;
+  };
+  KidChordCheck.prototype.classify = function () {
+    const p = this.pending; this.pending = null;
+    if (!p || p.n < 3) return;
+    const after = p.rms / p.n / p.peak, rings = after >= 0.2 && after <= 2.5;
+    const m = matchChord(p.acc, this.cands);
+    const pcs = m ? new Set(U.CHORDS[m.id].midi.map(U.pc)).size : 3;
+    const energyOk = m && m.energy >= (pcs >= 4 ? 0.54 : CHORD_ENERGY_MIN);
+    const clear = m && m.ok && energyOk && (this.cands.length <= 1 || m.diff >= 0.04);
+    if (!rings || !clear) { this.heard = null; this.rejected++; return; }
+    this.heard = m.id;
+    if (m.id === this.target) {
+      this.hits++;
+      this.done = this.pass = true;
+    } else {
+      this.rejected++;
+    }
+  };
+  KidChordCheck.prototype.feed = function (fr) {
+    if (this.done) return;
+    if (fr.onset) { this.classify(); if (!this.done) this.pending = { t: fr.t, peak: fr.rms, acc: new Float32Array(12), n: 0, rms: 0 }; return; }
+    const p = this.pending;
+    if (!p) return;
+    if (fr.t - p.t < 150) { p.peak = Math.max(p.peak, fr.rms); return; }
+    if (!loud(fr)) return;
+    const c = fr.chroma();
+    for (let i = 0; i < 12; i++) p.acc[i] += c[i];
+    p.rms += fr.rms;
+    if (++p.n >= 5) this.classify();
+  };
+  KidChordCheck.prototype.progress = function () { return this.done ? 1 : 0; };
+
   function makeCheck(spec) {
     if (spec.k === 'tune') return new TuneCheck();
     if (spec.k === 'strings') return new NotesCheck(U.CHORDS[spec.chord].midi);
     if (spec.k === 'notes') return new NotesCheck(spec.seq.map(([s, f]) => U.OPEN[s] + f));
     if (spec.k === 'strum') return new StrumCheck(spec.n, spec.even, spec.chords);
     if (spec.k === 'changes') return new ChangesCheck(spec.pair[0], spec.pair[1]);
+    if (spec.k === 'kid-chord') return new KidChordCheck(spec.chord, spec.distractors);
     return new ChordsCheck(spec.seq, spec.per);
   }
 

@@ -19,6 +19,27 @@
     let listening = false;
     let liveCheck = null;
     let frameN = 0;
+    let muteUntil = 0;
+
+    function kidChordLabel(id) {
+      return id === 'Fadd9' ? 'F9' : (CHORDS[id]?.sym || id);
+    }
+
+    function makeKidCheck(g, curChord, idx) {
+      if (g.id === 'kid-echo') {
+        const chk = makeCheck({ k: 'notes', seq: g.notes || [[0, 0], [1, 0], [2, 0], [3, 0]] });
+        chk.i = idx % chk.seq.length;
+        return chk;
+      }
+      const dist = g.id === 'kid-bluegreen' ? ['Am', 'F', 'C', 'G']
+        : ['Fadd9', 'C7', 'Am', 'C', 'G'];
+      return makeCheck({ k: 'kid-chord', chord: curChord, distractors: dist });
+    }
+
+    function muteMic(ms) {
+      muteUntil = Math.max(muteUntil, performance.now() + ms);
+      if (liveCheck && 'pending' in liveCheck) liveCheck.pending = null;
+    }
 
     function v2State() {
       const s = state();
@@ -30,6 +51,7 @@
       if (active?.timer) { clearInterval(active.timer); active.timer = null; }
       if (listening) { listening = false; Mic.stop(); }
       liveCheck = null;
+      muteUntil = 0;
       Player.stop();
     }
 
@@ -335,7 +357,8 @@
         <div class="stage-body center-stage">
           <p class="cue">${esc(L(g.cue))}</p>
           ${bodyHTML}
-          ${listening ? `<div class="lvl"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('listening!', 'ouvindo!')}</span></div>` : ''}
+          ${listening ? `<div class="lvl"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('listening for ukulele…', 'ouvindo o ukulele…')}</span></div>` : ''}
+          <p class="hint" id="v2-kid-fb" style="text-align:center;min-height:1.1em;margin:2px 0 0">${esc(active.msg || '')}</p>
         </div>
         <footer class="stage-dock">
           <div class="dock-assist">
@@ -590,10 +613,11 @@
             listening = true;
             render();
             let stable = 0, lastMidi = -1;
-            await Mic.start((fr) => {
+            await Mic.start(async (fr) => {
               if (!listening || active?.mode !== 'hunter') return;
               if (showLevel) showLevel(fr);
-              if (fr.midi && fr.clarity > 0.78 && fr.rms > Math.max(0.005, 2.2 * (fr.floor || 0))) {
+              if (performance.now() < muteUntil) { stable = 0; return; }
+              if (fr.midi && fr.clarity > 0.8 && fr.rms > Math.max(0.006, 2.5 * (fr.floor || 0)) && Math.abs(fr.midi - Math.round(fr.midi)) < 0.45) {
                 const m = Math.round(fr.midi);
                 if (m === lastMidi) stable++; else { lastMidi = m; stable = 1; }
                 if (stable >= 3 && U.pc(m) === active.target.pc) {
@@ -604,6 +628,8 @@
                     active.found.push(`${spot.s}-${spot.f}`);
                     stable = 0;
                     if (active.found.length >= active.spots.length) {
+                      listening = false;
+                      await Mic.stop();
                       active.score++;
                       const v2 = v2State();
                       v2.hunterBest = Math.max(v2.hunterBest || 0, active.score);
@@ -631,43 +657,108 @@
         const seq = g.sequence || [];
         const curChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
         if (act === 'kid-hear') {
+          if (listening) muteMic(1200);
           if (g.id === 'kid-echo') Snd.string(active.idx % 4);
           else Snd.chord(curChord);
           return;
         }
         if (act === 'kid-echo-pad') {
+          if (listening) muteMic(1100);
           const sIdx = Number(b.dataset.s);
           Snd.string(sIdx);
           if (sIdx === active.idx % 4) {
             active.idx++; active.doneCount++; active.stars = Math.min(4, active.stars + 1);
+            if (listening) liveCheck = makeKidCheck(g, curChord, active.idx);
             if (window.UI) UI.buzz(15);
             render();
           }
           return;
         }
         if (act === 'kid-mic') {
-          if (listening) { listening = false; await Mic.stop(); render(); return; }
+          if (listening) { listening = false; liveCheck = null; await Mic.stop(); render(); return; }
+          if ((active.stars || 0) >= 4) { active.stars = 0; active.doneCount = 0; active.idx = 0; active.asleep = false; active.light = 'green'; }
+          const startChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
+          liveCheck = makeKidCheck(g, startChord, active.idx);
+          active.msg = g.id === 'kid-echo'
+            ? T(`Pluck open ${U.STR[active.idx % 4]} (${U.notePt(U.OPEN[active.idx % 4])})…`, `Toque a corda solta ${U.STR[active.idx % 4]} (${U.notePt(U.OPEN[active.idx % 4])})…`)
+            : T(`Strum ${kidChordLabel(startChord)} on your ukulele…`, `Toque ${kidChordLabel(startChord)} no ukulele…`);
           try {
             listening = true; render();
-            let cool = 0;
-            await Mic.start((fr) => {
-              if (!listening || active?.mode !== 'kidgame') return;
+            await Mic.start(async (fr) => {
+              if (!listening || active?.mode !== 'kidgame' || !liveCheck) return;
               if (showLevel) showLevel(fr);
-              // Forgiving kid detection: any clear ukulele ring / strum celebrates!
-              if (cool > 0) { cool--; return; }
-              const loud = fr.rms > Math.max(0.008, 2.2 * (fr.floor || 0));
-              if (fr.onset && loud) {
-                cool = 24;
-                if (g.id === 'kid-traffic' && active.light === 'red') return;
+              if (performance.now() < muteUntil) {
+                if ('pending' in liveCheck) liveCheck.pending = null;
+                return;
+              }
+              if ((active.stars || 0) >= 4) {
+                listening = false; liveCheck = null;
+                await Mic.stop();
+                render(); return;
+              }
+              // Respect Nighttime (rest hands) and Red Light (freeze!)
+              if ((g.id === 'kid-wakeup' && active.asleep) || (g.id === 'kid-traffic' && active.light === 'red')) {
+                if ('pending' in liveCheck) liveCheck.pending = null;
+                if (fr.onset && fr.rms > Math.max(0.012, 3 * (fr.floor || 0))) {
+                  const warn = active.asleep
+                    ? T('🌙 Nighttime — rest your hands!', '🌙 Noite — mãos descansando!')
+                    : T('🔴 Red Light — freeze hands off the strings!', '🔴 Sinal Vermelho — estátua sem tocar!');
+                  active.msg = warn;
+                  const fb = document.querySelector('#v2-kid-fb');
+                  if (fb) fb.textContent = warn;
+                }
+                return;
+              }
+              const targetChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
+              const awardStar = async (msg) => {
                 active.stars = Math.min(4, (active.stars || 0) + 1);
-                active.idx++;
-                if (chime) chime();
-                if (window.UI) { UI.buzz(15); if (active.stars >= 4) UI.confetti(); }
+                active.idx++; active.usedMic = true;
+                active.msg = msg;
+                muteMic(1200);
+                if (active.stars >= 4) {
+                  listening = false; liveCheck = null;
+                  await Mic.stop();
+                  if (chime) chime();
+                  if (window.UI) { UI.buzz(15); UI.confetti(); }
+                } else {
+                  const nextChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
+                  if (g.id !== 'kid-echo' || liveCheck.done) liveCheck = makeKidCheck(g, nextChord, active.idx);
+                  if (chime) chime();
+                  if (window.UI) UI.buzz(15);
+                }
                 render();
+              };
+              if (g.id === 'kid-echo') {
+                const prevI = liveCheck.i;
+                liveCheck.feed(fr);
+                if (liveCheck.i > prevI) {
+                  const sIdx = active.idx % 4;
+                  active.doneCount++;
+                  await awardStar(T(`✓ Nice ${U.STR[sIdx]} (${U.notePt(U.OPEN[sIdx])})!`, `✓ Mandou bem no ${U.STR[sIdx]} (${U.notePt(U.OPEN[sIdx])})!`));
+                }
+                return;
+              }
+              const prevRej = liveCheck.rejected;
+              liveCheck.feed(fr);
+              if (liveCheck.done) {
+                const nextChord = g.chord || seq[(active.idx + 1) % Math.max(1, seq.length)] || 'Fadd9';
+                const doneMsg = (active.stars || 0) + 1 >= 4
+                  ? T(`🎉 Great ${kidChordLabel(targetChord)}! Collect your star!`, `🎉 Ótimo ${kidChordLabel(targetChord)}! Pegue sua estrela!`)
+                  : T(`✓ Nice ${kidChordLabel(targetChord)}! Next: ${kidChordLabel(nextChord)}`, `✓ Ótimo ${kidChordLabel(targetChord)}! Próximo: ${kidChordLabel(nextChord)}`);
+                await awardStar(doneMsg);
+                return;
+              }
+              if (liveCheck.rejected > prevRej) {
+                const msg = liveCheck.heard
+                  ? T(`Heard ${kidChordLabel(liveCheck.heard)} — press the glowing sticker for ${kidChordLabel(targetChord)}!`, `Ouvi ${kidChordLabel(liveCheck.heard)} — aperte o adesivo brilhando para ${kidChordLabel(targetChord)}!`)
+                  : T(`Ignored ${liveCheck.rejected} other sound(s) — strum ${kidChordLabel(targetChord)} clearly.`, `Ignorei ${liveCheck.rejected} outro(s) som(ns) — toque ${kidChordLabel(targetChord)} firme.`);
+                active.msg = msg;
+                const fb = document.querySelector('#v2-kid-fb');
+                if (fb) fb.textContent = msg;
               }
             }, false);
           } catch {
-            listening = false; render();
+            listening = false; liveCheck = null; render();
           }
           return;
         }
@@ -675,7 +766,7 @@
           if (active.stars >= 4) {
             const v2 = v2State();
             v2.stickersEarned = (v2.stickersEarned || 0) + 1;
-            v2.history.push({ date: today(), id: g.id, title: g.title.en, evidence: listening ? 'mic' : 'self' });
+            v2.history.push({ date: today(), id: g.id, title: g.title.en, evidence: active.usedMic ? 'mic' : 'self' });
             save();
             if (chime) chime();
             if (window.UI) { UI.confetti(); UI.toast(T('⭐ Awesome job! Star collected!', '⭐ Mandou bem! Estrela garantida!')); }
@@ -691,6 +782,11 @@
           } else {
             active.idx++;
             active.stars = Math.min(4, active.stars + 1);
+          }
+          active.msg = '';
+          if (listening) {
+            const nextChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
+            liveCheck = makeKidCheck(g, nextChord, active.idx);
           }
           render(); return;
         }

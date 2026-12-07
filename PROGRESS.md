@@ -9,6 +9,15 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-07 — Fix Kid Mini-Game mic false positives & chime feedback loop (v5.1.1) (Antigravity / Gemini)
+- **Bug (Scrawl capture 17):** In Theo's *Wake-Up Caterpillar Finger* mini-game, tapping **Mic listen** and talking nonsense awarded 4/4 stars + endless confetti/chimes.
+- **Root cause:** `js/v2-ui.js` (`kid-mic`) bypassed `js/mic.js`'s `makeCheck()` and triggered on raw `fr.onset && loud`, never stopped `Mic` at 4/4, ignored Nighttime/Red Light states, and played `chime()` (real FreePats C-major ukulele samples) out of the speakers while `Mic` stayed open with `echoCancellation: false` (self-triggering loop).
+- **Changed (`v5.1.1`):**
+  - Added `KidChordCheck` (`makeCheck({ k: 'kid-chord', chord, distractors })`) to `js/mic.js` using the hardened `matchChord()` + ring-decay + `loud(fr)` pipeline (`0.54` minimum chord-energy share for 4-pitch-class chords like `Fadd9`/`C7`, `0.45` for triads, `diff >= 0.04`, 5 ringing frames).
+  - Rewired `kid-mic` in `js/v2-ui.js` through `KidChordCheck` (for Wake-Up, Red/Green Light, Blue+Green=F) and `NotesCheck` (for Echo Bell open strings), added a 1.2 s `muteMic()` blanking window around `chime()` and `kid-hear`, respected Nighttime & Red Light, auto-stopped `Mic` at 4/4, aligned `hunter-mic` to `voiced(fr)` thresholds + auto-stop, and surfaced live matched/ignored feedback (`#v2-kid-fb`).
+  - Added 27 Kid Mini-Game listening regression assertions to `tests/listening.test.js` (talking, desk taps, room noise, wrong chord `G`, and real ukulele playing across all 4 games). Bumped `js/app.js` to `5.1.1` and `sw.js` to `uke-master-shell-v7`.
+- **Checks:** `node --check js/*.js sw.js`; `node tests/listening.test.js` (64/64); `node tests/v2.test.js`; `node tests/song-api.test.js`; `node tests/migrate.test.js`; replayed Edu's speech-only Scrawl WAV (`0/8` false hits across all Kid Mini-Games); Playwright `tests/smoke.py`, `tests/v2-ui.py`, `tests/profiles.py`, `tests/theo-setup.py` all passed.
+
 ## 2026-12-07 — Surface all V2 spaces into first-class responsive navigation (v5.1.0) & diagnose macOS Spaces PWA quirk (Antigravity / Gemini)
 - **Feedback (Scrawl captures 12 & 15):** Edu showed that V2's Skills, Family Jam, Tools, and Diary felt hidden away inside the `☰` modal drawer (especially on Mac desktop), and reported that the installed Ukulele Master Brave PWA followed him across macOS Spaces.
 - **Changed (`v5.1.0`):**

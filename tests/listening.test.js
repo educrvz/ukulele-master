@@ -158,5 +158,43 @@ for (const [name, s] of [
   check('unrelated chords (Dm/Bb) do not count as C/G changes', c.count === 0, `counted ${c.count}`);
 }
 
+// ── kid mini-games (Wake-Up, Red Light/Green Light, Blue+Green, Echo Bell)
+// Regression (2026-12-07): kid-mic previously checked raw `fr.onset && loud`, counting any voice syllable,
+// desk tap, or wrong chord as a correct star. KidChordCheck must require a real ringing target ukulele chord.
+{
+  const kidTalk = H.mix(H.voice(15, 0.05), H.noise(15, 0.003));
+  const kidTaps = H.mix(H.taps(12, every(10, 1.0), 0.3), H.noise(12, 0.003));
+  const kidNoise = H.noise(12, 0.015);
+  const wrongG = H.mix(H.strums(8, every(4, 1.2, 1.5).map((at) => ({ at, chord: 'G' }))), H.noise(8, 0.003));
+
+  for (const [chord, distractors] of [
+    ['Fadd9', ['C7', 'Am', 'C', 'G']],
+    ['C7', ['Fadd9', 'Am', 'C', 'G']],
+    ['Am', ['F', 'C', 'G']],
+    ['C', ['Fadd9', 'C7', 'Am', 'G']],
+    ['F', ['Am', 'C', 'G']],
+  ]) {
+    const spec = { k: 'kid-chord', chord, distractors };
+    const rTalk = run(spec, kidTalk);
+    check(`kid-chord(${chord}) rejects 15 s of talking`, !rTalk.pass && rTalk.hits === 0, `hits=${rTalk.hits}`);
+    const rTaps = run(spec, kidTaps);
+    check(`kid-chord(${chord}) rejects desk taps`, !rTaps.pass && rTaps.hits === 0, `hits=${rTaps.hits}`);
+    const rNoise = run(spec, kidNoise);
+    check(`kid-chord(${chord}) rejects room noise`, !rNoise.pass && rNoise.hits === 0, `hits=${rNoise.hits}`);
+    const rWrong = run(spec, wrongG);
+    check(`kid-chord(${chord}) rejects wrong chord G`, !rWrong.pass && rWrong.hits === 0, `hits=${rWrong.hits} heard=${rWrong.heard}`);
+    const okSig = H.mix(H.strums(6, every(2, 1.2, 1.5).map((at) => ({ at, chord }))), H.noise(6, 0.003));
+    const rOk = run(spec, okSig);
+    check(`kid-chord(${chord}) passes when real ${chord} is strummed`, rOk.pass && rOk.hits >= 1, `hits=${rOk.hits} rejected=${rOk.rejected}`);
+  }
+
+  // Echo Bell (open strings G-C-E-A) rejects talking and passes real open plucks
+  const rEchoTalk = run({ k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }, kidTalk);
+  check('kid echo-bell rejects 15 s of talking', !rEchoTalk.pass && rEchoTalk.i === 0, `reached ${rEchoTalk.i}/4`);
+  const okEcho = H.mix(H.pluckedNotes(10, H.UKE.OPEN.map((midi, i) => ({ at: 1.5 + i * 1.8, midi }))), H.noise(10, 0.003));
+  const rEchoOk = run({ k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }, okEcho);
+  check('kid echo-bell passes when G-C-E-A open strings are plucked', rEchoOk.pass && rEchoOk.i === 4, `reached ${rEchoOk.i}/4`);
+}
+
 console.log(fails ? `\n${fails} failure(s)` : '\nAll listening checks passed.');
 process.exit(fails ? 1 : 0);
