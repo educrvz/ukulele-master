@@ -24,7 +24,7 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 - `js/audio.js`: recorded FreePats sample playback (incl. muted left-hand strum mode), synthetic fallback and play-along. `audio/ukulele/`: CC0 sound bank and provenance. `js/ui.js`: icons, toast, confetti, wake lock, theme.
 - `js/song-catalog.js`: starter songs + 1-finger Brazilian/English kids pack + Brazilian rhythms (`groove` tags).
 - `js/v2-engine.js` + `js/v2-ui.js`: V2 Mastery Lab (4 pillars: Hands, Neck, Groove, Acoustic Instrumental I1–I6), 12-fret Note Hunter, Generalized 1-Finger Song Auto-Arranger (`Fadd9/C7` & `Am/C`), Kid Mode (Theo & Nino mini-games + 4-sticker map), and same-key Family Jam Co-Play.
-- `js/song-goal.js`: main song curriculum, 3-tier song grooves, 1-finger toggle. `js/app.js`: views, 4-tab drawer (`Song · Skills/Play · Tools · Diary`), navigation, progress.
+- `js/song-goal.js`: main song curriculum, 3-tier song grooves, 1-finger toggle. `js/app.js`: views, first-class responsive navigation (5-tab bottom bar on phone, left sidebar on desktop >= 860 px: `Song · Skills/Play · Jam · Tools · Diary` + full-page Song Plan), progress.
 - `api/search.js`: song and artist suggestions from the chord index. `api/song.js`: server-only chord lookup and AI Gateway fallback. Never expose the key in browser code or Git.
 - `sw.js` + `js/pwa.js` + `manifest.webmanifest` + `icons/`: install and offline support.
 - `tools/make-icons.py`: regenerate PNG icons after editing `icons/icon.svg`.

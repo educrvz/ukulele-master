@@ -53,7 +53,7 @@ with sync_playwright() as p:
     assert page.evaluate('__uke.S().previousJourneys.length') == 2
     # Bundled search stays available when external search fails.
     page.on('dialog', lambda d: d.accept())
-    page.click('#top-menu')
+    page.click('#top-song')
     page.click('[data-goal-act="remove"]')
     page.evaluate("""() => { const old = fetch; window.fetch = (url, opts) => String(url).includes('/api/search') ? Promise.reject(Error('offline')) : old(url, opts); }""")
     page.fill('#song-search', 'One Love Bob Marley')

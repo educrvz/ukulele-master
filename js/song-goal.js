@@ -212,7 +212,7 @@
   }
 
   function init(ctx) {
-    const { state, save, render, today, lang, diagrams, showLevel, chime, openSheet } = ctx;
+    const { state, save, render, today, lang, diagrams, showLevel, chime, openSheet, goTab } = ctx;
     const T = (en, pt) => (lang() === 'pt' ? pt : en);
     const locale = () => (lang() === 'pt' ? 'pt-BR' : 'en-GB');
     const name = (c) => CHORDS[c]?.label || c;
@@ -1022,7 +1022,8 @@
       if (act === 'open-tuner') {
         stopAudioAndMic();
         forceTuner = true; rewardState = null; restMode = false; bonus = null; checkinOpen = false;
-        render(); return;
+        if (goTab) goTab('song'); else render();
+        return;
       }
 
       if (act === 'tune-string') {
@@ -1378,9 +1379,8 @@
         stopAudioAndMic();
         previewStepId = b.dataset.step;
         forceTuner = false; rewardState = null; restMode = false; bonus = null; checkinOpen = false;
-        const dlg = document.querySelector('#sheet');
-        if (dlg?.open) dlg.close();
-        render(); return;
+        if (goTab) goTab('song'); else render();
+        return;
       }
 
       if (act === 'back-next') {
@@ -1425,9 +1425,8 @@
         forceTuner = false; rewardState = null; restMode = false; bonus = null; previewStepId = null; checkinOpen = false;
         (state().previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: g });
         state().goal = null; state().onboarded = false;
-        const dlg = document.querySelector('#sheet');
-        if (dlg?.open) dlg.close();
-        save(); render();
+        save();
+        if (goTab) goTab('song'); else render();
       }
     }
 

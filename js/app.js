@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.0.0';
+  const VERSION = '5.1.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -73,9 +73,8 @@
   const levelBar = (id) => `<div class="lvl" aria-hidden="true"><i id="${id || 'lvl'}"></i><b id="${id ? id + 'floor' : 'lvlfloor'}"></b><span>${T('microphone level', 'nível do microfone')}</span></div>`;
   const dbPct = (x) => Math.max(0, Math.min(100, ((20 * Math.log10(Math.max(x, 1e-5)) + 66) / 60) * 100));
   function showLevel(fr, id) {
-    const scope = ($('#sheet')?.open ? $('#sheet') : document);
     const barId = id || 'lvl';
-    const bar = $('#' + barId, scope), fl = $('#' + barId + 'floor', scope);
+    const bar = $('#' + barId), fl = $('#' + barId + 'floor');
     if (!bar) return;
     bar.style.width = (fr ? dbPct(fr.rms) : 0) + '%';
     bar.classList.toggle('hot', !!fr && fr.rms > Math.max(0.006, 2.5 * (fr.floor || 0)));
@@ -90,7 +89,7 @@
     } catch (e) {}
   }
 
-  let sheetTab = 'song';
+  let activeTab = 'song'; // 'song' | 'plan' | 'skills' | 'jam' | 'tools' | 'diary'
   let V = { chord: 'G', cgA: 'C', cgB: 'G' };
   let chk = null, bpm = 60, frameN = 0, cg = null;
 
@@ -103,7 +102,8 @@
     diagrams: DG,
     showLevel,
     chime,
-    openSheet: (tab) => openSheet(tab),
+    openSheet: (tab) => goTab(tab === 'song' ? 'plan' : tab),
+    goTab: (tab) => goTab(tab),
   });
 
   function selectCatalogSong(title, artist) {
@@ -124,6 +124,7 @@
       tunedOn: S.goal?.tunedOn || null,
     };
     S.onboarded = true;
+    activeTab = 'song';
     save(); render();
     toast(T(`Switched to ${song.title}!`, `Música trocada para ${song.title}!`));
   }
@@ -138,7 +139,8 @@
     diagrams: DG,
     showLevel,
     chime,
-    closeSheet: () => { const d = $('#sheet'); if (d?.open) d.close(); },
+    closeSheet: () => {},
+    onCloseStage: () => { if (activeTab === 'jam') activeTab = 'song'; },
     selectCatalogSong,
   }) : null;
 
@@ -170,7 +172,47 @@
       <p class="read">${cur ? (Math.abs(cur.cents) <= 10 ? '✓ ' + T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe')) : T('Pluck a string…', 'Toque uma corda…')}</p></div>`;
   }
 
-  // ───────── Main single-screen render
+  function renderNav() {
+    const nav = $('#app-nav');
+    if (!nav) return;
+    const isKid = profile.kid;
+    const cur = v2API?.isOpen()
+      ? (v2API.mode() === 'jam' ? 'jam' : 'skills')
+      : (activeTab === 'plan' ? 'song' : activeTab);
+    const items = [
+      ['song', icon('note'), T('Song', 'Música')],
+      ['skills', isKid ? icon('star') : icon('bolt'), isKid ? T('Play', 'Brincar') : T('Skills', 'Maestria')],
+      ['jam', icon('home'), T('Jam', 'Família')],
+      ['tools', icon('drum'), T('Tools', 'Treino')],
+      ['diary', icon('book'), T('Diary', 'Diário')],
+    ];
+    nav.innerHTML = `<a class="nav-brand" href="${profile.url(profile.id)}"><img src="icons/icon.svg" alt="" width="28" height="28"><span>Ukulele Master</span></a>
+      <div class="nav-items">${items.map(([k, ic, lbl]) => `
+        <button type="button" class="nav-btn${cur === k ? ' on' : ''}" data-act="nav" data-tab="${k}" aria-current="${cur === k ? 'page' : 'false'}">
+          ${ic}<span>${lbl}</span>
+        </button>`).join('')}
+      </div>
+      <div class="nav-foot">
+        <button type="button" class="nav-sub${activeTab === 'plan' ? ' on' : ''}" data-act="nav" data-tab="plan">${icon('target')}<span>${T('Song Plan & Grooves', 'Plano e Batidas')}</span></button>
+      </div>`;
+  }
+
+  function goTab(tab) {
+    const next = ['song', 'plan', 'skills', 'jam', 'tools', 'diary'].includes(tab) ? tab : 'song';
+    stopAll();
+    if (next === 'jam' && v2API) {
+      activeTab = 'jam';
+      v2API.openJam();
+      return;
+    }
+    if (v2API && v2API.isOpen()) v2API.clear();
+    activeTab = next;
+    render();
+    const viewEl = $('#view');
+    if (viewEl) viewEl.scrollTop = 0;
+  }
+
+  // ───────── Main responsive render (no hidden modal drawer!)
   function render() {
     $('#profile').value = profile.id;
     $('#profile').setAttribute('aria-label', T('Learner', 'Aluno'));
@@ -181,22 +223,39 @@
     const meta = hasGoal ? goalAPI.headerMeta() : null;
     $('#top-brand').hidden = hasGoal;
     $('#top-song').hidden = !hasGoal;
-    $('#top-menu').hidden = !hasGoal;
     $('#top-tune').hidden = !(meta && meta.showTuneBtn);
+    const nav = $('#app-nav');
+    if (nav) nav.hidden = !hasGoal;
+    document.body.classList.toggle('has-nav', hasGoal);
+    if (hasGoal) renderNav();
     if (meta) {
       $('#top-song-title').textContent = meta.title;
       $('#top-song-days').textContent = meta.days;
     }
 
     const el = $('#view');
+    const isScrollPage = hasGoal && !v2API?.isOpen() && ['plan', 'skills', 'tools', 'diary'].includes(activeTab);
+    el.classList.toggle('page-scroll', isScrollPage);
     if (!S.lang) {
       el.innerHTML = onboardingLang();
+    } else if (!hasGoal) {
+      activeTab = 'song';
+      if (v2API?.isOpen()) v2API.clear();
+      el.innerHTML = goalAPI.view();
     } else if (v2API?.isOpen()) {
       el.innerHTML = v2API.view();
+    } else if (activeTab === 'plan') {
+      el.innerHTML = `<section class="page-wrap"><div class="page-head"><button type="button" class="link-btn" data-act="nav" data-tab="song">← ${T('Back to lesson', 'Voltar à aula')}</button><span class="eyebrow" style="margin:0">${T('Song Plan & Grooves', 'Plano e Batidas')}</span></div>${goalAPI.planSheet()}</section>`;
+    } else if (activeTab === 'skills' && v2API) {
+      el.innerHTML = `<section class="page-wrap">${v2API.skillsSheet()}</section>`;
+    } else if (activeTab === 'tools') {
+      el.innerHTML = `<section class="page-wrap tools-grid-wrap">${toolsSheet()}</section>`;
+    } else if (activeTab === 'diary') {
+      el.innerHTML = `<section class="page-wrap">${diarySheet()}</section>`;
+      loadRecs();
     } else {
       el.innerHTML = goalAPI.view();
     }
-    if ($('#sheet')?.open) renderSheet();
   }
 
   function onboardingLang() {
@@ -211,37 +270,12 @@
     </section>`;
   }
 
-  // ───────── Slide-over Drawer (Song Plan, Practice Tools, Diary & Backup)
+  // Kept as an alias so shortcuts & tests cleanly route to the full-page tabs.
   function openSheet(tab) {
-    stopAll();
-    sheetTab = ['song', 'skills', 'tools', 'diary'].includes(tab) ? tab : 'song';
-    const dlg = $('#sheet');
-    if (!dlg) return;
-    renderSheet();
-    if (!dlg.open) dlg.showModal();
+    goTab(tab === 'song' ? 'plan' : tab);
   }
-
   function renderSheet() {
-    const dlg = $('#sheet');
-    if (!dlg) return;
-    const tabs = [
-      ['song', T('Song', 'Música')],
-      ['skills', profile.kid ? T('Play', 'Brincar') : T('Skills', 'Maestria')],
-      ['tools', T('Tools', 'Treino')],
-      ['diary', T('Diary', 'Diário')],
-    ];
-    const body = sheetTab === 'song' ? goalAPI.planSheet()
-      : sheetTab === 'skills' && v2API ? v2API.skillsSheet()
-        : sheetTab === 'tools' ? toolsSheet()
-          : diarySheet();
-    dlg.innerHTML = `<div class="sheet-wrap">
-      <header class="sheet-top">
-        <div class="seg4 sheet-tabs">${tabs.map(([k, l]) => `<button type="button" data-act="sheettab" data-tab="${k}" class="${sheetTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <button type="button" class="iconbtn" data-act="closesheet" aria-label="${T('Close', 'Fechar')}">${icon('x')}</button>
-      </header>
-      <div class="sheet-body">${body}</div>
-    </div>`;
-    if (sheetTab === 'diary') loadRecs();
+    render();
   }
 
   function cgReadout(a, b) {
@@ -345,13 +379,12 @@
       recs = all.filter((r) => r.id >= (S.journeyStartedAt || 0));
       old = all.filter((r) => r.id < (S.journeyStartedAt || 0));
     } catch (e) {}
-    const scope = $('#sheet');
-    const el = $('#recs', scope);
+    const el = $('#recs');
     if (!el) return;
     el.innerHTML = recs.length
       ? recs.map((r) => `<div class="rec"><div><b>${escapeHTML(L(r.title) || r.dose)}</b><small>${niceDate(r.d)}</small></div><audio controls preload="none" src="${URL.createObjectURL(r.blob)}"></audio></div>`).join('')
       : `<p class="hint">${T('Microphone-verified recordings appear here.', 'Gravações verificadas pelo microfone aparecem aqui.')}</p>`;
-    const oldEl = $('#old-recs', scope);
+    const oldEl = $('#old-recs');
     if (oldEl && old.length) {
       oldEl.innerHTML = `<h4>${T('Earlier recordings', 'Gravações anteriores')}</h4>` + old.map((r) => `<div class="rec"><div><b>${escapeHTML(L(r.title) || r.dose)}</b><small>${niceDate(r.d)}</small></div><audio controls preload="none" src="${URL.createObjectURL(r.blob)}"></audio></div>`).join('');
     }
@@ -371,17 +404,16 @@
         if (!cg?.check) return;
         cg.check.feed(fr);
         showLevel(fr, 'cglvl');
-        const scope = $('#sheet');
         if (cg.check.count !== prevCount) {
           prevCount = cg.check.count;
           cg.n = prevCount;
           UI.buzz(10);
-          const cnt = $('#cgn', scope);
+          const cnt = $('#cgn');
           if (cnt) { cnt.textContent = prevCount; cnt.classList.remove('pop-num'); void cnt.offsetWidth; cnt.classList.add('pop-num'); }
         }
-        const lbl = $('#cglbl', scope);
+        const lbl = $('#cglbl');
         if (lbl) lbl.textContent = cgReadout(a, b);
-        $$('[data-cg-chord]', scope).forEach((el) => {
+        $$('[data-cg-chord]').forEach((el) => {
           el.classList.toggle('heard', cg.check.last === el.dataset.cgChord);
           el.classList.toggle('target', cg.check.next === el.dataset.cgChord);
         });
@@ -389,14 +421,14 @@
       cg.int = setInterval(() => {
         if (!cg) return;
         cg.left--;
-        const l = $('#cgleft', $('#sheet')); if (!l) { clearInterval(cg.int); cg = null; return; }
+        const l = $('#cgleft'); if (!l) { clearInterval(cg.int); cg = null; return; }
         l.textContent = cg.left + ' s';
         if (cg.left <= 0) cgEnd();
       }, 1000);
     } catch {
       cg = null;
-      renderSheet();
-      const msg = $('#cgmsg', $('#sheet'));
+      render();
+      const msg = $('#cgmsg');
       if (msg) msg.textContent = T('Microphone blocked. Allow mic access or use "Count manually".', 'Microfone bloqueado. Permita o microfone ou use "Contar na mão".');
     }
   }
@@ -405,11 +437,11 @@
     stopTools();
     const a = V.cgA || 'C', b = V.cgB || 'G';
     cg = { n: 0, left: 60, a, b, manual: true, check: null, int: null };
-    renderSheet();
+    render();
     cg.int = setInterval(() => {
       if (!cg) return;
       cg.left--;
-      const l = $('#cgleft', $('#sheet')); if (!l) { clearInterval(cg.int); cg = null; return; }
+      const l = $('#cgleft'); if (!l) { clearInterval(cg.int); cg = null; return; }
       l.textContent = cg.left + ' s';
       if (cg.left <= 0) cgEnd();
     }, 1000);
@@ -419,7 +451,7 @@
     if (!cg?.manual) return;
     UI.buzz(8);
     cg.n++;
-    const cnt = $('#cgn', $('#sheet'));
+    const cnt = $('#cgn');
     if (cnt) cnt.textContent = cg.n;
   }
 
@@ -447,20 +479,21 @@
   }
 
   function syncMetro(on) {
-    const m = $('#metro', $('#sheet'));
+    const m = $('#metro');
     if (m) {
       m.classList.toggle('on', on);
       m.innerHTML = on ? `${icon('stop')} ${T('Stop', 'Parar')}` : `${icon('play')} ${T('Start', 'Ligar')}`;
     }
-    if (!on) { const b = $('#beat', $('#sheet')); if (b) b.classList.remove('tick'); }
+    if (!on) { const b = $('#beat'); if (b) b.classList.remove('tick'); }
   }
 
   // ───────── Actions
   const A = {
     lang(b) { setLang(b.dataset.l); render(); },
-    sheet(b) { openSheet(b.dataset.tab || 'song'); },
-    sheettab(b) { stopTools(); sheetTab = b.dataset.tab; renderSheet(); },
-    closesheet() { stopTools(); const d = $('#sheet'); if (d?.open) d.close(); },
+    nav(b) { goTab(b.dataset.tab || 'song'); },
+    sheet(b) { goTab(b.dataset.tab === 'song' ? 'plan' : (b.dataset.tab || 'plan')); },
+    sheettab(b) { goTab(b.dataset.tab === 'song' ? 'plan' : (b.dataset.tab || 'plan')); },
+    closesheet() { goTab('song'); },
     hear(b) {
       const card = b.closest('.card, .goal-diagram'), delays = Snd.chord(b.dataset.id);
       delays.forEach((ms, i) => setTimeout(() => { const p = $(`[data-pill="${i}"]`, card); if (p) { p.classList.add('ping'); setTimeout(() => p.classList.remove('ping'), 450); } }, ms));
@@ -477,7 +510,7 @@
         click: true,
         sound: false,
         onSlot: (s) => {
-          const beat = $('#beat', $('#sheet'));
+          const beat = $('#beat');
           if (beat && s % 2 === 0) { beat.classList.add('tick'); setTimeout(() => beat.classList.remove('tick'), 110); }
         },
       });
@@ -485,25 +518,25 @@
     },
     bpm(b) {
       bpm = Math.max(40, Math.min(140, bpm + +b.dataset.d));
-      const el = $('#bpm', $('#sheet')); if (el) el.textContent = bpm;
+      const el = $('#bpm'); if (el) el.textContent = bpm;
       if (Player.on) { Player.stop(); syncMetro(false); }
     },
-    pick(b) { V.chord = b.dataset.id; stopTools(); renderSheet(); },
+    pick(b) { V.chord = b.dataset.id; stopTools(); render(); },
     cgstart: cgStart,
     cgmanual: cgManualStart,
     cgmanualtap: cgManualTap,
     async tuner() {
-      const scope = $('#sheet'), b = $('#tunerb', scope);
+      const b = $('#tunerb');
       const lab = (on) => (on ? `${icon('stop')} ${T('Stop', 'Parar')}` : `${icon('mic')} ${T('Start tuner', 'Ligar afinador')}`);
-      if (Mic.on) { await Mic.stop(); chk = null; b.innerHTML = lab(false); return; }
+      if (Mic.on) { await Mic.stop(); chk = null; if (b) b.innerHTML = lab(false); return; }
       chk = makeCheck({ k: 'tune' });
       try {
         await Mic.start((fr) => {
           if (!chk) return;
           chk.feed(fr); showLevel(fr); chk.done = false;
-          if (++frameN % 3 === 0) { const l = $('#live', scope); if (l) l.innerHTML = tunerHTML(chk); }
+          if (++frameN % 3 === 0) { const l = $('#live'); if (l) l.innerHTML = tunerHTML(chk); }
         }, false);
-        b.innerHTML = lab(true);
+        if (b) b.innerHTML = lab(true);
       } catch (e) {
         chk = null;
         toast(T('The microphone is blocked. Allow it in the browser settings.', 'O microfone está bloqueado. Permita nas configurações do navegador.'));
@@ -515,7 +548,7 @@
     async report() {
       const txt = `Ukulele Master — ${profile.name} — ${T('progress report', 'relatório de progresso')} (${today()})\n\n${goalAPI.report()}`;
       try { await navigator.clipboard.writeText(txt); toast(T('Report copied.', 'Relatório copiado.')); }
-      catch (e) { const el = $('#shmsg', $('#sheet')); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
+      catch (e) { const el = $('#shmsg'); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
     },
     export() {
       const a = document.createElement('a');
@@ -526,8 +559,6 @@
   };
 
   document.addEventListener('click', (e) => {
-    const dlg = $('#sheet');
-    if (e.target === dlg) { A.closesheet(); return; }
     const peek = $('#peek');
     if (e.target === peek) { A.closepeek(); return; }
     const vb = e.target.closest('[data-v2-act]');
@@ -544,14 +575,13 @@
       if (e.target.value !== profile.id) { stopAll(); location.assign(profile.url(e.target.value)); }
       return;
     }
-    const scope = $('#sheet');
     if (e.target.id === 'cgA' || e.target.id === 'cgB') {
-      V.cgA = $('#cgA', scope).value; V.cgB = $('#cgB', scope).value;
+      V.cgA = $('#cgA').value; V.cgB = $('#cgB').value;
       if (V.cgA === V.cgB) {
         const other = Object.keys(CHORDS).find((c) => c !== V.cgA && c !== 'Chi');
         if (e.target.id === 'cgA') V.cgB = other; else V.cgA = other;
       }
-      renderSheet(); return;
+      render(); return;
     }
     if (e.target.id !== 'imp' || !e.target.files[0]) return;
     e.target.files[0].text().then((t) => {
@@ -573,21 +603,20 @@
     if (e.target.id === 'goal-setup') { e.preventDefault(); goalAPI.submit(e.target); }
     if (e.target.id === 'goal-edit') { e.preventDefault(); goalAPI.edit(e.target); }
   });
-  $('#sheet').addEventListener('close', () => stopTools());
   $('#lang').addEventListener('click', () => { setLang(S.lang === 'pt' ? 'en' : 'pt'); stopAll(); render(); });
 
   const net = () => document.body.classList.toggle('is-offline', !navigator.onLine);
   addEventListener('online', net); addEventListener('offline', net); net();
-  document.addEventListener('pwa-change', () => { if ($('#sheet')?.open && sheetTab === 'diary') renderSheet(); });
+  document.addEventListener('pwa-change', () => { if (activeTab === 'diary') render(); });
 
   if (S.lang) setLang(S.lang);
   render();
 
-  // Home-screen shortcuts open the matching drawer tab directly: ./?view=practice
+  // Home-screen shortcuts open the matching tab directly: ./?view=practice
   const startView = new URLSearchParams(location.search).get('view');
-  if (S.onboarded && S.goal && ['goal', 'practice', 'diary'].includes(startView)) {
-    openSheet(startView === 'practice' ? 'tools' : startView === 'goal' ? 'song' : 'diary');
+  if (S.onboarded && S.goal && ['goal', 'practice', 'diary', 'skills', 'jam'].includes(startView)) {
+    goTab(startView === 'practice' ? 'tools' : startView === 'goal' ? 'plan' : startView);
   }
 
-  window.__uke = { S: () => S, openSheet, openTuner: () => goalAPI.openTuner(), v2: v2API, version: VERSION };
+  window.__uke = { S: () => S, openSheet, goTab, activeTab: () => activeTab, openTuner: () => goalAPI.openTuner(), v2: v2API, version: VERSION };
 })();

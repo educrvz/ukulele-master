@@ -57,8 +57,7 @@ with sync_playwright() as p:
     page.click('#lang')
     assert other.evaluate('__uke.S().lang') == 'en'
     page.click('#lang')
-    page.click('#top-menu')
-    page.click('[data-act="sheettab"][data-tab="diary"]')
+    page.click('#app-nav [data-act="nav"][data-tab="diary"]')
     with page.expect_download() as dl:
         page.click('[data-act="export"]')
     backup = json.loads(open(dl.value.path()).read())
@@ -74,7 +73,7 @@ with sync_playwright() as p:
     page.set_input_files('#imp', {'name': 'theo.json', 'mimeType': 'application/json', 'buffer': json.dumps(backup).encode()})
     page.wait_for_function("document.querySelector('#toast').textContent.includes('Backup imported')")
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
-    page.click('[data-act="closesheet"]')
+    page.click('#app-nav [data-act="nav"][data-tab="song"]')
     # Nino profile: independent storage, easy 1-finger rock song (We Will Rock You: Am & C only).
     theo_saved = page.evaluate("localStorage.getItem('uke-master-v1-theo')")
     page.select_option('#profile', 'nino')
@@ -101,14 +100,13 @@ with sync_playwright() as p:
     assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
     assert page.evaluate("RecStore.all().then(a => a[0].blob.text())") == 'nino'
-    page.click('#top-menu')
-    page.click('[data-act="sheettab"][data-tab="diary"]')
+    page.click('#app-nav [data-act="nav"][data-tab="diary"]')
     with page.expect_download() as nino_dl:
         page.click('[data-act="export"]')
     nino_backup = json.loads(open(nino_dl.value.path()).read())
     assert nino_dl.value.suggested_filename == 'ukulele-master-nino-2026-11-29.json'
     assert nino_backup['learnerProfile'] == 'nino' and nino_backup['goal']['title'] == 'We Will Rock You'
-    page.click('[data-act="closesheet"]')
+    page.click('#app-nav [data-act="nav"][data-tab="song"]')
     # All three links work with the cached shell, including switching while offline.
     page.evaluate('navigator.serviceWorker.ready')
     page.wait_for_function('!!navigator.serviceWorker.controller')

@@ -87,9 +87,9 @@ with sync_playwright() as p:
     check('history distinguishes self report', pg.evaluate("__uke.S().goal.history[0].evidence === 'self'"))
     check_no_scroll(pg, 'downstrum lesson')
 
-    # Jump to single chord & 2-chord change via Song Roadmap drawer (ADR 0004: never hard-lock!)
+    # Jump to single chord & 2-chord change via Song Plan page (never hard-locked!)
     pg.click('#top-song')
-    check('song drawer opens', pg.locator('#sheet[open]').count() == 1 and pg.locator('.roadmap-btn').count() >= 6)
+    check('song plan page opens with roadmap', pg.locator('.roadmap-btn').count() >= 6)
     pg.click('[data-goal-act="jump-step"][data-step="chord:C"]')
     check('single chord shows both views side by side', pg.locator('.compact-pair svg').count() == 2)
     check_no_scroll(pg, 'single chord lesson (C)')
@@ -148,20 +148,20 @@ with sync_playwright() as p:
     check('Portuguese lesson view', 'batida suave' in pg.locator('.lesson-title').inner_text())
     pg.click('#lang')  # back to EN
 
-    # 6. Drawer: Tools (hands-free chord changes), Diary, Dark Theme, Edit minutes
-    pg.click('#top-menu')
-    pg.click('[data-act="sheettab"][data-tab="tools"]')
+    # 6. First-class Navigation: Tools (hands-free chord changes), Diary, Dark Theme, Edit minutes
+    check('primary nav exposes all 5 spaces directly', pg.locator('#app-nav .nav-btn').count() == 5)
+    pg.click('#app-nav [data-act="nav"][data-tab="tools"]')
     check('one-minute changes uses hands-free mic start (not tap-every-change pad)', pg.locator('#cgstart').count() == 1 and pg.locator('#cgpad').count() == 0)
-    pg.click('[data-act="sheettab"][data-tab="diary"]')
-    check('diary shows song check-ins', 'Hold the ukulele' in pg.locator('#sheet .log').inner_text())
+    pg.click('#app-nav [data-act="nav"][data-tab="diary"]')
+    check('diary shows song check-ins', 'Hold the ukulele' in pg.locator('#view .log').inner_text())
     pg.click('[data-act="theme"][data-t="dark"]')
     check('dark theme applies', pg.evaluate("getComputedStyle(document.body).backgroundColor") == 'rgb(12, 26, 32)')
-    pg.click('[data-act="sheettab"][data-tab="song"]')
-    pg.click('#sheet .goal-edit summary')
+    pg.click('#top-song')
+    pg.click('.goal-edit summary')
     pg.select_option('#goal-edit select[name="minutes"]', '20')
     pg.click('#goal-edit button[type="submit"]')
     check('changing minutes replans goal', pg.evaluate('__uke.S().goal.minutes') == 20)
-    pg.click('[data-act="closesheet"]')
+    pg.click('#app-nav [data-act="nav"][data-tab="song"]')
 
     # 6b. Upgrading from v3 preserves active song, mastery, history, and previousJourneys untouched!
     pg.evaluate("""localStorage.setItem('uke-master-v1', JSON.stringify({
@@ -214,18 +214,17 @@ with sync_playwright() as p:
     pg.click('[data-goal-act="tune-self"]')
     check('unsourced song still offers foundations', 'Hold the ukulele' in pg.locator('.lesson-title').inner_text())
 
-    # Switch back to Three Little Birds via drawer, check archive & backup
+    # Switch back to Three Little Birds via Song Plan, check archive & backup
     pg.on('dialog', lambda d: d.accept())
-    pg.click('#top-menu')
+    pg.click('#top-song')
     pg.click('[data-goal-act="remove"]')
     pg.click('[data-goal-act="pick-song"][data-title="Three Little Birds"]')
     pg.click('#goal-setup button[type="submit"]')
-    pg.click('#top-menu')
-    pg.click('[data-act="sheettab"][data-tab="diary"]')
-    pg.click('#sheet details.card > summary')
-    check('archived goal remains readable', 'Old Song' in pg.locator('#sheet details.card').inner_text())
+    pg.click('#app-nav [data-act="nav"][data-tab="diary"]')
+    pg.click('#view details.card > summary')
+    check('archived goal remains readable', 'Old Song' in pg.locator('#view details.card').inner_text())
     check('backup import and export available', pg.locator('#imp').count() == 1 and pg.locator('[data-act="export"]').count() == 1)
-    pg.click('[data-act="closesheet"]')
+    pg.click('#app-nav [data-act="nav"][data-tab="song"]')
 
     # 9. Service worker & offline load
     pg.evaluate('navigator.serviceWorker.ready.then(() => true)')

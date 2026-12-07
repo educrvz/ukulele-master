@@ -56,6 +56,72 @@ a { color: var(--sea); }
 [hidden] { display: none !important; }
 svg.ic { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; }
 main { flex: 1; min-height: 0; width: 100%; max-width: 540px; margin: 0 auto; padding: 0 14px; display: flex; flex-direction: column; }
+main.page-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.app-shell { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+.app-main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+
+/* ───────── Primary Navigation (slim bottom bar on phone, left sidebar on desktop) */
+.app-nav {
+  order: 2; flex: none; z-index: 30;
+  background: var(--card); border-top: 1px solid var(--line);
+  padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: center;
+}
+.nav-brand, .nav-foot { display: none; }
+.nav-items { width: 100%; max-width: 540px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 46px; padding: 4px 2px; border: 0; border-radius: 12px; background: none;
+  color: var(--soft); font-weight: 800; font-size: .72rem; line-height: 1;
+}
+.nav-btn svg.ic { width: 1.35em; height: 1.35em; }
+.nav-btn.on { color: var(--sea); background: var(--sea-soft); }
+.nav-btn:hover { color: var(--ink); }
+
+.page-wrap { flex: none; padding: 4px 0 22px; display: flex; flex-direction: column; gap: 2px; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+
+/* Tighter stage spacing on phone when bottom nav is visible so every lesson stays zero-scroll */
+body.has-nav .stage-dock { padding-bottom: 6px; padding-top: 4px; gap: 5px; }
+body.has-nav .stage-dock .btn.big { min-height: 48px; padding: 10px 18px; }
+body.has-nav .pair-stack { gap: 5px; }
+body.has-nav .pair-stack .goal-diagram.compact { padding: 6px 8px; }
+body.has-nav .pair-stack .compact-pair svg { max-height: 98px; }
+body.has-nav .pair-stack .compact-sound { font-size: .74rem; margin-top: 2px; }
+body.has-nav .stage-head.compact-head .cue { font-size: .84rem; margin-top: 2px; }
+body.has-nav .stage-head.compact-head h2.lesson-title { font-size: 1.18rem; }
+body.has-nav .reward-burst { width: 56px; height: 56px; font-size: 1.7rem; }
+body.has-nav .reward-body { gap: 7px; }
+body.has-nav .tpad { min-height: 68px; }
+
+@media (min-width: 860px) {
+  .app-shell { flex-direction: row; }
+  .app-nav {
+    order: 0; width: 224px; border-top: 0; border-right: 1px solid var(--line);
+    padding: 18px 14px; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px;
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px; padding: 4px 8px 12px;
+    border-bottom: 1px solid var(--line); font: 800 1.05rem var(--disp); color: var(--ink); text-decoration: none;
+  }
+  .nav-brand img { width: 28px; height: 28px; border-radius: 8px; }
+  .nav-items { display: flex; flex-direction: column; gap: 6px; max-width: none; }
+  .nav-btn {
+    flex-direction: row; justify-content: flex-start; gap: 11px;
+    padding: 10px 12px; min-height: 44px; font-size: .92rem; text-align: left;
+  }
+  .nav-foot { display: block; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+  .nav-sub {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; min-height: 42px;
+    border: 1px solid var(--line-d); border-radius: 12px; background: var(--bg); color: var(--ink); font-weight: 800; font-size: .84rem; text-align: left;
+  }
+  .nav-sub.on, .nav-sub:hover { border-color: var(--sea); color: var(--sea); background: var(--sea-soft); }
+  .top, main { max-width: 780px; }
+  body.has-nav .pair-stack .compact-pair svg { max-height: 150px; }
+  body.has-nav .stage-dock { padding-bottom: 14px; }
+  .lab-grid { grid-template-columns: repeat(4, 1fr); }
+  .kid-song-grid { grid-template-columns: repeat(3, 1fr); }
+}
 
 /* ───────── shell */
 .top {

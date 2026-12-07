@@ -70,7 +70,7 @@ Vercel and Pages redeploy the previous state. Saved progress is not touched by a
 
 ## Force every device to drop its cached files
 
-Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v5`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
+Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v6`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
 
 ## Change the app icon
 

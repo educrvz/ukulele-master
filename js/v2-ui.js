@@ -8,7 +8,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function init(ctx) {
-    const { state, save, render, today, lang, profile, diagrams, showLevel, chime, closeSheet, selectCatalogSong } = ctx;
+    const { state, save, render, today, lang, profile, diagrams, showLevel, chime, closeSheet, onCloseStage, selectCatalogSong } = ctx;
     const T = (en, pt) => (lang() === 'pt' ? pt : en);
     const L = (o) => (o ? o[lang() === 'pt' ? 'pt' : 'en'] : '');
     const icon = (n, cls) => (window.UI ? UI.icon(n, cls) : '');
@@ -36,6 +36,17 @@
     function closeStage() {
       stop();
       active = null;
+      if (onCloseStage) onCloseStage();
+      render();
+    }
+
+    function openJam() {
+      stop();
+      const gSong = state().goal?.song;
+      const cat = window.SONG_CATALOG || [];
+      const src = gSong || SongGoal.parseSong(cat[0]);
+      const jam = V2.familyJamParts(src);
+      active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id };
       render();
     }
 
@@ -747,6 +758,9 @@
 
     return {
       isOpen: () => Boolean(active),
+      mode: () => (active ? active.mode : null),
+      clear: () => { stop(); active = null; },
+      openJam,
       view,
       skillsSheet,
       action,

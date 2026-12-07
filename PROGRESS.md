@@ -9,6 +9,15 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-07 — Surface all V2 spaces into first-class responsive navigation (v5.1.0) & diagnose macOS Spaces PWA quirk (Antigravity / Gemini)
+- **Feedback (Scrawl captures 12 & 15):** Edu showed that V2's Skills, Family Jam, Tools, and Diary felt hidden away inside the `☰` modal drawer (especially on Mac desktop), and reported that the installed Ukulele Master Brave PWA followed him across macOS Spaces.
+- **Changed (`v5.1.0`):**
+  - Replaced the hidden `#sheet` modal drawer with an always-visible first-class navigation bar (`#app-nav` in `index.html`, `js/app.js`, `css/style.css`) showing **Song · Skills (or Play for kids) · Jam · Tools · Diary** directly in 1 tap (hidden only during first-run onboarding).
+  - **Responsive layout:** On phone (`< 860 px`), renders as a slim bottom nav bar while keeping every active lesson/lab stage 100% zero-scroll on 390×844. On desktop (`>= 860 px`), renders as a 224 px left sidebar with Brand + *Song Plan & Grooves* shortcut and expands the main canvas to 780 px with multi-column Lab & Song grids. Reset `#view.scrollTop = 0` on every tab switch.
+  - Added `V2UI.openJam()` so tapping **Jam** launches Family Jam directly. Bumped `sw.js` cache to `uke-master-shell-v6`. Updated `tests/smoke.py`, `tests/profiles.py`, `tests/theo-setup.py`, `tests/v2-ui.py`, `tests/shots.py`, `AGENTS.md`, `docs/CONTEXT.md`, and `docs/RUNBOOK.md`.
+- **macOS Spaces diagnosis:** Confirmed from `scrawl.json` and `~/Applications/Brave Browser Apps.localized/Ukulele Master.app/Contents/Info.plist` (`com.brave.Browser.app.cfacjeoancbnjcpeabjigbjnpmkfibef`) that this is a macOS / Chromium `app_mode_loader` PWA window-assignment quirk (not caused by web app code). Provided exact fix steps (Dock → Options → Assign To → None, or reset the Brave app shim / use a normal tab).
+- **Checks:** `node --check js/*.js sw.js`; `python3 tests/smoke.py` (71/71, zero scroll); `python3 tests/profiles.py`; `python3 tests/theo-setup.py`; `python3 tests/v2-ui.py` (26/26, desktop sidebar + phone zero scroll); inspected 1280×860 desktop and 390×844 phone screenshots.
+
 ## 2026-12-07 — Ukulele Master V2 (v5.0.0): Mastery Lab, Instrumental Track, 4-Sticker Kid Mode & Family Jam (Antigravity / Gemini)
 - **Research & ADR:** Added `docs/research/2026-12-07-ukulele-v2-pedagogy-and-ux.md` and `docs/decisions/0006-v2-mastery-labs-kid-mode-and-family-jam.md`.
 - **Changed:**

@@ -23,7 +23,7 @@ with sync_playwright() as p:
         page.screenshot(path=str(out / f'{tag}-{mode}-hold.png'))
         # Jump to downstrum to verify animated index-finger guide
         page.click('#top-song')
-        page.screenshot(path=str(out / f'{tag}-{mode}-drawer.png'))
+        page.screenshot(path=str(out / f'{tag}-{mode}-plan.png'))
         page.click('[data-goal-act="jump-step"][data-step="downstrum"]')
         page.screenshot(path=str(out / f'{tag}-{mode}-downstrum.png'))
         # Jump to single chord C
@@ -37,10 +37,9 @@ with sync_playwright() as p:
         page.screenshot(path=str(out / f'{tag}-{mode}-reward.png'))
         page.click('[data-goal-act="continue"]')
         # Dark mode on 2-chord change lesson
-        page.click('#top-menu')
-        page.click('[data-act="sheettab"][data-tab="diary"]')
+        page.click('#app-nav [data-act="nav"][data-tab="diary"]')
         page.click('[data-act="theme"][data-t="dark"]')
-        page.click('[data-act="sheettab"][data-tab="song"]')
+        page.click('#top-song')
         page.click('[data-goal-act="jump-step"][data-step="change:C:F"]')
         page.evaluate("document.querySelectorAll('.confetti').forEach(el => el.remove())")
         page.screenshot(path=str(out / f'{tag}-{mode}-change-dark.png'))
