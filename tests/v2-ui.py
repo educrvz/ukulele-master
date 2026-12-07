@@ -1,0 +1,136 @@
+"""Headless Playwright E2E + 390x844 zero-scroll checks for Ukulele Master V2 (v5.0.0):
+Mastery Lab, Strum Gym, Instrumental I1-I6 TAB, Note Hunter 12-fret, Kid Mode 4-Sticker & Mini-Games,
+1-Finger Auto-Arranger, 3-Tier Song Grooves, and Family Jam Co-Play."""
+import sys
+from playwright.sync_api import sync_playwright
+
+base = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/'
+fails, errors = [], []
+
+def check(name, ok, detail=''):
+    print(('PASS ' if ok else 'FAIL ') + name + (f' — {detail}' if detail and not ok else ''))
+    if not ok:
+        fails.append(name)
+
+def check_no_scroll(pg, label):
+    dims = pg.evaluate("""() => {
+      const stage = document.querySelector('.stage-body');
+      return {
+        docH: document.documentElement.scrollHeight,
+        winH: window.innerHeight,
+        docW: document.documentElement.scrollWidth,
+        winW: window.innerWidth,
+        bodyScroll: stage ? stage.scrollHeight - stage.clientHeight : 0,
+      };
+    }""")
+    ok = dims['docH'] <= dims['winH'] + 2 and dims['docW'] <= dims['winW'] and dims['bodyScroll'] <= 6
+    check(f'zero scroll on {label}', ok, str(dims))
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    cx = browser.new_context(viewport={'width': 390, 'height': 844})
+    pg = cx.new_page()
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+
+    # 1. Edu (Mastery Mode): set up Three Little Birds, tune, open Skills tab
+    pg.goto(base + '?date=2026-12-07')
+    pg.click('[data-act="lang"][data-l="en"]')
+    pg.click('[data-goal-act="pick-song"][data-title="Three Little Birds"]')
+    pg.click('#goal-setup button[type="submit"]')
+    pg.click('[data-goal-act="tune-self"]')
+
+    # Upgrade song groove to Reggae & verify playSpec switches to off-beat .U.U.U.U
+    pg.click('#top-song')
+    pg.click('[data-goal-act="set-groove"][data-g="reggae"]')
+    check('song groove tier upgrades playSpec to Reggae', pg.evaluate("""(() => {
+      const g = __uke.S().goal;
+      const step = SongGoal.songSteps(g).find(s => s.id === 'playthrough');
+      return SongGoal.playSpec(g, step).pat === '.U.U.U.U';
+    })()"""))
+    # Toggle 1-Finger Kid Version on Three Little Birds and restore full chords
+    pg.click('[data-goal-act="toggle-onefinger"]')
+    check('1-finger toggle converts Three Little Birds cleanly', pg.evaluate("__uke.S().goal.song.sections.flatMap(s => s.bars.flat()).every(c => V2.isOneFingerChord(c)) && !!__uke.S().goal.fullSong"))
+    pg.click('[data-goal-act="toggle-onefinger"]')
+    check('restore full chords recovers original song', pg.evaluate("__uke.S().goal.song.key === 'C' && !__uke.S().goal.fullSong"))
+
+    # Open Skills tab -> verify 4 pillars & interactive labs
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    check('4-pillar mastery map rendered', pg.locator('.pillar-bar').count() == 4 and pg.locator('.lab-tile').count() == 4)
+
+    # Launch Strum Gym (Island Strum) -> test Muted Left Hand toggle & Mark practiced
+    pg.click('[data-v2-act="open-drill"][data-id="g-l4-island"]')
+    check('Strum Gym opens with Island Strum diagram', pg.locator('.stage-drill svg.strum').count() == 1)
+    check_no_scroll(pg, 'Strum Gym (Island Strum)')
+    pg.click('[data-v2-act="drill-mute"]')
+    check('Muted Left Hand toggle activates', 'Muted Left Hand ON' in pg.locator('.stage-drill').inner_text())
+    pg.click('[data-v2-act="drill-done"]')
+    check('drill completion saved to S.v2.mastery', pg.evaluate("__uke.S().v2.mastery['g-l4-island'] === 1"))
+
+    # Launch Acoustic Instrumental I3 (Spanish Pull-Off) -> verify TAB timeline & zero scroll
+    pg.click('#top-menu')
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    pg.click('[data-v2-act="open-drill"][data-id="i-l3-spanish"]')
+    check('Instrumental I3 shows TAB timeline with pull-offs', pg.locator('svg.tab-svg').count() == 1 and 'Spanish' in pg.locator('.lesson-title').inner_text())
+    check_no_scroll(pg, 'Instrumental I3 (Spanish Pull-Off)')
+    pg.click('[data-v2-act="close"]')
+
+    # Launch Note Hunter (12-fret) -> verify 12-fret wide neck & tapping spots increments score
+    pg.click('#top-menu')
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    pg.click('[data-v2-act="open-hunter"]')
+    check('Note Hunter opens with 12-fret neck', pg.locator('svg.neck-wide').count() == 1 and pg.locator('.spot-btn').count() >= 3)
+    check_no_scroll(pg, 'Note Hunter (12-fret)')
+    spots_n = pg.locator('.spot-btn').count()
+    for i in range(spots_n):
+        pg.locator('.spot-btn').nth(i).click()
+    check('finding all spots increments Note Hunter score', '⭐ 1' in pg.locator('.v2-bar').inner_text())
+    pg.click('[data-v2-act="close"]')
+
+    # Launch Family Jam Co-Play -> verify dual lanes (Dad + Theo & Nino) & zero scroll
+    pg.click('#top-menu')
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    pg.click('[data-v2-act="open-jam"]')
+    check('Family Jam shows Dad lane and Kid 1-finger lane', pg.locator('.dad-lane').count() == 1 and pg.locator('.kid-lane').count() == 1)
+    check_no_scroll(pg, 'Family Jam Co-Play')
+    pg.select_option('#jam-song', 'O Sapo Não Lava o Pé')
+    check('Family Jam switches to 1-finger Brazilian kids song', pg.locator('.dad-lane .jbar').first.inner_text() == 'F9')
+    pg.click('[data-v2-act="close"]')
+
+    # 2. Nino (Kid Explorer) & Theo (Kid Builder): 4-Sticker UI, Mini-Games, 1-Finger Songs
+    pg.select_option('#profile', 'nino')
+    pg.wait_for_url('**profile=nino')
+    pg.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
+    pg.click('[data-goal-act="tune-self"]')
+    pg.click('#top-song')
+    pg.click('[data-goal-act="jump-step"][data-step="chord:Am"]')
+    check('Kid Mode shows 4-sticker inline badge on Am (Blue)', pg.locator('.st-inline .st-pill').count() == 1 and 'Blue' in pg.locator('.st-inline').inner_text())
+    check_no_scroll(pg, 'Nino Am chord with sticker pill')
+
+    pg.click('#top-menu')
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    check('Kid Play Lab shows 4-Sticker Map & 1-Finger Songs', pg.locator('svg.sticker-board').count() == 1 and pg.locator('.kid-song-btn').count() >= 8)
+    pg.click('[data-v2-act="open-kidgame"][data-id="kid-wakeup"]')
+    check('Kid Mini-Game opens with giant sticker board', pg.locator('.stage-kidgame svg.sticker-board').count() == 1)
+    check_no_scroll(pg, 'Kid Mini-Game (Wake-Up Finger)')
+    pg.click('[data-v2-act="close"]')
+
+    # Switch Nino to O Sapo Não Lava o Pé (1-finger F9/C7) from Play Lab
+    pg.click('#top-menu')
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    pg.click('[data-v2-act="pick-kid-song"][data-title="O Sapo Não Lava o Pé"]')
+    check('Nino switches to 1-finger Brazilian song cleanly', pg.evaluate("__uke.S().goal.title === 'O Sapo Não Lava o Pé'"))
+
+    # Switch to Theo -> check Blue + Green = F game is available for kid-builder
+    pg.select_option('#profile', 'theo')
+    pg.wait_for_url('**profile=theo')
+    pg.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
+    pg.click('[data-goal-act="tune-self"]')
+    pg.click('#top-menu')
+    pg.click('[data-act="sheettab"][data-tab="skills"]')
+    check('Theo Kid Builder includes Blue+Green=F bridge game', pg.locator('[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').count() == 1)
+
+    check('no page errors', not errors, str(errors))
+    browser.close()
+
+print(f'\n{len(fails)} failure(s)' if fails else '\nAll V2 UI checks passed.')
+sys.exit(1 if fails else 0)

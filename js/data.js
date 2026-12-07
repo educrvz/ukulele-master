@@ -37,11 +37,34 @@
     C('Bm', 'Bm', 'Si menor', [4, 2, 2, 2], [3, 1, 1, 1], { barre: { fret: 2, from: 0, to: 3 } }),
     C('B', 'B', 'Si maior', [4, 3, 2, 2], [3, 2, 1, 1], { barre: { fret: 2, from: 2, to: 3 } }),
     C('Chi', 'C', 'Dó maior', [5, 4, 3, 3], [3, 2, 1, 1], { barre: { fret: 3, from: 2, to: 3 }, tag: B('high position', 'posição alta') }),
+    // 1-finger and open beginner chords (Fê Stok 1-finger framework & Kid Mode)
+    C('Fadd9', 'F9', 'Fá com nona (1 dedo)', [0, 0, 1, 0], [0, 0, 1, 0], { oneFinger: true, sticker: 'green' }),
+    C('C6', 'C6', 'Dó com sexta (solto)', [0, 0, 0, 0], [0, 0, 0, 0], { oneFinger: true, openAll: true }),
   ].forEach((c) => {
     c.midi = c.frets.map((f, i) => OPEN[i] + f);
     c.label = `${c.sym} (${c.pt})`;
     CHORDS[c.id] = c;
   });
+
+  // 4-Sticker Physical Fretboard System for Theo & Nino (frets 1–3).
+  // Green (E1) + Yellow (A1) unlock dozens of 1-finger Major I–V songs (Fadd9 ↔ C7).
+  // Blue (G2) + Red (A3) unlock 1-finger Minor/Rock songs (Am ↔ C).
+  // Blue + Green together = full 2-finger F (Fá maior) for Theo's bridge!
+  const STICKERS = {
+    green: { id: 'green', s: 2, f: 1, hex: '#2e9e5b', chord: 'Fadd9', en: 'Green', pt: 'Verde' },
+    yellow: { id: 'yellow', s: 3, f: 1, hex: '#e5a300', chord: 'C7', en: 'Yellow', pt: 'Amarelo' },
+    blue: { id: 'blue', s: 0, f: 2, hex: '#2a7de1', chord: 'Am', en: 'Blue', pt: 'Azul' },
+    red: { id: 'red', s: 3, f: 3, hex: '#e24a3b', chord: 'C', en: 'Red', pt: 'Vermelho' },
+  };
+  const CHORD_STICKERS = {
+    Fadd9: ['green'],
+    C7: ['yellow'],
+    Am: ['blue'],
+    C: ['red'],
+    F: ['blue', 'green'],
+    C6: [],
+  };
+  const chordStickers = (id) => (CHORD_STICKERS[id] ? CHORD_STICKERS[id].map((k) => STICKERS[k]) : null);
 
   const ISLANDS = [
     { n: 1, emoji: '🏖️', name: B('First Sounds Beach', 'Praia dos Primeiros Sons'), tag: B('Tune up, four chords, a steady hand.', 'Afinar, quatro acordes, mão firme.') },
@@ -490,5 +513,5 @@
       demo: { seq, pat }, check: { k: 'chords', seq } };
   }
 
-  window.UKE = { B, OPEN, STR, pc, noteName, noteShort, notePt, CHORDS, ISLANDS, DOSES, dailyDose };
+  window.UKE = { B, OPEN, STR, pc, noteName, noteShort, notePt, CHORDS, STICKERS, chordStickers, ISLANDS, DOSES, dailyDose };
 })();

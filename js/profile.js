@@ -2,9 +2,9 @@
    Edu keeps the original storage unchanged. Separate tabs can practice independently. */
 (function () {
   const PROFILES = {
-    edu: { id: 'edu', name: 'Edu', key: 'uke-master-v1', recordings: 'uke-master' },
-    theo: { id: 'theo', name: 'Theo', key: 'uke-master-v1-theo', recordings: 'uke-master-theo' },
-    nino: { id: 'nino', name: 'Nino', key: 'uke-master-v1-nino', recordings: 'uke-master-nino' },
+    edu: { id: 'edu', name: 'Edu', key: 'uke-master-v1', recordings: 'uke-master', mode: 'mastery', kid: false },
+    theo: { id: 'theo', name: 'Theo', key: 'uke-master-v1-theo', recordings: 'uke-master-theo', mode: 'kid-builder', kid: true },
+    nino: { id: 'nino', name: 'Nino', key: 'uke-master-v1-nino', recordings: 'uke-master-nino', mode: 'kid-explorer', kid: true },
   };
   const raw = new URLSearchParams(location.search).get('profile');
   const p = PROFILES[raw] || PROFILES.edu;

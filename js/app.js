@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '4.5.1';
+  const VERSION = '5.0.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -106,6 +106,42 @@
     openSheet: (tab) => openSheet(tab),
   });
 
+  function selectCatalogSong(title, artist) {
+    const raw = (window.SONG_CATALOG || []).find((s) => s.title === title && (!artist || s.artist === artist));
+    if (!raw) return;
+    stopAll();
+    const song = SongGoal.parseSong(raw);
+    if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
+    S.goal = {
+      title: song.title,
+      artist: song.artist,
+      date: S.goal?.date || '2026-12-31',
+      minutes: profile.kid ? 5 : (S.goal?.minutes || 15),
+      skill: { tune: false, strum: false, chords: [] },
+      song,
+      mastery: {},
+      history: [],
+      tunedOn: S.goal?.tunedOn || null,
+    };
+    S.onboarded = true;
+    save(); render();
+    toast(T(`Switched to ${song.title}!`, `Música trocada para ${song.title}!`));
+  }
+
+  const v2API = window.V2UI ? V2UI.init({
+    state: () => S,
+    save,
+    render: () => render(),
+    today,
+    lang: () => S.lang,
+    profile,
+    diagrams: DG,
+    showLevel,
+    chime,
+    closeSheet: () => { const d = $('#sheet'); if (d?.open) d.close(); },
+    selectCatalogSong,
+  }) : null;
+
   function stopTools() {
     Player.stop();
     if (Mic.on) Mic.stop();
@@ -114,6 +150,7 @@
   }
   function stopAll() {
     goalAPI.stop();
+    if (v2API) v2API.stop();
     stopTools();
   }
 
@@ -154,6 +191,8 @@
     const el = $('#view');
     if (!S.lang) {
       el.innerHTML = onboardingLang();
+    } else if (v2API?.isOpen()) {
+      el.innerHTML = v2API.view();
     } else {
       el.innerHTML = goalAPI.view();
     }
@@ -175,7 +214,7 @@
   // ───────── Slide-over Drawer (Song Plan, Practice Tools, Diary & Backup)
   function openSheet(tab) {
     stopAll();
-    sheetTab = ['song', 'tools', 'diary'].includes(tab) ? tab : 'song';
+    sheetTab = ['song', 'skills', 'tools', 'diary'].includes(tab) ? tab : 'song';
     const dlg = $('#sheet');
     if (!dlg) return;
     renderSheet();
@@ -187,15 +226,17 @@
     if (!dlg) return;
     const tabs = [
       ['song', T('Song', 'Música')],
+      ['skills', profile.kid ? T('Play', 'Brincar') : T('Skills', 'Maestria')],
       ['tools', T('Tools', 'Treino')],
       ['diary', T('Diary', 'Diário')],
     ];
     const body = sheetTab === 'song' ? goalAPI.planSheet()
-      : sheetTab === 'tools' ? toolsSheet()
-        : diarySheet();
+      : sheetTab === 'skills' && v2API ? v2API.skillsSheet()
+        : sheetTab === 'tools' ? toolsSheet()
+          : diarySheet();
     dlg.innerHTML = `<div class="sheet-wrap">
       <header class="sheet-top">
-        <div class="seg3 sheet-tabs">${tabs.map(([k, l]) => `<button type="button" data-act="sheettab" data-tab="${k}" class="${sheetTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="seg4 sheet-tabs">${tabs.map(([k, l]) => `<button type="button" data-act="sheettab" data-tab="${k}" class="${sheetTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         <button type="button" class="iconbtn" data-act="closesheet" aria-label="${T('Close', 'Fechar')}">${icon('x')}</button>
       </header>
       <div class="sheet-body">${body}</div>
@@ -489,6 +530,8 @@
     if (e.target === dlg) { A.closesheet(); return; }
     const peek = $('#peek');
     if (e.target === peek) { A.closepeek(); return; }
+    const vb = e.target.closest('[data-v2-act]');
+    if (vb && v2API) { v2API.action(vb); return; }
     const gb = e.target.closest('[data-goal-act]');
     if (gb) { goalAPI.action(gb); return; }
     const b = e.target.closest('[data-act]');
@@ -496,6 +539,7 @@
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'song-search') goalAPI.searchInput(e.target); });
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'jam-song' && v2API) { v2API.changeJamSong(e.target.value); return; }
     if (e.target.id === 'profile') {
       if (e.target.value !== profile.id) { stopAll(); location.assign(profile.url(e.target.value)); }
       return;
@@ -545,5 +589,5 @@
     openSheet(startView === 'practice' ? 'tools' : startView === 'goal' ? 'song' : 'diary');
   }
 
-  window.__uke = { S: () => S, openSheet, openTuner: () => goalAPI.openTuner(), version: VERSION };
+  window.__uke = { S: () => S, openSheet, openTuner: () => goalAPI.openTuner(), v2: v2API, version: VERSION };
 })();

@@ -42,7 +42,7 @@ Open http://127.0.0.1:8765/. The service worker also runs on localhost, so after
 python3 tests/smoke.py
 ```
 
-Must end with "All checks passed." It needs the local server above and Python Playwright with Chromium. It never opens a visible window. Run `node tests/song-api.test.js` after changes to either server route.
+Must end with "All checks passed." It needs the local server above and Python Playwright with Chromium. It never opens a visible window. Run `node tests/v2.test.js` and `python3 tests/v2-ui.py` for V2 Mastery Lab / Kid Mode / Family Jam verification, and `node tests/song-api.test.js` after changes to either server route.
 
 For profile/storage changes also run `python3 tests/profiles.py` (must end with "All profile checks passed"). This verifies a synthetic 12/18 Edu journey, independent Theo setup/check-ins/recordings, concurrent tabs, backups and offline switching.
 
@@ -70,7 +70,7 @@ Vercel and Pages redeploy the previous state. Saved progress is not touched by a
 
 ## Force every device to drop its cached files
 
-Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v3`) and deploy. New sound assets must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
+Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v5`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
 
 ## Change the app icon
 

@@ -18,18 +18,22 @@ Edu and Nino keep their existing goals, tempos, progress and recordings unchange
 
 On 2026-12-04 Edu requested a third profile for **Nino** with an easy 1-finger rock song. A one-time setup in `js/app.js` sets **We Will Rock You — Queen** (1-finger beginner excerpt in Am using only **Am** and **C**, 81 BPM, 10 min/day, English, target **2026-12-31**) when Nino opens `?profile=nino`. Edu's and Theo's storage are never touched.
 
-## Product shape
+## Product shape (v5.0 / Ukulele Master V2, ADR 0006)
 
-- **Single-screen stage:** song and target date first, then a daily GCEA live tuner (once per calendar day, reopenable anytime), one-screen song lessons with side-by-side paired diagrams, and a quiet post-check-in reward screen (goal-gradient pips, next step, 4-days/week rhythm, optional ~35% 30-second chord-change bonus).
-- **Slide-over drawer (`Song · Tools · Diary`):** tucks secondary controls off the practice canvas — song facts, deadline forecast, tappable roadmap (never hard-locked), date/minutes editor, standalone tuner, metronome, 1-minute chord-change game, chord library, check-in log, recordings, previous-journey archive, report/backup export, theme, and install.
-- **Original course:** the 48-dose curriculum remains in `js/data.js` for reference; existing pre-v3 learner state is archived in `previousJourneys`.
+- **Single-screen stage:** song and target date first, then a daily GCEA live tuner (once per calendar day, reopenable anytime), one-screen song lessons with side-by-side paired diagrams (plus inline 4-sticker color pills in Kid Mode), and a quiet post-check-in reward screen (goal-gradient pips, next step, 4-days/week rhythm, optional ~35% 30-second chord-change bonus, or 1-tap launch into today's 2-min Skill Boost / Kid Sticker Game / Family Jam).
+- **4-tab slide-over drawer (`Song · Skills/Play · Tools · Diary`):**
+  - **Song:** song facts, deadline forecast, **Song Groove / Tier** selector (`Basic Down · Island · Reggae · Chuck · Xote · Baião`), **1-Finger Kid Version** auto-converter (works on any bundled or web-searched song, with 1-tap restore), **Family Jam** launcher, tappable roadmap, date/minutes editor, switch song.
+  - **Skills (Edu — Mastery Mode):** 4-Pillar Mastery Map (**Hands & Frets**, **Neck & Notes**, **Strum & Groove**, **Acoustic Instrumental I1–I6**) persisting across songs, Today's 2-min Interleaved Drill, and 4 full-screen interactive labs (**Strum Gym** with Muted-Left-Hand toggle & BPM stepper, **Spider & Pull-Off Lab**, **12-Fret Note Hunter**, and **Family Jam Co-Play**).
+  - **Play (Theo & Nino — Kid Mode):** 4-Sticker Physical Fretboard Map (**Green** E1 = `F9`/`Fadd9`, **Yellow** A1 = `C7`, **Blue** G2 = `Am`, **Red** A3 = `C`; **Blue + Green = F** for Theo), 2-min Kid Mini-Games (*Wake-Up Caterpillar Finger*, *Red Light / Green Light Strum*, *Echo Bell Strings*, *Blue + Green = F Magic* for Theo), Easy Note Hunt (0–3), Family Jam, and 1-tap **1-Finger Brazilian & English Kids Song Pack** (*O Sapo Não Lava o Pé*, *Borboletinha*, *Marcha Soldado*, *Cai Cai Balão*, *Escravos de Jó*, *Ciranda Cirandinha*, *Row Your Boat*, *Wheels on the Bus*, *We Will Rock You*, *Twinkle Twinkle*).
+  - **Tools & Diary:** standalone tuner, metronome, hands-free 1-minute chord-change game, full chord library (incl. `Fadd9` & `C6`), check-in log, recordings, previous-journey archive, per-learner JSON backup/report, theme, install.
+- **Original course & research:** the 48-dose curriculum remains in `js/data.js` for reference; full V2 pedagogy research lives in `docs/research/2026-12-07-ukulele-v2-pedagogy-and-ux.md`.
 
 ## Architecture
 
 Plain HTML, CSS and JavaScript served as static files from Vercel, with Vercel Functions for song suggestions and chord lookup. No build step, framework or analytics. Vercel deployment protection restricts access to invited team members. The former GitHub Pages URL redirects to Vercel and carries saved local progress in a URL fragment.
 
-- Scripts are classic `<script>` tags that attach to `window` (`UKE`, `DG`, `DSP`, `Snd`, `Player`, `Mic`, `RecStore`, `UI`, `PWA`, `SongGoal`). Load order in `index.html` matters.
-- Views are functions in `js/app.js` that return HTML strings; one delegated click handler dispatches `data-act` attributes to the `A` action table. Song Goal uses `data-goal-act`.
+- Scripts are classic `<script>` tags that attach to `window` (`UKE`, `DG`, `DSP`, `Snd`, `Player`, `Mic`, `RecStore`, `UI`, `PWA`, `SONG_CATALOG`, `V2`, `V2UI`, `SongGoal`). Load order in `index.html` matters.
+- Views are functions in `js/app.js`, `js/song-goal.js`, and `js/v2-ui.js` that return HTML strings; one delegated click handler dispatches `data-act`, `data-goal-act`, and `data-v2-act`.
 - Sound uses the bundled CC0 FreePats ukulele recordings through Web Audio, with a labeled synthetic fallback. Microphone checks use pitch detection, onset detection and chroma matching from `js/dsp.js`.
 - A service worker (`sw.js`) precaches the app and recorded samples, serves static files network-first, and bypasses `/api/` requests so dynamic search does not become stale.
 - `api/search.js` looks up song titles and artists in a public Ultimate Guitar chord index, deduplicates charts, and returns clickable suggestions. The learner must select one before saving a goal; a “find this song on the web” choice with the typed name is always offered, for songs missing from the index. `api/song.js` then extracts short chord sequences from sourced charts on the server and transposes them into supported ukulele shapes; it never returns lyrics. If no usable chart is found, it tries `openai/gpt-5-mini` through Vercel AI Gateway with web search and accepts an explicit “no reliable source” answer. The gateway key is a Vercel production secret. The daily $2 gateway key and project budgets constrain spending. Direct chord search has no model charge. Model results go through the same chord simplifier and transposer as sourced charts, and each server instance stops after 25 model calls per day.
@@ -38,7 +42,7 @@ Plain HTML, CSS and JavaScript served as static files from Vercel, with Vercel F
 
 | Where | Key | Holds |
 | --- | --- | --- |
-| localStorage | `uke-master-v1` | `lang`, `onboarded`, `goal` (song, mastery, check-in history), `journeyVersion`, `journeyStartedAt`, `previousJourneys`, `theme`; legacy `doses`, `log`, `xp`, `changes` are archived during migration |
+| localStorage | `uke-master-v1` | `lang`, `onboarded`, `goal` (song, mastery, check-in history, optional `grooveOverride`/`fullSong`), `v2` (4-pillar `mastery`, `stickersEarned`, `hunterBest`, `history`), `journeyVersion`, `journeyStartedAt`, `previousJourneys`, `theme`; legacy `doses`, `log`, `xp`, `changes` are archived during migration |
 | localStorage | `uke-install-dismissed` | whether the install banner was closed |
 | IndexedDB | `uke-master` / `rec` | up to 30 microphone recordings |
 

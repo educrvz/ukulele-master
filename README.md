@@ -11,10 +11,10 @@ Choose a song and a date, then learn the ukulele from the beginning through shor
 
 ## How it works
 
-1. Type a song or artist, choose a suggestion, pick a target date and daily practice time. “Three Little Birds” is a ready-to-play starter song.
-2. Start each class by tuning G, C, E and A. The microphone check is optional; manual confirmation is labeled as self-reported.
-3. Follow the next lesson: holding the instrument, open strings, rhythm, song chords, changes, sections and a beginner playthrough.
-4. Check in after playing. The app updates mastery, the next lesson and the deadline forecast. A hard attempt keeps the step ready for more practice.
+1. Choose your learner profile (**Edu** Mastery Mode, **Theo** Kid Builder, or **Nino** Kid Explorer). Each keeps independent local progress and recordings.
+2. Start each day by tuning G, C, E and A on the live visual tuner (microphone optional; manual confirmation is labeled self-reported).
+3. Follow your Song Goal step — upgrading any song's groove (`Basic Down · Island · Reggae · Chuck · Xote · Baião`) or toggling a **1-Finger Kid Version** (`F9`/`C7` or `Am`/`C`) automatically.
+4. Open the **Skills / Play** tab in the drawer for the **4-Pillar Mastery Map** (**Hands & Frets**, **Neck & Notes**, **Strum & Groove**, **Acoustic Instrumental I1–I6**), interactive labs (**Strum Gym** with Muted Left Hand mode, **Spider & Pull-Off Lab**, **12-Fret Note Hunter**), **Kid Mode** (**4-Sticker Map**, 2-min mini-games, 1-finger Brazilian & English kids songs), and **Family Jam Co-Play** (Dad full chords + Boys 1-finger stickers in sync).
 
 The play-along uses a recorded CC0 ukulele bank from [FreePats](https://github.com/freepats/ukulele1), bundled locally for offline use. If sample loading fails, the app labels the synthetic backup. Chord-only song arrangements link to their sources; some are beginner excerpts and are labeled that way. A song and artist search needs a network connection.
 
@@ -38,6 +38,10 @@ With the local server running:
 
 ```bash
 python3 tests/smoke.py
+python3 tests/profiles.py
+python3 tests/theo-setup.py
+python3 tests/v2-ui.py
+node tests/v2.test.js
 node tests/song-api.test.js
 node tests/listening.test.js
 ```
@@ -46,12 +50,13 @@ The smoke test covers first-run song selection, “Three Little Birds,” sessio
 
 ## Code and documentation
 
-- `js/song-goal.js`: song setup, foundation and song lessons, tuning gate, check-ins and planning.
-- `js/audio.js` and `audio/ukulele/`: recorded sound, sample playback and fallback. License and provenance are in the audio folder.
-- `js/app.js`: views, navigation and local migration under the unchanged `uke-master-v1` key.
+- `js/v2-engine.js` and `js/v2-ui.js`: V2 Mastery Lab (4 pillars + Acoustic Instrumental I1–I6), 12-fret Note Hunter, Generalized 1-Finger Auto-Arranger, 4-Sticker Kid Mode, and Family Jam Co-Play.
+- `js/song-goal.js`: song setup, foundation and song lessons, tuning gate, 3-tier grooves, 1-finger toggle, check-ins and planning.
+- `js/audio.js` and `audio/ukulele/`: recorded sound, sample playback (incl. muted left-hand mode) and fallback. License and provenance are in the audio folder.
+- `js/app.js`: views, 4-tab drawer, navigation and local migration under the unchanged `uke-master-v1` key.
 - `api/search.js`, `api/song.js`, `lib/chord-source.js`: server-side suggestions and source-linked chord lookup, with a capped AI fallback. The key is never sent to the browser.
 - `sw.js`: offline shell and sample cache; dynamic API requests bypass it.
-- [Context](docs/CONTEXT.md), [runbook](docs/RUNBOOK.md), [decisions](docs/decisions/), [progress log](PROGRESS.md).
+- [Context](docs/CONTEXT.md), [runbook](docs/RUNBOOK.md), [V2 research](docs/research/2026-12-07-ukulele-v2-pedagogy-and-ux.md), [decisions](docs/decisions/), [progress log](PROGRESS.md).
 - Private Notion pages: [learner's record](https://app.notion.com/p/417eeae1044a8102acf7dc2bdce60a7a) and [app guide](https://app.notion.com/p/421eeae1044a8113b377fd6bcdeb3c94).
 
 The [GitHub repository](https://github.com/educrvz/ukulele-master) is public. The live Vercel app is protected by sign-in. Browser-local usage and recordings are not part of the repository.

@@ -558,6 +558,10 @@ dialog.sheet {
   padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--card);
 }
 .sheet-tabs { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
+.seg4.sheet-tabs { grid-template-columns: repeat(4, 1fr); }
+.seg4 { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 3px; gap: 3px; }
+.seg4 button { border: 0; background: none; border-radius: 10px; padding: 8px 4px; font-weight: 800; font-size: .82rem; color: var(--soft); min-height: 40px; }
+.seg4 button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .sheet-body { flex: 1; overflow-y: auto; padding: 12px 14px calc(18px + env(safe-area-inset-bottom)); }
 .compact-card { padding: 12px 14px; margin: 10px 0; }
 .compact-card > h4 { font-size: 1.05rem; }
@@ -603,3 +607,145 @@ details summary { cursor: pointer; font-weight: 800; }
   .tpad { min-height: 70px; }
   .reward-burst { width: 56px; height: 56px; font-size: 1.7rem; }
 }
+
+/* ───────── V2: Mastery Lab, Instrumental TAB, 4-Sticker Kid Mode & Family Jam */
+.v2-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0 4px; border-bottom: 1px solid var(--line); }
+.v2-bar .link-btn { white-space: nowrap; flex: none; }
+.v2-bar .eyebrow { text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-tag { font-size: .78rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 3px 10px; border-radius: 99px; white-space: nowrap; flex: none; }
+.v2-nudge { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 2px; font-size: .86rem; }
+.stage-v2 .stage-body { gap: 8px; }
+.dock-assist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.stage-v2 .btn.big { min-height: 50px; padding: 11px 18px; }
+
+/* 4-Pillar Mastery Map & Interactive Labs */
+.pillar-bars { display: grid; gap: 6px; margin-top: 8px; }
+.pillar-bar { display: grid; grid-template-columns: 158px 1fr 34px; align-items: center; gap: 8px; font-size: .8rem; }
+.pbar-track { height: 8px; background: rgba(255, 255, 255, .24); border-radius: 99px; overflow: hidden; }
+.pbar-track i { display: block; height: 100%; background: var(--sun); border-radius: 99px; transition: width .25s; }
+.lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.lab-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line-d); background: var(--bg); min-height: 68px;
+}
+.lab-tile span { font-size: 1.25rem; line-height: 1; }
+.lab-tile b { font-size: .9rem; color: var(--ink); }
+.lab-tile small { font-size: .74rem; color: var(--soft); line-height: 1.25; }
+.lab-tile.jam-tile { border-color: var(--sea); background: var(--sea-soft); }
+.pillar-acc summary { display: flex; align-items: center; gap: 6px; font-size: .96rem; padding: 2px 0; }
+.pillar-acc summary small { margin-left: auto; color: var(--soft); font-weight: 700; }
+.drill-list { display: grid; gap: 6px; margin-top: 6px; }
+.drill-row {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 11px; min-height: 44px;
+  border-radius: 12px; border: 1px solid var(--line); background: var(--bg); text-align: left;
+}
+.drill-row.done { border-color: var(--leaf); background: var(--leaf-soft); }
+.drill-badge { width: 22px; text-align: center; font-weight: 800; color: var(--sea); flex: none; }
+.drill-row.done .drill-badge { color: var(--leaf); }
+.drill-ic { font-size: 1.2rem; flex: none; }
+.drill-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.drill-txt b { font-size: .88rem; }
+.drill-txt small { font-size: .76rem; color: var(--soft); }
+.drill-go { color: var(--sea); font-weight: 800; flex: none; }
+
+/* Song Groove / Tier controls in Song Drawer */
+.tier-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-d); }
+.tier-lbl { display: block; font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--soft); margin-bottom: 6px; }
+.sm-chips { gap: 5px; }
+.sm-chips .chip { padding: 5px 10px; min-height: 36px; font-size: .8rem; }
+
+/* Strum Gym, 12-Fret Neck & Instrumental TAB */
+.gym-controls { display: grid; gap: 8px; }
+.gym-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sm-bpm { gap: 6px; padding: 2px 8px; }
+.sm-bpm button { width: 32px; height: 32px; min-height: 32px; }
+.strum-box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; overflow-x: auto; }
+.strum-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.neck-scroll, .tab-scroll { width: 100%; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
+.neck-wide { min-width: 510px; height: auto; display: block; }
+.tab-svg { min-width: 340px; height: auto; display: block; margin: 0 auto; }
+.dg-inlay { fill: var(--fretwire); opacity: .55; }
+.dg-slur { fill: none; stroke: var(--coral); stroke-width: 2; stroke-linecap: round; }
+.dg-slur-lbl { fill: var(--coral); font: 800 10px var(--body); text-anchor: middle; }
+.dg-pima-bg { fill: var(--sea-soft); stroke: var(--sea); stroke-width: 1.2; }
+.dg-pima { fill: var(--sea); font: 800 11px var(--body); text-anchor: middle; }
+.dg-fing.sm { font-size: 11px; }
+.tab-cur { fill: var(--sun-soft); }
+.tab-rh { fill: var(--soft); font: 800 12px var(--body); text-anchor: middle; }
+.pima-pill { font-size: .78rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 4px 10px; border-radius: 99px; }
+.live-box { text-align: center; padding: 6px 10px; background: var(--sea-soft); border-radius: 12px; font-size: .9rem; }
+
+/* Note Hunter */
+.hunter-spots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.spot-btn {
+  border: 1px solid var(--line-d); background: var(--card); color: var(--ink); border-radius: 12px;
+  padding: 6px 12px; min-height: 40px; font-weight: 800; font-size: .84rem;
+}
+.spot-btn.ok { background: var(--leaf-soft); border-color: var(--leaf); color: var(--leaf); }
+
+/* Kid Mode 4-Sticker System & Mini-Games */
+.kid-hero { background: linear-gradient(145deg, #2a7de1, #0c8b86 80%); }
+.sticker-guide-svg { background: var(--bg); border-radius: 14px; padding: 6px; margin: 6px 0; }
+.sticker-board { width: 100%; max-height: 195px; height: auto; display: block; margin: 0 auto; }
+.sticker-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.st-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px;
+  font-size: .8rem; font-weight: 800; background: var(--card); border: 2px solid var(--st, var(--sea)); color: var(--ink);
+}
+.st-pill.xs { padding: 1px 7px; font-size: .72rem; border-width: 1.5px; }
+.st-dot-sm { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--st, var(--sea)); }
+.st-pill.xs .st-dot-sm { width: 8px; height: 8px; }
+.st-inline { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin-left: 4px; }
+.st-plus { font-weight: 800; color: var(--soft); }
+.open-pill { border-color: var(--sea); background: var(--sea-soft); }
+.st-row-big { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.kid-song-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.kid-song-btn {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 10px; min-height: 52px;
+  border-radius: 12px; border: 1px solid var(--line-d); background: var(--bg); text-align: left;
+}
+.kid-song-btn b { font-size: .84rem; line-height: 1.2; }
+.kid-song-btn small { font-size: .72rem; color: var(--sea); font-weight: 700; }
+.traffic-orb {
+  font: 800 1.25rem var(--disp); padding: 10px 22px; border-radius: 99px; border: 2px solid var(--leaf);
+  background: var(--leaf-soft); color: var(--leaf);
+}
+.traffic-orb.stop { border-color: var(--coral); background: var(--coral-soft); color: var(--coral); }
+.kid-status-pill {
+  font: 800 .96rem var(--disp); padding: 8px 16px; border-radius: 99px;
+  background: var(--sun-soft); color: var(--ink); border: 1px solid var(--sun);
+}
+.kid-status-pill.sleep { background: var(--sea-soft); border-color: var(--sea); }
+.echo-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.echo-pad {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 86px; border-radius: 16px; border: 2px solid var(--line-d); background: var(--card);
+}
+.echo-pad b { font: 800 1.35rem var(--disp); }
+.echo-pad span { font-size: .78rem; color: var(--soft); font-weight: 700; }
+.echo-pad.glow { border-color: var(--coral); background: var(--coral-soft); transform: scale(1.03); }
+.echo-pad.ok { border-color: var(--leaf); background: var(--leaf-soft); }
+
+/* Family Jam Co-Play */
+.jam-picker-row { display: flex; align-items: center; gap: 8px; }
+.jam-picker-row select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line-d); background: var(--card); font-weight: 800; font-size: .88rem; }
+.jam-lane { background: var(--card); border: 1px solid var(--line-d); border-radius: 16px; padding: 9px 11px; display: grid; gap: 6px; }
+.jam-lane.kid-lane { border-color: var(--sea); background: var(--bg); }
+.lane-head { display: flex; align-items: center; justify-content: space-between; font-size: .82rem; }
+.lane-head small { color: var(--soft); font-weight: 700; }
+.jam-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.jbar {
+  text-align: center; padding: 5px 2px; border-radius: 9px; font-weight: 800; font-size: .8rem;
+  background: var(--bg); border: 1px solid var(--line); color: var(--soft);
+}
+.jbar.on { background: var(--coral); color: #fff; border-color: var(--coral); transform: scale(1.04); }
+.kid-jbar { border-color: var(--st, var(--sea)); color: var(--ink); background: var(--card); }
+.kid-jbar.on { background: var(--st, var(--sea)); color: #fff; border-color: var(--st, var(--sea)); }
+.jam-chord-mini { display: flex; align-items: center; gap: 10px; }
+.jam-svg-sm { width: 82px; flex: none; }
+.jam-svg-sm svg { width: 100%; height: auto; display: block; }
+.jam-meta { display: flex; flex-direction: column; gap: 2px; }
+.jam-meta b { font-size: .96rem; }
+.jam-meta small { font-family: ui-monospace, monospace; font-size: .82rem; color: var(--sea); font-weight: 800; letter-spacing: .08em; }
+.jam-kid-cue { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0; }
+.jam-kid-cue small { font-size: .8rem; color: var(--soft); font-weight: 700; }

@@ -34,13 +34,26 @@
     return s + '</svg>';
   }
 
-  /* Player's view: G string on top (nearest the face), nut on the left. dots: [{s,f,fill,text}], pills: [{text,color,mark}] */
+  /* Player's view: G string on top (nearest the face), nut on the left.
+     Options: frets (default 5, up to 12), dots: [{s,f,fill,text,cls,open}], pills, barre, slurs: [{s,f1,f2,kind}], pima: ['p','i','m','a'], interactive: bool */
   function neck(o) {
-    const Y = [34, 68, 102, 136], nut = 84, fw = 44, frets = 5, right = nut + fw * frets;
-    const W = o.pills ? 446 : right + 14;
-    let s = `<svg viewBox="0 0 ${W} 184" class="dg neck" role="img" aria-label="${o.label || ''}">`;
+    const frets = o.frets || 5;
+    const Y = [34, 68, 102, 136], nut = 84, fw = frets > 5 ? 36 : 44, right = nut + fw * frets;
+    const W = o.pills ? 446 : right + (o.pima ? 36 : 14);
+    let s = `<svg viewBox="0 0 ${W} 184" class="dg neck${frets > 5 ? ' neck-wide' : ''}" role="img" aria-label="${o.label || ''}">`;
     s += `<text x="${nut}" y="12" class="dg-cap">↑ ${T('nearest your face', 'perto do rosto')}</text><text x="${nut}" y="180" class="dg-cap">↓ ${T('nearest the floor', 'perto do chão')}</text>`;
     s += `<rect x="${nut}" y="${Y[0] - 12}" width="${fw * frets}" height="${Y[3] - Y[0] + 24}" class="dg-board"/>`;
+    // Fretboard landmark inlays (frets 5, 7, 10, 12) when showing >5 frets
+    if (frets > 5) {
+      [5, 7, 10, 12].filter((f) => f <= frets).forEach((f) => {
+        const cx = nut + fw * (f - 0.5);
+        if (f === 12) {
+          s += `<circle cx="${cx}" cy="${(Y[0] + Y[1]) / 2}" r="4" class="dg-inlay"/><circle cx="${cx}" cy="${(Y[2] + Y[3]) / 2}" r="4" class="dg-inlay"/>`;
+        } else {
+          s += `<circle cx="${cx}" cy="${(Y[1] + Y[2]) / 2}" r="4.5" class="dg-inlay"/>`;
+        }
+      });
+    }
     for (let f = 1; f <= frets; f++) {
       const x = nut + fw * f;
       s += `<line x1="${x}" y1="${Y[0] - 12}" x2="${x}" y2="${Y[3] + 12}" class="dg-fret"/><text x="${x - fw / 2}" y="${Y[3] + 26}" class="dg-fnum">${f}</text>`;
@@ -49,11 +62,21 @@
     for (let i = 0; i < 4; i++) {
       s += `<line x1="${nut}" y1="${Y[i]}" x2="${right}" y2="${Y[i]}" class="dg-line"/>`;
       s += `<text x="4" y="${Y[i] + 5}" class="dg-lbl"><tspan class="b">${U.STR[i]}</tspan> (${U.notePt(U.OPEN[i])})</text>`;
+      if (o.pima && o.pima[i]) {
+        s += `<circle cx="${right + 18}" cy="${Y[i]}" r="11" class="dg-pima-bg"/><text x="${right + 18}" y="${Y[i] + 4}" class="dg-pima">${o.pima[i]}</text>`;
+      }
+    }
+    for (const sl of o.slurs || []) {
+      const x1 = sl.f1 === 0 ? nut - 14 : nut + fw * (sl.f1 - 0.5);
+      const x2 = sl.f2 === 0 ? nut - 14 : nut + fw * (sl.f2 - 0.5);
+      const y = Y[sl.s] - 15, mx = (x1 + x2) / 2;
+      s += `<path d="M${x1} ${y} Q${mx} ${y - 14} ${x2} ${y}" class="dg-slur"/><text x="${mx}" y="${y - 10}" class="dg-slur-lbl">${sl.kind || ''}</text>`;
     }
     for (const d of o.dots || []) {
       const x = d.f === 0 ? nut - 14 : nut + fw * (d.f - 0.5);
-      if (d.open) s += `<circle cx="${x}" cy="${Y[d.s]}" r="6.5" class="dg-open"/>`;
-      else s += `<circle cx="${x}" cy="${Y[d.s]}" r="13" fill="${d.fill}" ${d.cls ? `class="${d.cls}"` : ''}/><text x="${x}" y="${Y[d.s] + 5}" class="dg-fing">${d.text}</text>`;
+      const r = frets > 5 ? 11.5 : 13;
+      if (d.open) s += `<circle cx="${x}" cy="${Y[d.s]}" r="6.5" class="dg-open${d.cls ? ' ' + d.cls : ''}"/>`;
+      else s += `<circle cx="${x}" cy="${Y[d.s]}" r="${r}" fill="${d.fill}" ${d.cls ? `class="${d.cls}"` : ''}/><text x="${x}" y="${Y[d.s] + 4.5}" class="dg-fing${frets > 5 ? ' sm' : ''}">${d.text}</text>`;
     }
     if (o.barre) {
       const x = nut + fw * (o.barre.fret - 0.5);
@@ -162,5 +185,69 @@
     return s + '</svg>';
   }
 
-  window.DG = { FC, chordChart, chordNeck, soundLine, strum, noteMap, pcColor, downstrumGuide };
+  /* 4-Sticker visual neck for Kid Mode (Theo & Nino): shows all 4 physical sticker spots on frets 1–3, glowing the active chord's dot(s). */
+  function stickerBoard(chordId, showAllGuide) {
+    const active = U.chordStickers(chordId) || [];
+    const activeIds = new Set(active.map((st) => st.id));
+    const Y = [34, 68, 102, 136], nut = 74, fw = 68, frets = 3, right = nut + fw * frets;
+    let s = `<svg viewBox="0 0 ${right + 20} 174" class="dg sticker-board" role="img" aria-label="${chordId || 'stickers'}">`;
+    s += `<rect x="${nut}" y="${Y[0] - 14}" width="${fw * frets}" height="${Y[3] - Y[0] + 28}" rx="8" class="dg-board"/>`;
+    for (let f = 1; f <= frets; f++) {
+      const x = nut + fw * f;
+      s += `<line x1="${x}" y1="${Y[0] - 14}" x2="${x}" y2="${Y[3] + 14}" class="dg-fret"/><text x="${x - fw / 2}" y="${Y[3] + 29}" class="dg-fnum">${f}</text>`;
+    }
+    s += `<rect x="${nut - 6}" y="${Y[0] - 15}" width="7" height="${Y[3] - Y[0] + 30}" rx="2" class="dg-nut"/>`;
+    for (let i = 0; i < 4; i++) {
+      s += `<line x1="${nut}" y1="${Y[i]}" x2="${right}" y2="${Y[i]}" class="dg-line"/>`;
+      s += `<text x="6" y="${Y[i] + 5}" class="dg-lbl"><tspan class="b">${U.STR[i]}</tspan> (${U.notePt(U.OPEN[i])})</text>`;
+    }
+    Object.values(U.STICKERS).forEach((st) => {
+      const x = nut + fw * (st.f - 0.5), y = Y[st.s];
+      const on = showAllGuide || activeIds.has(st.id);
+      if (on) {
+        s += `<circle cx="${x}" cy="${y}" r="22" fill="${st.hex}" opacity="0.22" class="st-halo"/>`;
+        s += `<circle cx="${x}" cy="${y}" r="16" fill="${st.hex}" class="st-dot on"/>`;
+        s += `<text x="${x}" y="${y + 5}" class="dg-fing">${showAllGuide ? st.chord.replace('add9', '9') : '★'}</text>`;
+      } else {
+        s += `<circle cx="${x}" cy="${y}" r="11" fill="${st.hex}" opacity="0.24" stroke="${st.hex}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      }
+    });
+    if (chordId === 'C6') {
+      s += `<text x="${nut + fw * 1.5}" y="14" class="dg-cap mid">${T('Open strings — no fingers!', 'Cordas soltas — sem dedos!')}</text>`;
+    }
+    return s + '</svg>';
+  }
+
+  /* Compact 4-string ukulele TAB timeline for Edu's Acoustic Instrumental / Fingerstyle track.
+     events: [{ s, f, rh?: 'p'|'i'|'m'|'a', slur?: 'P'|'H' }] */
+  function tabTimeline(events, activeIdx) {
+    const stepW = 38, left = 46, W = Math.max(260, left + events.length * stepW + 18);
+    // Standard ukulele TAB: A (top) -> E -> C -> G (bottom) so melody sits visually on top!
+    const order = [3, 2, 1, 0];
+    const Y = [28, 52, 76, 100];
+    let s = `<svg viewBox="0 0 ${W} 134" class="dg tab-svg" role="img" aria-label="${T('Ukulele fingerstyle tab', 'Tablatura de dedilhado')}">`;
+    order.forEach((si, row) => {
+      s += `<text x="8" y="${Y[row] + 4}" class="dg-lbl"><tspan class="b">${U.STR[si]}</tspan></text>`;
+      s += `<line x1="${left - 10}" y1="${Y[row]}" x2="${W - 8}" y2="${Y[row]}" class="dg-line"/>`;
+    });
+    events.forEach((ev, idx) => {
+      const x = left + idx * stepW + stepW / 2;
+      const row = order.indexOf(ev.s);
+      const y = Y[row];
+      const on = activeIdx === idx;
+      if (on) s += `<rect x="${x - 15}" y="12" width="30" height="102" rx="8" class="tab-cur"/>`;
+      s += `<g class="tab-ev${on ? ' on' : ''}" data-tab-idx="${idx}">`;
+      s += `<circle cx="${x}" cy="${y}" r="11" class="tab-dot" fill="${on ? 'var(--coral)' : pcColor(U.OPEN[ev.s] + ev.f)}"/>`;
+      s += `<text x="${x}" y="${y + 4}" class="dg-fing sm">${ev.f}</text>`;
+      if (ev.rh) s += `<text x="${x}" y="124" class="tab-rh">${ev.rh}</text>`;
+      if (ev.slur && idx > 0) {
+        const px = left + (idx - 1) * stepW + stepW / 2;
+        s += `<path d="M${px} ${y - 12} Q${(px + x) / 2} ${y - 23} ${x} ${y - 12}" class="dg-slur"/><text x="${(px + x) / 2}" y="${y - 18}" class="dg-slur-lbl">${ev.slur}</text>`;
+      }
+      s += '</g>';
+    });
+    return s + '</svg>';
+  }
+
+  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, stickerBoard, tabTimeline };
 })();

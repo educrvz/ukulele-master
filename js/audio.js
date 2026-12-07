@@ -121,14 +121,25 @@
         while (next < c.currentTime + 0.15) {
           const i = k % total;
           if (demo.notes) {
-            if (o.sound !== false) { const [s, f] = demo.notes[i]; Snd.pluck(U.OPEN[s] + f, next, 0.32, 1.2); }
+            if (o.sound !== false) {
+              const ev = demo.notes[i];
+              const sIdx = Array.isArray(ev) ? ev[0] : ev.s;
+              const fret = Array.isArray(ev) ? ev[1] : ev.f;
+              Snd.pluck(U.OPEN[sIdx] + fret, next, 0.32, 1.2);
+            }
             if (o.click) Snd.click(next, i === 0);
           } else {
             const slot = i % patLen, ci = Math.floor(i / patLen);
-            if (demo.seq && o.sound !== false) {
-              const ch = U.CHORDS[demo.seq[ci]], a = demo.pat[slot];
-              if (a === 'D' || a === 'U') Snd.strum(ch.midi, next, a, slot === 0 ? 0.26 : 0.2);
-              else if (a === 'X') Snd.chuck(next);
+            if (o.sound !== false) {
+              const a = demo.pat[slot];
+              if (o.muted) {
+                if (a === 'D' || a === 'U') Snd.noise(next, 0.045, a === 'D' ? 950 : 1450, a === 'D' ? 0.34 : 0.24);
+                else if (a === 'X') Snd.chuck(next);
+              } else if (demo.seq) {
+                const ch = U.CHORDS[demo.seq[ci]];
+                if (ch && (a === 'D' || a === 'U')) Snd.strum(ch.midi, next, a, slot === 0 ? 0.26 : 0.2);
+                else if (a === 'X') Snd.chuck(next);
+              }
             }
             if (o.click && slot % 2 === 0) Snd.click(next, slot === 0);
             if (o.onSlot) { const d = (next - c.currentTime) * 1000, s2 = slot, c2 = ci; setTimeout(() => this.gen === gen && o.onSlot(s2, c2), Math.max(0, d)); }

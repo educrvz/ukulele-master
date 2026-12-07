@@ -59,6 +59,9 @@
       tempo: Math.max(40, Math.min(200, Number(raw.tempo) || 72)),
       beats: Number(raw.beats) === 3 ? 3 : 4,
       strum: String(raw.strum || '').slice(0, 40),
+      groove: String(raw.groove || '').slice(0, 20),
+      tier: String(raw.tier || '').slice(0, 20),
+      kidPack: Boolean(raw.kidPack),
       coverage: raw.coverage === 'full' && !truncated ? 'full' : 'excerpt',
       truncated,
       sections,
@@ -164,11 +167,12 @@
     if (step.kind === 'pulse') return { seq: [firstChord], pat: basePat, bpm: Math.min(82, tempo), click: true };
     const groups = sectionBarGroups(song, step);
     const entries = groups.flatMap((grp, gi) => grp.bars.map((b) => ({ chord: b.chord, groupIdx: gi, bi: b.bi })));
+    const grooveOv = goal?.grooveOverride && window.V2?.GROOVES?.[goal.grooveOverride];
     return {
       seq: entries.length ? entries.map((e) => e.chord) : ['C'],
       entries,
       groups,
-      pat: basePat,
+      pat: grooveOv ? grooveOv.pat : basePat,
       bpm: Math.min(86, tempo),
       click: true,
       byBar: true,
@@ -350,7 +354,7 @@
           <input name="title" type="hidden"><input name="artist" type="hidden">
           <div class="starter-box">
             <span class="hint">${T('Or start offline right away', 'Ou comece sem internet agora')}</span>
-            <div class="chips">${catalog.map((s) => `<button type="button" class="chip" data-goal-act="pick-song" data-title="${esc(s.title)}" data-artist="${esc(s.artist || '')}">${esc(s.title)}</button>`).join('')}</div>
+            <div class="chips">${(window.UkeProfile?.kid ? catalog.filter((s) => s.kidPack).slice(0, 6) : catalog.slice(0, 6)).map((s) => `<button type="button" class="chip" data-goal-act="pick-song" data-title="${esc(s.title)}" data-artist="${esc(s.artist || '')}">${esc(s.title)}</button>`).join('')}</div>
           </div>
           <div class="goal-fields compact-fields">
             <label>${T('Play it by', 'Tocar até')}<input name="date" type="date" min="${today()}" value="${addDays(today(), 21)}" required></label>
@@ -478,9 +482,15 @@
 
     function compactChordVisual(id, highlightable) {
       const ch = CHORDS[id];
+      const sts = window.UkeProfile?.kid && U.chordStickers ? U.chordStickers(id) : null;
+      const stBadge = sts
+        ? (sts.length
+          ? `<span class="st-inline">${sts.map((st) => `<span class="st-pill xs" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`).join('+')}</span>`
+          : `<span class="st-pill xs open-pill">○ ${T('Open', 'Solta')}</span>`)
+        : '';
       return `<div class="goal-diagram compact" ${highlightable ? `data-chord="${id}"` : ''}>
         <div class="dg-head">
-          <h4>${esc(ch.label)}</h4>
+          <h4>${esc(ch.label)} ${stBadge}</h4>
           <button type="button" class="hear-mini" data-act="hear" data-id="${id}" aria-label="${T('Hear', 'Ouvir')} ${esc(ch.label)}">${icon('vol')}</button>
         </div>
         <div class="pair compact-pair">
@@ -734,7 +744,11 @@
                   <span class="bonus-txt"><b>${T('30s Bonus Jam', 'Desafio Relâmpago · 30s')}</b><small>${esc(CHORDS[r.bonusPair[0]].sym)} ⇄ ${esc(CHORDS[r.bonusPair[1]].sym)} · ${T('hands-free mic counter', 'contagem automática no mic')}</small></span>
                   <span class="bonus-go">→</span>
                 </button>`
-              : ''}
+              : window.V2
+                ? (window.UkeProfile?.kid
+                  ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="kid-wakeup">⭐ ${T('2-min Sticker Game', 'Jogo dos Adesivos')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button></div>`
+                  : `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-drill" data-id="${V2.dailyDrill(state(), today()).id}">⚡ ${T('2-min Skill Boost', 'Treino Rápido · 2 min')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Em Família')}</button></div>`)
+                : ''}
           ${showSafari ? `<button type="button" class="safari-tip" data-act="sheet" data-tab="diary">${T('Tip: keep progress safe — export backup or add to Home Screen →', 'Dica: proteja seu progresso — exporte cópia ou adicione à Tela de Início →')}</button>` : ''}
         </div>
         <footer class="stage-dock">
@@ -851,6 +865,14 @@
         </div>
         ${g.song.coverage !== 'full' ? `<p class="goal-alert">${T('Sourced beginner excerpt. Full recording may have more sections.', 'Trecho iniciante com fonte. A gravação completa pode ter mais partes.')}</p>` : ''}
         <p class="hint" style="margin:6px 0 0">${T('Remaining practice', 'Treino restante')}: <b>${p.remaining} min</b></p>
+        ${window.V2 ? `<div class="tier-box">
+          <small class="tier-lbl">${T('Song Groove / Tier', 'Nível e Batida da Música')}</small>
+          <div class="chips sm-chips">${[['', T('Basic Down', 'Básico Baixo')], ['island', T('Island', 'Ilha')], ['reggae', 'Reggae'], ['chuck', T('Chuck', 'Abafado')], ['xote', 'Xote'], ['baiao', 'Baião']].map(([gid, lbl]) => `<button type="button" class="chip${(g.grooveOverride || '') === gid ? ' on' : ''}" data-goal-act="set-groove" data-g="${gid}">${lbl}</button>`).join('')}</div>
+          <div class="row wrap" style="margin-top:8px">
+            <button type="button" class="btn sm ghost" data-goal-act="toggle-onefinger">${g.fullSong ? T('Restore full chords', 'Voltar acordes completos') : '☝️ ' + T('1-Finger Kid Version', 'Versão 1 Dedo (Crianças)')}</button>
+            <button type="button" class="btn sm sea" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar em Família')}</button>
+          </div>
+        </div>` : ''}
       </article>` : ''}
       <article class="card compact-card">
         <h4>${T('Song roadmap', 'Roteiro da música')} <small>${T('tap any step to try it', 'toque para praticar')}</small></h4>
@@ -1365,6 +1387,34 @@
         stopAudioAndMic();
         previewStepId = null; checkinOpen = false;
         render(); return;
+      }
+
+      if (act === 'set-groove') {
+        stopAudioAndMic();
+        g.grooveOverride = b.dataset.g || null;
+        save(); render();
+        if (window.UI) UI.toast(g.grooveOverride ? T(`Groove set: ${g.grooveOverride}`, `Batida: ${g.grooveOverride}`) : T('Basic downstrum selected.', 'Batida básica para baixo.'));
+        return;
+      }
+
+      if (act === 'toggle-onefinger' && g.song && window.V2) {
+        stopAudioAndMic();
+        if (g.fullSong) {
+          g.song = g.fullSong;
+          delete g.fullSong;
+          if (window.UI) UI.toast(T('Full chords restored.', 'Acordes completos restaurados.'));
+        } else {
+          const mode = window.UkeProfile?.mode === 'kid-builder' ? 'kid-builder' : 'kid-explorer';
+          const adapted = V2.makeOneFingerArrangement(g.song, mode);
+          if (adapted) {
+            g.fullSong = g.song;
+            g.song = adapted;
+            if (window.UI) UI.toast(T('1-Finger Kid Version ready!', 'Versão 1 Dedo pronta!'));
+          }
+        }
+        previewStepId = null; sectionGroup = 0; sectionChord = null;
+        save(); render();
+        return;
       }
 
       if (act === 'lookup') { await lookup(g); return; }

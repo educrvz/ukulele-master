@@ -9,7 +9,7 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 ## Run and test
 - Serve: `python3 -m http.server 8765 --bind 127.0.0.1` in the repo root, then open `http://127.0.0.1:8765/`.
 - `?date=YYYY-MM-DD` overrides "today" for deterministic planning tests. `?view=practice|goal|diary` opens a tab directly.
-- Test before every push: `python3 tests/smoke.py` (headless Playwright; must print "All checks passed."). Also run `node tests/song-api.test.js` when changing the lookup route.
+- Test before every push: `python3 tests/smoke.py` (headless Playwright; must print "All checks passed."), `python3 tests/profiles.py`, `python3 tests/theo-setup.py`, `python3 tests/v2-ui.py`, and `node tests/v2.test.js`. Also run `node tests/song-api.test.js` when changing the lookup route.
 - Touching `js/dsp.js` or `js/mic.js`? Also run `node tests/listening.test.js` (no browser needed; must print "All listening checks passed."). To hear what the checks make of a real recording: `python3 tests/fake-mic.py recording.wav` (replays it as the microphone) or `node tests/lib/trace.js recording.wav` (per-sound scores). Do not commit personal voice recordings: the repo is public.
 - Visual check: `python3 tests/shots.py <folder>` writes phone, desktop and dark-mode screenshots. Look at them.
 - Deploy: merge verified fixes directly to `main`; Vercel (project `ukulele-master`) deploys automatically to `https://ukulele-master-two.vercel.app/`. Edu is the sole user and his saved history lives on the production origin, so do not ask him to test on a separate blank preview URL — verify with tests/screenshots locally and ship to production while preserving `uke-master-v1`. GitHub Pages redirects to the private address and transfers local progress in the URL fragment.
@@ -18,18 +18,20 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 ## Layout
 - `index.html`: shell (top bar, tab bar, script tags in dependency order).
 - `css/style.css`: design tokens (light + dark), then components by section. Use the tokens; do not hard-code colours.
-- `js/data.js`: chords and the archived 48-dose curriculum (all text in `B(en, pt)` pairs).
-- `js/diagrams.js`: SVG chord chart, player's-view neck with sounded notes, strum patterns.
+- `js/data.js`: chords (incl. 1-finger `Fadd9`/`F9`, open `C6`, and the 4-Sticker physical fretboard map) and the archived 48-dose curriculum (all text in `B(en, pt)` pairs).
+- `js/diagrams.js`: SVG chord chart, player's-view neck (5 or 12 frets with inlays, slurs, PIMA badges), 4-Sticker Kid board, fingerstyle TAB timeline, strum patterns.
 - `js/dsp.js`: pure pitch / chroma / onset functions. `js/mic.js`: microphone checks and recordings (IndexedDB).
-- `js/audio.js`: recorded FreePats sample playback, synthetic fallback and play-along. `audio/ukulele/`: CC0 sound bank and provenance. `js/ui.js`: icons, toast, confetti, wake lock, theme.
-- `js/song-goal.js` + `js/song-catalog.js`: main song curriculum. `js/app.js`: views, navigation, progress.
+- `js/audio.js`: recorded FreePats sample playback (incl. muted left-hand strum mode), synthetic fallback and play-along. `audio/ukulele/`: CC0 sound bank and provenance. `js/ui.js`: icons, toast, confetti, wake lock, theme.
+- `js/song-catalog.js`: starter songs + 1-finger Brazilian/English kids pack + Brazilian rhythms (`groove` tags).
+- `js/v2-engine.js` + `js/v2-ui.js`: V2 Mastery Lab (4 pillars: Hands, Neck, Groove, Acoustic Instrumental I1–I6), 12-fret Note Hunter, Generalized 1-Finger Song Auto-Arranger (`Fadd9/C7` & `Am/C`), Kid Mode (Theo & Nino mini-games + 4-sticker map), and same-key Family Jam Co-Play.
+- `js/song-goal.js`: main song curriculum, 3-tier song grooves, 1-finger toggle. `js/app.js`: views, 4-tab drawer (`Song · Skills/Play · Tools · Diary`), navigation, progress.
 - `api/search.js`: song and artist suggestions from the chord index. `api/song.js`: server-only chord lookup and AI Gateway fallback. Never expose the key in browser code or Git.
 - `sw.js` + `js/pwa.js` + `manifest.webmanifest` + `icons/`: install and offline support.
 - `tools/make-icons.py`: regenerate PNG icons after editing `icons/icon.svg`.
 
 ## Rules for changes
 - **Never rename the localStorage key `uke-master-v1`** or change the shape of saved progress without a migration: the learner's progress lives only in his browser.
-- Edu keeps `uke-master-v1` and IndexedDB `uke-master`; Theo uses `uke-master-v1-theo` and `uke-master-theo`; Nino uses `uke-master-v1-nino` and `uke-master-nino`. `js/profile.js` fixes the learner per page load. Never route storage through a shared mutable active-profile flag. Run `python3 tests/profiles.py` after profile/storage changes (ADR 0005).
+- Edu keeps `uke-master-v1` and IndexedDB `uke-master` (`mode: 'mastery'`); Theo uses `uke-master-v1-theo` and `uke-master-theo` (`mode: 'kid-builder'`); Nino uses `uke-master-v1-nino` and `uke-master-nino` (`mode: 'kid-explorer'`). `js/profile.js` fixes the learner per page load. Never route storage through a shared mutable active-profile flag. Run `python3 tests/profiles.py` after profile/storage changes (ADR 0005, ADR 0006). V2 skill progress lives additively in `S.v2`.
 - **New file the app loads? Add it to `SHELL` in `sw.js`**, or it will be missing offline. The smoke test's offline check catches most cases.
 - The service worker caches the CC0 sample bank; dynamic `/api/` requests bypass caching. Deploys need no version bump. Change `CACHE` in `sw.js` only to force-drop old cached files.
 - Every user-facing string goes through `T(en, pt)` or a `B(en, pt)` pair. No English-only text.
