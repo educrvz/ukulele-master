@@ -91,7 +91,7 @@ with sync_playwright() as p:
     pg.select_option('#jam-song', 'O Sapo Não Lava o Pé')
     check('Family Jam switches to 1-finger Brazilian kids song', pg.locator('.dad-lane .jbar').first.inner_text() == 'F9')
 
-    # Desktop sidebar check (1280x860): left sidebar with Brand, bottom learner switcher above Song Plan, and hidden top #profile
+    # Desktop sidebar check (1280x860): left sidebar with Brand, Skills pillar subsections + levels, bottom learner switcher above Song Plan, and hidden top #profile
     pg.set_viewport_size({'width': 1280, 'height': 860})
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
     check('desktop shows left sidebar with bottom user switcher above Song Plan', pg.evaluate("""(() => {
@@ -101,6 +101,9 @@ with sync_playwright() as p:
       const topProf = getComputedStyle(document.querySelector('#profile')).display;
       return r.left === 0 && r.width >= 200 && r.height >= 700 && u.bottom <= s.top + 2 && document.querySelectorAll('.nav-user').length === 3 && topProf === 'none';
     })()"""))
+    check('desktop sidebar shows 4 Skills pillar subsections with live levels', pg.locator('.nav-sublist .nav-pill-item').count() == 4 and '1/8' in pg.locator('.nav-pill-item[data-pillar="groove"]').inner_text())
+    pg.click('.nav-pill-item[data-pillar="hands"]')
+    check('clicking Hands & Frets subsection opens its Adventure Map directly at top', pg.locator('.ap-card.theme-hands').count() == 1 and pg.locator('.pillar-bar').count() == 0)
     pg.set_viewport_size({'width': 390, 'height': 844})
 
     # 2. Nino (Kid Explorer — We Are the Champions 1-finger F9/C7) & Theo (Kid Builder — One Love)

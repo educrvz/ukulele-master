@@ -79,8 +79,8 @@
       return sts.map((st) => `<span class="st-pill" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`).join(' <span class="st-plus">+</span> ');
     }
 
-    /* ───────── Drawer Tab: Skills / Mastery (Edu) or Kid Play (Theo & Nino) */
-    function skillsSheet() {
+    /* ───────── Skills / Mastery (Edu) or Kid Play (Theo & Nino). Optional focusPillar opens one pillar's map directly at top. */
+    function skillsSheet(focusPillar) {
       const s = state();
       const v2 = v2State();
       const isKid = profile.kid;
@@ -168,16 +168,66 @@
       }
 
       // Edu / Mastery Mode Skills Sheet
+      const buildPillarBlock = (p, isFocused) => {
+        const list = V2.DRILLS.filter((d) => d.pillar === p.id);
+        let picked = false;
+        const pNodes = list.map((d) => {
+          const m = (v2.mastery || {})[d.id] || 0;
+          const st = m >= 2 ? 'mastered' : m === 1 ? 'done' : !picked ? ((picked = true), 'current') : 'todo';
+          const rawT = L(d.title);
+          const shortT = rawT.includes('·') ? rawT.split('·')[0].trim() : rawT.slice(0, 8);
+          return { label: rawT, short: shortT, status: st, attrs: `data-v2-act="open-drill" data-id="${d.id}"` };
+        });
+        const curNode = pNodes.find((x) => x.status === 'current') || pNodes[pNodes.length - 1];
+        const pPathHTML = diagrams.adventurePath ? diagrams.adventurePath({
+          theme: p.id,
+          profileId: profile.id,
+          goalText: `${p.emoji} ${curNode.label}`,
+          progressText: `${p.done}/${p.total}`,
+          nodes: pNodes,
+          allDone: p.done >= p.total,
+        }) : '';
+        const listHTML = `<div class="drill-list" style="margin-top:8px">${list.map((d) => {
+          const m = (v2.mastery || {})[d.id] || 0;
+          return `<button type="button" class="drill-row${m >= 1 ? ' done' : ''}" data-v2-act="open-drill" data-id="${d.id}">
+            <span class="drill-badge">${m >= 2 ? '★' : m === 1 ? '✓' : '○'}</span>
+            <span class="drill-txt"><b>${esc(L(d.title))}</b></span>
+            <span class="drill-go">▶</span>
+          </button>`;
+        }).join('')}</div>`;
+        if (isFocused) {
+          return `<div class="page-head">
+              <button type="button" class="link-btn" data-act="nav" data-tab="skills">← ${T('All Skills', 'Todos os Pilares')}</button>
+              <span class="v2-tag">${p.done}/${p.total} ${T('practiced', 'praticadas')}</span>
+            </div>
+            <article class="card compact-card">
+              <h4>${p.emoji} ${esc(L(p.name))} <small>${T('tap any stone to start', 'toque em qualquer pedra')}</small></h4>
+              <p class="hint" style="margin:2px 0 6px">${esc(L(p.tag))}</p>
+              ${pPathHTML}
+              ${listHTML}
+            </article>`;
+        }
+        return `<details class="card compact-card pillar-acc"${p.id === 'instrumental' || p.id === 'groove' ? ' open' : ''}>
+          <summary>${p.emoji} <b>${esc(L(p.name))}</b> <small>${p.done}/${p.total}</small></summary>
+          <p class="hint" style="margin:4px 0 8px">${esc(L(p.tag))}</p>
+          ${pPathHTML}
+          ${listHTML}
+        </details>`;
+      };
+
+      const focused = focusPillar ? summaries.find((p) => p.id === focusPillar) : null;
+      if (focused) return buildPillarBlock(focused, true);
+
       const todayD = V2.dailyDrill(s, today());
       return `<div class="sheet-song-hero">
           <p class="eyebrow">${T('4-Pillar Mastery Map', 'Mapa de Maestria (4 Pilares)')}</p>
           <h3>${totalDone}/${totalAll} ${T('skills practiced', 'habilidades praticadas')}</h3>
           <div class="pillar-bars">${summaries.map((p) => `
-            <div class="pillar-bar">
+            <button type="button" class="pillar-bar pillar-bar-btn" data-act="nav-pillar" data-pillar="${p.id}">
               <span>${p.emoji} <b>${esc(L(p.name))}</b></span>
               <div class="pbar-track"><i style="width:${Math.round(100 * p.done / Math.max(1, p.total))}%"></i></div>
               <small>${p.done}/${p.total}</small>
-            </div>`).join('')}
+            </button>`).join('')}
           </div>
           <div class="row wrap" style="margin-top:10px">
             <button type="button" class="btn sm" data-v2-act="open-drill" data-id="${todayD.id}">⚡ ${T('Today’s 2-min Drill', 'Treino de 2 min de hoje')}</button>
@@ -192,39 +242,7 @@
             <button type="button" class="lab-tile jam-tile" data-v2-act="open-jam"><span>🎸</span><b>${T('Family Jam', 'Tocar em Família')}</b><small>${T('Dad + Theo & Nino', 'Papai + Theo e Nino')}</small></button>
           </div>
         </article>
-        ${summaries.map((p) => {
-          const list = V2.DRILLS.filter((d) => d.pillar === p.id);
-          let picked = false;
-          const pNodes = list.map((d) => {
-            const m = (v2.mastery || {})[d.id] || 0;
-            const st = m >= 2 ? 'mastered' : m === 1 ? 'done' : !picked ? ((picked = true), 'current') : 'todo';
-            const rawT = L(d.title);
-            const shortT = rawT.includes('·') ? rawT.split('·')[0].trim() : rawT.slice(0, 8);
-            return { label: rawT, short: shortT, status: st, attrs: `data-v2-act="open-drill" data-id="${d.id}"` };
-          });
-          const curNode = pNodes.find((x) => x.status === 'current') || pNodes[pNodes.length - 1];
-          const pPathHTML = diagrams.adventurePath ? diagrams.adventurePath({
-            theme: p.id,
-            profileId: profile.id,
-            goalText: `${p.emoji} ${curNode.label}`,
-            progressText: `${p.done}/${p.total}`,
-            nodes: pNodes,
-            allDone: p.done >= p.total,
-          }) : '';
-          return `<details class="card compact-card pillar-acc"${p.id === 'instrumental' || p.id === 'groove' ? ' open' : ''}>
-            <summary>${p.emoji} <b>${esc(L(p.name))}</b> <small>${p.done}/${p.total}</small></summary>
-            <p class="hint" style="margin:4px 0 8px">${esc(L(p.tag))}</p>
-            ${pPathHTML}
-            <div class="drill-list" style="margin-top:8px">${list.map((d) => {
-              const m = (v2.mastery || {})[d.id] || 0;
-              return `<button type="button" class="drill-row${m >= 1 ? ' done' : ''}" data-v2-act="open-drill" data-id="${d.id}">
-                <span class="drill-badge">${m >= 2 ? '★' : m === 1 ? '✓' : '○'}</span>
-                <span class="drill-txt"><b>${esc(L(d.title))}</b></span>
-                <span class="drill-go">▶</span>
-              </button>`;
-            }).join('')}</div>
-          </details>`;
-        }).join('')}`;
+        ${summaries.map((p) => buildPillarBlock(p, false)).join('')}`;
     }
 
     /* ───────── Full-Screen Stage 1: Mastery Drill / Strum Gym / Acoustic Instrumental (I1–I6) */

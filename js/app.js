@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.2.0';
+  const VERSION = '5.3.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -112,6 +112,7 @@
   }
 
   let activeTab = 'song'; // 'song' | 'plan' | 'skills' | 'jam' | 'tools' | 'diary'
+  let activePillar = null; // null | 'hands' | 'neck' | 'groove' | 'instrumental'
   let V = { chord: 'G', cgA: 'C', cgB: 'G' };
   let chk = null, bpm = 60, frameN = 0, cg = null;
 
@@ -213,11 +214,48 @@
       ['theo', '🦖', 'Theo', T('1→2 Fingers', '1→2 Dedos')],
       ['nino', '🚀', 'Nino', T('1 Finger', '1 Dedo')],
     ];
+    const shortPillar = (p) => ({
+      hands: T('Hands & Frets', 'Mãos e Casas'),
+      neck: T('Neck & Notes', 'Braço e Notas'),
+      groove: T('Strum & Groove', 'Batidas e Ritmo'),
+      instrumental: T('Instrumental', 'Instrumental'),
+    }[p.id] || L(p.name));
+    let subListHTML = '';
+    if (window.V2) {
+      if (!isKid) {
+        const sums = V2.pillarSummary(S.v2 || {});
+        subListHTML = `<div class="nav-sublist" role="group" aria-label="${T('Skill pillars', 'Pilares de maestria')}">${sums.map((p) => {
+          const isCur = cur === 'skills' && !v2API?.isOpen() && activePillar === p.id;
+          return `<button type="button" class="nav-pill-item${isCur ? ' on' : ''}" data-act="nav-pillar" data-pillar="${p.id}" aria-current="${isCur ? 'page' : 'false'}">
+            <span class="nav-pi-em" aria-hidden="true">${p.emoji}</span>
+            <span class="nav-pi-nm">${shortPillar(p)}</span>
+            <span class="nav-pi-lvl${p.done > 0 ? ' has' : ''}">${p.done}/${p.total}</span>
+          </button>`;
+        }).join('')}</div>`;
+      } else {
+        const doneIds = new Set(((S.v2 && S.v2.history) || []).map((h) => h.id));
+        const kidGames = V2.KID_GAMES.filter((g) => g.ages.includes(profile.mode));
+        const shortG = (id) => ({
+          'kid-wakeup': T('Wake-Up', 'Lagarta'),
+          'kid-traffic': T('Red/Green', 'Sinal'),
+          'kid-echo': T('Echo Bells', 'Sinos'),
+          'kid-bluegreen': T('Blue+Green', 'Azul+Verde'),
+        }[id] || id);
+        subListHTML = `<div class="nav-sublist" role="group" aria-label="${T('Mini-games', 'Mini-jogos')}">${kidGames.map((g) => {
+          const ok = doneIds.has(g.id);
+          return `<button type="button" class="nav-pill-item" data-v2-act="open-kidgame" data-id="${g.id}">
+            <span class="nav-pi-em" aria-hidden="true">${g.emoji}</span>
+            <span class="nav-pi-nm">${shortG(g.id)}</span>
+            <span class="nav-pi-lvl${ok ? ' has' : ''}">${ok ? '✓' : '▶'}</span>
+          </button>`;
+        }).join('')}</div>`;
+      }
+    }
     nav.innerHTML = `<a class="nav-brand" href="${profile.url(profile.id)}"><img src="icons/icon.svg" alt="" width="28" height="28"><span>Ukulele Master</span></a>
       <div class="nav-items">${items.map(([k, ic, lbl]) => `
-        <button type="button" class="nav-btn${cur === k ? ' on' : ''}" data-act="nav" data-tab="${k}" aria-current="${cur === k ? 'page' : 'false'}">
+        <button type="button" class="nav-btn${cur === k && !(k === 'skills' && activePillar) ? ' on' : ''}" data-act="nav" data-tab="${k}" aria-current="${cur === k && !(k === 'skills' && activePillar) ? 'page' : 'false'}">
           ${ic}<span>${lbl}</span>
-        </button>`).join('')}
+        </button>${k === 'skills' ? subListHTML : ''}`).join('')}
       </div>
       <div class="nav-foot">
         <div class="nav-users" role="group" aria-label="${T('Switch learner', 'Trocar aluno')}">
@@ -233,16 +271,18 @@
       </div>`;
   }
 
-  function goTab(tab) {
+  function goTab(tab, pillar) {
     const next = ['song', 'plan', 'skills', 'jam', 'tools', 'diary'].includes(tab) ? tab : 'song';
     stopAll();
     if (next === 'jam' && v2API) {
       activeTab = 'jam';
+      activePillar = null;
       v2API.openJam();
       return;
     }
     if (v2API && v2API.isOpen()) v2API.clear();
     activeTab = next;
+    activePillar = next === 'skills' ? (pillar || null) : null;
     render();
     const viewEl = $('#view');
     if (viewEl) viewEl.scrollTop = 0;
@@ -283,7 +323,7 @@
     } else if (activeTab === 'plan') {
       el.innerHTML = `<section class="page-wrap"><div class="page-head"><button type="button" class="link-btn" data-act="nav" data-tab="song">← ${T('Back to lesson', 'Voltar à aula')}</button><span class="eyebrow" style="margin:0">${T('Song Plan & Grooves', 'Plano e Batidas')}</span></div>${goalAPI.planSheet()}</section>`;
     } else if (activeTab === 'skills' && v2API) {
-      el.innerHTML = `<section class="page-wrap">${v2API.skillsSheet()}</section>`;
+      el.innerHTML = `<section class="page-wrap">${v2API.skillsSheet(activePillar)}</section>`;
     } else if (activeTab === 'tools') {
       el.innerHTML = `<section class="page-wrap tools-grid-wrap">${toolsSheet()}</section>`;
     } else if (activeTab === 'diary') {
@@ -527,6 +567,7 @@
   const A = {
     lang(b) { setLang(b.dataset.l); render(); },
     nav(b) { goTab(b.dataset.tab || 'song'); },
+    'nav-pillar'(b) { goTab('skills', b.dataset.pillar || null); },
     'switch-profile'(b) {
       const next = b.dataset.profile;
       if (!next || next === profile.id) return;

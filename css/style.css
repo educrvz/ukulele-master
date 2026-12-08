@@ -67,7 +67,7 @@ main.page-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
   padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
   display: flex; align-items: center; justify-content: center;
 }
-.nav-brand, .nav-foot { display: none; }
+.nav-brand, .nav-foot, .nav-sublist { display: none; }
 .nav-items { width: 100%; max-width: 540px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
 .nav-btn {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -110,6 +110,26 @@ body.has-nav .tpad { min-height: 68px; }
     flex-direction: row; justify-content: flex-start; gap: 11px;
     padding: 10px 12px; min-height: 44px; font-size: .92rem; text-align: left;
   }
+  .nav-sublist {
+    display: flex; flex-direction: column; gap: 2px;
+    margin: -2px 0 4px 14px; padding-left: 10px; border-left: 2px solid var(--line);
+  }
+  .nav-pill-item {
+    width: 100%; display: flex; align-items: center; gap: 7px; padding: 6px 8px; min-height: 34px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--soft);
+    font-weight: 700; font-size: .8rem; text-align: left;
+  }
+  .nav-pill-item:hover { background: var(--bg); color: var(--ink); }
+  .nav-pill-item.on { background: var(--sea-soft); color: var(--sea); }
+  .nav-pi-em { font-size: .92rem; flex: none; }
+  .nav-pi-nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-pi-lvl {
+    flex: none; font-size: .72rem; font-weight: 800; padding: 1px 7px; border-radius: 99px;
+    background: var(--bg); color: var(--soft); border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .nav-pi-lvl.has { background: var(--leaf-soft); color: var(--leaf); border-color: color-mix(in srgb, var(--leaf) 40%, transparent); }
+  .nav-pill-item.on .nav-pi-lvl { background: var(--sea); color: #fff; border-color: var(--sea); }
   .nav-foot { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
   .nav-users { display: flex; flex-direction: column; gap: 4px; }
   .nav-users-lbl { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--soft); padding: 0 6px 2px; }
@@ -702,6 +722,8 @@ details summary { cursor: pointer; font-weight: 800; }
 /* 4-Pillar Mastery Map & Interactive Labs */
 .pillar-bars { display: grid; gap: 6px; margin-top: 8px; }
 .pillar-bar { display: grid; grid-template-columns: 158px 1fr 34px; align-items: center; gap: 8px; font-size: .8rem; }
+.pillar-bar-btn { width: 100%; border: 0; background: transparent; color: inherit; padding: 3px 6px; border-radius: 8px; text-align: left; }
+.pillar-bar-btn:hover { background: rgba(255, 255, 255, .14); }
 .pbar-track { height: 8px; background: rgba(255, 255, 255, .24); border-radius: 99px; overflow: hidden; }
 .pbar-track i { display: block; height: 100%; background: var(--sun); border-radius: 99px; transition: width .25s; }
 .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }

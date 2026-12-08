@@ -68,9 +68,13 @@ git push origin main
 
 Vercel and Pages redeploy the previous state. Saved progress is not touched by a rollback, because it lives in each browser.
 
+## Native macOS app (no Brave browser chrome, stays on its Space)
+
+Run `./macos/build-macos-app.sh` to compile and install `/Applications/Ukulele Master.app` (760 KB native `arm64` AppKit + `WKWebView` app, `com.dccruz.ukulele-master`). It uses `WKWebsiteDataStore.default()` so Vercel sign-in, learner progress, and recordings persist natively, grants microphone access for the live tuner/checks, and uses `.managed` window behavior so it stays on the Space where you open it.
+
 ## Force every device to drop its cached files
 
-Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v8`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
+Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v9`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
 
 ## Change the app icon
 
