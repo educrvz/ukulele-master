@@ -59,6 +59,13 @@ with sync_playwright() as p:
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
     check('4-pillar mastery map rendered full-page with adventure paths', pg.locator('.pillar-bar').count() == 4 and pg.locator('.lab-tile').count() == 4 and pg.locator('.ap-card').count() >= 4)
 
+    # Neck L0 shows p/i/m/a letters, so it must explain them (Scrawl capture 30)
+    pg.locator('[data-v2-act="open-drill"][data-id="n-l0-open"]').first.dispatch_event('click')
+    legend = pg.locator('.stage-drill .pima-legend')
+    check('p/i/m/a right-hand finger key shown on Open Strings drill', legend.count() == 1 and 'p = thumb' in legend.inner_text() and 'a = ring' in legend.inner_text())
+    pg.screenshot(path='/tmp/uke-pima-legend.png')
+    pg.click('[data-v2-act="close"]')
+
     # Launch Strum Gym (Island Strum) via Adventure Path stepping stone -> test Muted Left Hand toggle & Mark practiced
     pg.locator('.ap-node[data-v2-act="open-drill"][data-id="g-l4-island"]').click()
     check('Strum Gym opens from Adventure Path stepping stone', pg.locator('.stage-drill svg.strum').count() == 1)

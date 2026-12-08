@@ -21,6 +21,18 @@
     let frameN = 0;
     let muteUntil = 0;
 
+    /* Key for the p / i / m / a letters (classical right-hand finger names). Shown only when a drill uses them. */
+    function pimaLegend(events) {
+      const used = new Set((events || []).map((e) => e.rh).filter(Boolean));
+      if (!used.size) return '';
+      const names = {
+        p: T('thumb', 'polegar'), i: T('index', 'indicador'),
+        m: T('middle', 'médio'), a: T('ring', 'anelar'),
+      };
+      const items = ['p', 'i', 'm', 'a'].filter((k) => used.has(k)).map((k) => `<span><b>${k}</b> = ${names[k]}</span>`).join('');
+      return `<p class="pima-legend"><span class="pima-legend-h">${T('Right-hand fingers (pluck with):', 'Dedos da mão direita (toque com):')}</span>${items}</p>`;
+    }
+
     function kidChordLabel(id) {
       return id === 'Fadd9' ? 'F9' : (CHORDS[id]?.sym || id);
     }
@@ -270,7 +282,8 @@
             <span class="pima-pill">p=G · i=C · m=E · a=A</span>
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
-          <div class="tab-scroll">${diagrams.tabTimeline(d.events, active.slotIdx)}</div>`;
+          <div class="tab-scroll">${diagrams.tabTimeline(d.events, active.slotIdx)}</div>
+          ${pimaLegend(d.events)}`;
       } else if (d.kind === 'neck-drill' && d.events) {
         const dots = d.events.map((e, i) => ({
           s: e.s, f: e.f,
@@ -281,7 +294,8 @@
         visualHTML = `<div class="gym-row" style="justify-content:center;margin-bottom:4px">
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
-          <div class="neck-scroll">${diagrams.neck({ frets: d.frets || 5, dots, slurs: d.slurs || [], label: L(d.title) })}</div>`;
+          <div class="neck-scroll">${diagrams.neck({ frets: d.frets || 5, dots, slurs: d.slurs || [], label: L(d.title) })}</div>
+          ${pimaLegend(d.events)}`;
       } else if (d.kind === 'chord-drill' && d.chord && CHORDS[d.chord]) {
         const ch = CHORDS[d.chord];
         visualHTML = `<div class="goal-diagram" data-chord="${d.chord}"><div class="pair compact-pair"><figure>${diagrams.chordChart(ch)}</figure><figure>${diagrams.chordNeck(ch)}</figure></div><p class="sound compact-sound">${diagrams.soundLine(ch)}</p></div>`;

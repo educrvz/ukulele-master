@@ -9,6 +9,12 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-08 — Explain p/i/m/a letters on Neck & Instrumental drills (Claude Code / Opus 5.5)
+- **Request:** Scrawl capture 30 — Edu didn't know what the p/i/m/a circles on *L0 · Open Strings* meant.
+- **Changed:** `js/v2-ui.js` adds `pimaLegend()` under any neck or TAB drill whose notes use right-hand letters: "Right-hand fingers (pluck with): p = thumb (polegar), i = index (indicador), m = middle (médio), a = ring (anelar)", bilingual. Styles in `css/style.css`. New check in `tests/v2-ui.py`.
+- **Checks:** `tests/smoke.py`, `tests/v2-ui.py`, `tests/profiles.py`, `tests/theo-setup.py`, `node tests/v2.test.js` all pass; phone screenshot inspected.
+- **Next:** none; Edu sees it on next load.
+
 ## 2026-12-08 — Native macOS App (fixes Spaces bug) & Skills Sidebar Subsections with Live Levels (v5.3.0) (Antigravity / Gemini)
 - **Requests:** Replace the Brave PWA browser view (which followed across macOS Spaces due to Brave's `app_mode_loader` RemoteCocoa shim) with a real native macOS app that stays strictly on its Space; add indented subsections under **Skills** in the left sidebar showing each pillar's live level (`done/total`) and opening that pillar's Adventure Map directly at the top without scrolling (Scrawl capture 28).
 - **Changed (`v5.3.0`):**

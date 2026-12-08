@@ -776,6 +776,9 @@ details summary { cursor: pointer; font-weight: 800; }
 .tab-cur { fill: var(--sun-soft); }
 .tab-rh { fill: var(--soft); font: 800 12px var(--body); text-anchor: middle; }
 .pima-pill { font-size: .78rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 4px 10px; border-radius: 99px; }
+.pima-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 8px 0 0; font-size: .85rem; color: var(--soft); }
+.pima-legend-h { flex-basis: 100%; text-align: center; font-weight: 700; }
+.pima-legend b { color: var(--sea); font-weight: 800; }
 .live-box { text-align: center; padding: 6px 10px; background: var(--sea-soft); border-radius: 12px; font-size: .9rem; }
 
 /* Note Hunter */
