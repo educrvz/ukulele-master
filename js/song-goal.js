@@ -845,6 +845,38 @@
       const src = g.song?.source ? `<a href="${esc(g.song.source)}" target="_blank" rel="noopener noreferrer">${T('Chord source', 'Fonte dos acordes')}</a>` : T('Source pending', 'Fonte pendente');
       const curStep = activeStep(g, p);
 
+      const doneSteps = p.steps.filter((s) => (g.mastery[s.id] || 0) >= 2).length;
+      const shortStep = (s) => {
+        if (s.kind === 'hold') return T('Hold', 'Postura');
+        if (s.kind === 'open') return T('Strings', 'Cordas');
+        if (s.kind === 'strum' || s.kind === 'downstrum') return T('Strum', 'Batida');
+        if (s.kind === 'chord') return s.chord === 'Fadd9' ? 'F9' : s.chord;
+        if (s.kind === 'change') return (s.chords || []).map((c) => c === 'Fadd9' ? 'F9' : c).join('↔');
+        if (s.kind === 'section') return String(s.section?.name || T('Part', 'Parte')).slice(0, 10);
+        if (s.kind === 'playthrough') return T('Full Song', 'Completa');
+        return String(T(s.en, s.pt)).slice(0, 10);
+      };
+      const pathNodes = p.steps.map((s) => {
+        const m = g.mastery[s.id] || 0;
+        const st = s.id === curStep.id ? 'current' : m >= 2 ? 'mastered' : m === 1 ? 'done' : 'todo';
+        const stColor = s.chord && U.chordStickers?.(s.chord)?.[0]?.hex;
+        return {
+          label: T(s.en, s.pt),
+          short: shortStep(s),
+          status: st,
+          color: stColor || '',
+          attrs: `data-goal-act="jump-step" data-step="${esc(s.id)}"`,
+        };
+      });
+      const adventureHTML = diagrams.adventurePath ? diagrams.adventurePath({
+        theme: 'island',
+        profileId: window.UkeProfile?.id || 'edu',
+        goalText: doneSteps >= p.steps.length ? '🏆 ' + T('Ready to perform the whole song!', 'Pronto para tocar a música inteira!') : '🎯 ' + T(curStep.en, curStep.pt),
+        progressText: `${doneSteps}/${p.steps.length}`,
+        nodes: pathNodes,
+        allDone: doneSteps >= p.steps.length,
+      }) : '';
+
       return `<div class="sheet-song-hero">
         <p class="eyebrow">${T('Active song goal', 'Meta musical ativa')}</p>
         <h3>${esc(g.song?.title || g.title)}</h3>
@@ -856,6 +888,18 @@
         </div>
         <p class="forecast-line">${forecast}</p>
       </div>
+      <article class="card compact-card">
+        <h4>🗺️ ${T('Song Adventure Path', 'Trilha da Música')} <small>${T('tap any stone to jump in', 'toque em qualquer pedra')}</small></h4>
+        ${adventureHTML}
+        <details class="ap-list-toggle">
+          <summary>${T('All steps list', 'Lista de todos os passos')} (${p.steps.length})</summary>
+          <ol class="roadmap-list">${p.steps.map((s) => {
+            const m = g.mastery[s.id] || 0;
+            const badge = m >= 2 ? '✓' : m === 1 ? '◐' : s.id === curStep.id ? '●' : '○';
+            return `<li><button type="button" class="roadmap-btn${m >= 2 ? ' done' : ''}${s.id === curStep.id ? ' cur' : ''}" data-goal-act="jump-step" data-step="${esc(s.id)}"><i>${badge}</i><span>${esc(T(s.en, s.pt))}</span></button></li>`;
+          }).join('')}</ol>
+        </details>
+      </article>
       ${g.song ? `<article class="card compact-card">
         <div class="goal-facts">
           <span>${src}</span>
@@ -874,14 +918,6 @@
           </div>
         </div>` : ''}
       </article>` : ''}
-      <article class="card compact-card">
-        <h4>${T('Song roadmap', 'Roteiro da música')} <small>${T('tap any step to try it', 'toque para praticar')}</small></h4>
-        <ol class="roadmap-list">${p.steps.map((s) => {
-          const m = g.mastery[s.id] || 0;
-          const badge = m >= 2 ? '✓' : m === 1 ? '◐' : s.id === curStep.id ? '●' : '○';
-          return `<li><button type="button" class="roadmap-btn${m >= 2 ? ' done' : ''}${s.id === curStep.id ? ' cur' : ''}" data-goal-act="jump-step" data-step="${esc(s.id)}"><i>${badge}</i><span>${esc(T(s.en, s.pt))}</span></button></li>`;
-        }).join('')}</ol>
-      </article>
       <details class="card compact-card goal-edit">
         <summary>${T('Change date or minutes', 'Alterar data ou minutos')}</summary>
         <form id="goal-edit">

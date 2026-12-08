@@ -14,7 +14,7 @@
 
 ### Progress when moving addresses
 
-Use the top-bar **Edu / Theo / Nino** selector on the existing production address. Edu resumes the original saved journey. Direct links: https://ukulele-master-two.vercel.app/?profile=theo (Theo — one-finger *We Will Rock You*, 60 BPM, five minutes/day) and https://ukulele-master-two.vercel.app/?profile=nino (Nino — *We Will Rock You*, 1-finger Am & C). Each profile has separate local progress and recordings; no browser sign-in change is needed. Reload/bookmark preserves the selected URL; opening the base URL defaults to Edu. Export a backup separately from each learner's Diary. Imports reject backups tagged for another learner; legacy untagged imports ask before replacing the selected learner. A rollback to pre-profile code should use the base URL for Edu; Theo's and Nino's separate stored data remains but older code cannot display it.
+Use the **Edu / Theo / Nino** switcher (bottom of left sidebar on desktop, top bar on phone) on the existing production address. Edu resumes the original saved journey. Direct links: https://ukulele-master-two.vercel.app/?profile=theo (Theo — restored *One Love* by Bob Marley) and https://ukulele-master-two.vercel.app/?profile=nino (Nino — *We Are the Champions* by Queen, 1-finger `Fadd9`/`C7` in Key F). Each profile has separate local progress and recordings; no browser sign-in change is needed. Reload/bookmark preserves the selected URL; opening the base URL defaults to Edu. Export a backup separately from each learner's Diary. Imports reject backups tagged for another learner; legacy untagged imports ask before replacing the selected learner. A rollback to pre-profile code should use the base URL for Edu; Theo's and Nino's separate stored data remains but older code cannot display it.
 
 Saved progress belongs to the web address it was made on. Version 3 archives prior course state in `previousJourneys` under the same localStorage key and starts new song setup. Archive data is included in Diary backup export. Previous IndexedDB recordings remain stored on that device under Previous journeys in Diary. The JSON backup and old-origin transfer exclude recording audio. Opening the old GitHub Pages address online redirects to Vercel with the saved `uke-master-v1` state in the URL fragment. Vercel imports it if no state exists there; if there is already state, it asks before replacing it. The source copy remains on the old address. IndexedDB microphone recordings do not transfer. Preview deployments have their own origin and local progress.
 
@@ -70,7 +70,7 @@ Vercel and Pages redeploy the previous state. Saved progress is not touched by a
 
 ## Force every device to drop its cached files
 
-Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v6`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
+Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v8`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
 
 ## Change the app icon
 

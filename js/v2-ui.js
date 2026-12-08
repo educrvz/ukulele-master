@@ -92,11 +92,42 @@
         const kidGames = V2.KID_GAMES.filter((g) => g.ages.includes(profile.mode));
         const kidSongs = (window.SONG_CATALOG || []).filter((sg) => sg.kidPack);
         const stars = v2.stickersEarned || 0;
+        const doneIds = new Set((v2.history || []).map((h) => h.id));
+        const shortGame = (id) => ({
+          'kid-wakeup': T('Wake-Up', 'Lagarta'),
+          'kid-traffic': T('Red/Green', 'Sinal'),
+          'kid-echo': T('Echo Bells', 'Sinos'),
+          'kid-bluegreen': T('Blue+Green', 'Azul+Verde'),
+        }[id] || id);
+        let pickedCur = false;
+        const kidNodes = [
+          ...kidGames.map((g) => {
+            const ok = doneIds.has(g.id);
+            const st = ok ? 'done' : !pickedCur ? ((pickedCur = true), 'current') : 'todo';
+            return { label: L(g.title), short: shortGame(g.id), badge: g.emoji, status: st, attrs: `data-v2-act="open-kidgame" data-id="${g.id}"` };
+          }),
+          { label: T('Note Hunt (0–3)', 'Caça-Notas (0–3)'), short: T('Note Hunt', 'Caça-Notas'), badge: '🔎', status: (v2.hunterBest || 0) > 0 ? 'done' : !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-hunter" data-max="3"' },
+          { label: T('Family Jam with Dad!', 'Tocar em Família!'), short: T('Family Jam', 'Família'), badge: '🎸', status: !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-jam"' },
+        ];
+        const kidCurNode = kidNodes.find((x) => x.status === 'current') || kidNodes[kidNodes.length - 1];
+        const kidDoneN = kidNodes.filter((x) => x.status === 'done').length;
+        const kidPathHTML = diagrams.adventurePath ? diagrams.adventurePath({
+          theme: 'island',
+          profileId: profile.id,
+          goalText: '🏝️ ' + kidCurNode.label,
+          progressText: `⭐ ${stars}`,
+          nodes: kidNodes,
+          allDone: kidDoneN >= kidGames.length,
+        }) : '';
         return `<div class="sheet-song-hero kid-hero">
             <p class="eyebrow">${profile.mode === 'kid-explorer' ? T('Kid Explorer · 1 Finger Only', 'Explorador · Só 1 Dedo') : T('Kid Builder · 1 → 2 Fingers', 'Construtor · 1 → 2 Dedos')}</p>
-            <h3>${profile.name}’s ${T('Play Lab', 'Espaço de Brincar')} ⭐ ${stars}</h3>
-            <p class="hint">${T('Tap a sticker game, pick a 1-finger song, or jam with Dad!', 'Toque em um jogo de adesivos, escolha uma música de 1 dedo ou toque com o Papai!')}</p>
+            <h3>${profile.name}’s ${T('Ukulele Island', 'Ilha do Ukulele')} ⭐ ${stars}</h3>
+            <p class="hint">${T('Tap a glowing stone on the map to play a game, or pick a 1-finger song!', 'Toque numa pedra brilhando no mapa para brincar, ou escolha uma música de 1 dedo!')}</p>
           </div>
+          <article class="card compact-card">
+            <h4>🗺️ ${T('Adventure Path', 'Trilha de Aventuras')} <small>${T('tap any stone to play', 'toque na pedra para jogar')}</small></h4>
+            ${kidPathHTML}
+          </article>
           <article class="card compact-card">
             <h4>${T('Quick Launch', 'Começar agora')}</h4>
             <div class="lab-grid">
@@ -163,10 +194,28 @@
         </article>
         ${summaries.map((p) => {
           const list = V2.DRILLS.filter((d) => d.pillar === p.id);
+          let picked = false;
+          const pNodes = list.map((d) => {
+            const m = (v2.mastery || {})[d.id] || 0;
+            const st = m >= 2 ? 'mastered' : m === 1 ? 'done' : !picked ? ((picked = true), 'current') : 'todo';
+            const rawT = L(d.title);
+            const shortT = rawT.includes('·') ? rawT.split('·')[0].trim() : rawT.slice(0, 8);
+            return { label: rawT, short: shortT, status: st, attrs: `data-v2-act="open-drill" data-id="${d.id}"` };
+          });
+          const curNode = pNodes.find((x) => x.status === 'current') || pNodes[pNodes.length - 1];
+          const pPathHTML = diagrams.adventurePath ? diagrams.adventurePath({
+            theme: p.id,
+            profileId: profile.id,
+            goalText: `${p.emoji} ${curNode.label}`,
+            progressText: `${p.done}/${p.total}`,
+            nodes: pNodes,
+            allDone: p.done >= p.total,
+          }) : '';
           return `<details class="card compact-card pillar-acc"${p.id === 'instrumental' || p.id === 'groove' ? ' open' : ''}>
             <summary>${p.emoji} <b>${esc(L(p.name))}</b> <small>${p.done}/${p.total}</small></summary>
             <p class="hint" style="margin:4px 0 8px">${esc(L(p.tag))}</p>
-            <div class="drill-list">${list.map((d) => {
+            ${pPathHTML}
+            <div class="drill-list" style="margin-top:8px">${list.map((d) => {
               const m = (v2.mastery || {})[d.id] || 0;
               return `<button type="button" class="drill-row${m >= 1 ? ' done' : ''}" data-v2-act="open-drill" data-id="${d.id}">
                 <span class="drill-badge">${m >= 2 ? '★' : m === 1 ? '✓' : '○'}</span>

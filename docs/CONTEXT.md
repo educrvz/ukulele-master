@@ -8,19 +8,12 @@ The Notion page *Ukulele — lessons, visuals & progress* holds Edu's earlier te
 
 On 2026-11-29 Edu confirmed the profile switch works and requested Theo's goal: **One Love — Bob Marley**, English, target **2026-12-31**. A one-time setup in `js/app.js` applies this when Theo next opens the updated app, using the existing 15 min/day default for a new goal. It archives a different test song or preserves a matching One Love journey. `appliedSetups` prevents repeated resets; later learner edits stay authoritative. Edu's storage is never involved. The bundled arrangement contains sourced intro/chorus/verse teaching excerpts in C, not a full transcription or the original recording's key.
 
-On 2026-12-06 Edu asked to restart Theo with genuinely easy chords (one finger preferred,
-two maximum). A new one-time setup archives Theo's current goal, including its mastery
-and history, and starts the existing **We Will Rock You — Queen** beginner excerpt with
-**Am and C only**, one finger each, slowed to **60 BPM**, **5 min/day**, English and the
-same **2026-12-31** target. This supersedes the earlier One Love default, whose G chord
-requires three fingers. It runs once per Theo browser state; later edits/progress remain.
-Edu and Nino keep their existing goals, tempos, progress and recordings unchanged.
+On 2026-12-07 Edu asked to restore **Theo** back to **One Love — Bob Marley** (recovering his archived progress when present, or starting fresh on One Love with 5 min/day, English, target **2026-12-31**) and switch **Nino** to **We Are the Champions — Queen** (arranged in 1-finger Key F using `Fadd9` Green & `C7` Yellow at 64 BPM, 3/4 waltz, 5 min/day, with `fullSong` preserved for Family Jam / full-chord restore). Both run once via `appliedSetups` (`theo-restore-one-love-2026-12-07`, `we-are-the-champions-2026-12-07`) without touching other learners' storage.
 
-On 2026-12-04 Edu requested a third profile for **Nino** with an easy 1-finger rock song. A one-time setup in `js/app.js` sets **We Will Rock You — Queen** (1-finger beginner excerpt in Am using only **Am** and **C**, 81 BPM, 10 min/day, English, target **2026-12-31**) when Nino opens `?profile=nino`. Edu's and Theo's storage are never touched.
+## Product shape (v5.2 / Ukulele Master V2, ADR 0006)
 
-## Product shape (v5.1 / Ukulele Master V2, ADR 0006)
-
-- **First-class surfaced navigation (no hidden modal drawer):** Always-visible 5-tab bottom bar on phone (`< 860 px`) and 224 px left sidebar on desktop (`>= 860 px`), exposing **Song · Skills (or Play for kids) · Jam · Tools · Diary** directly in 1 tap (hidden only during first-run language/song onboarding). Tapping the top Song pill (or the desktop sidebar's *Song Plan & Grooves* button) opens the full-page **Song Plan** view.
+- **First-class surfaced navigation (no hidden modal drawer):** Always-visible 5-tab bottom bar on phone (`< 860 px`) and 224 px left sidebar on desktop (`>= 860 px`), exposing **Song · Skills (or Play for kids) · Jam · Tools · Diary** directly in 1 tap (hidden only during first-run language/song onboarding). On desktop, the **Edu / Theo / Nino** learner switcher sits at the bottom of the left sidebar directly above *Song Plan & Grooves* (and the top-bar `#profile` select is hidden); on phone, `#profile` stays in the top bar.
+- **Visual Island Adventure Learning Paths (`DG.adventurePath`):** Interactive, offline SVG island maps with stepping stones, green `✓` / gold `★` flags, learner cartoon avatar on the current stone, and a Treasure Chest at the finish — rendered across **Song Plan** (Volcano Island), **Kid Play Lab** (Ukulele Island), and all **4 Mastery Pillars** (Coral Cove, Compass Peak, Sunset Lagoon, Starlight Amphitheater).
 - **Song stage:** daily GCEA live tuner front door (once per calendar day, reopenable anytime), zero-scroll one-screen song lessons with side-by-side paired diagrams (plus inline 4-sticker color pills in Kid Mode), and a quiet post-check-in reward screen.
 - **Song Plan:** song facts, deadline forecast, **Song Groove / Tier** selector (`Basic Down · Island · Reggae · Chuck · Xote · Baião`), **1-Finger Kid Version** auto-converter (works on any bundled or web-searched song, with 1-tap restore), **Family Jam** launcher, tappable roadmap, date/minutes editor, switch song.
 - **Skills (Edu — Mastery Mode):** full-page 4-Pillar Mastery Map (**Hands & Frets**, **Neck & Notes**, **Strum & Groove**, **Acoustic Instrumental I1–I6**) persisting across songs, Today's 2-min Interleaved Drill, and 4 full-screen interactive labs (**Strum Gym** with Muted-Left-Hand toggle & BPM stepper, **Spider & Pull-Off Lab**, **12-Fret Note Hunter**, and **Family Jam Co-Play**).

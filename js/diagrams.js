@@ -249,5 +249,237 @@
     return s + '</svg>';
   }
 
-  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, stickerBoard, tabTimeline };
+  /* ───────── Visual Island Adventure Learning Path (Song Roadmap, 4 Pillars & Kid Play Lab)
+     opts: { theme: 'island'|'hands'|'neck'|'groove'|'instrumental', goalText, progressText,
+             profileId: 'edu'|'theo'|'nino', nodes: [{ label, short, status: 'done'|'mastered'|'current'|'todo',
+             attrs: 'data-goal-act="..."', color?: '#...' }], allDone?: bool } */
+  function adventurePath(opts) {
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const theme = opts.theme || 'island';
+    const nodes = opts.nodes || [];
+    const n = Math.max(1, nodes.length);
+    const W = Math.max(700, n * 86 + 170);
+    const H = 300;
+    const uid = 'ap' + Math.floor(Math.random() * 1e6);
+
+    // Palette per themed world
+    const PAL = {
+      island: { sky1: '#56c7ff', sky2: '#b6eeff', sea: '#1a9ad6', hill1: '#49b837', hill2: '#6ce048', hill3: '#88eb59', trail: '#d92161', trailRim: '#f7d57e' },
+      hands: { sky1: '#4dc2f7', sky2: '#c5f4ff', sea: '#1593b8', hill1: '#3fb349', hill2: '#67d95c', hill3: '#8ee86d', trail: '#e0533c', trailRim: '#fce19c' },
+      neck: { sky1: '#65b4ff', sky2: '#d0ebff', sea: '#2878b5', hill1: '#3b9f58', hill2: '#5cc76d', hill3: '#80de7d', trail: '#8a3fd6', trailRim: '#e9d6ff' },
+      groove: { sky1: '#ff9666', sky2: '#ffe09e', sea: '#1d86b0', hill1: '#45a843', hill2: '#68cb52', hill3: '#8ce062', trail: '#cf2663', trailRim: '#ffe08a' },
+      instrumental: { sky1: '#1a2f5c', sky2: '#375e8a', sea: '#163b5c', hill1: '#23664c', hill2: '#33875f', hill3: '#47a670', trail: '#e69b2e', trailRim: '#ffebb3' },
+    }[theme] || {};
+
+    // Compute smooth winding S-curve node coordinates from left to right, ending at Treasure Chest
+    const startX = 64, endX = W - 118;
+    const spanX = Math.max(120, endX - startX);
+    const pts = nodes.map((nd, i) => {
+      const t = n === 1 ? 0.45 : i / n;
+      const x = Math.round(startX + t * spanX);
+      // Organic valley-peak wave staying inside lush grass band (y = 128..244)
+      const wave = Math.sin(i * 1.18 + 0.55) * 44 + Math.cos(i * 0.52) * 14;
+      const y = Math.round(188 + wave);
+      return { x, y, nd, i };
+    });
+    const chestX = W - 64;
+    const chestY = 124;
+
+    // Build smooth Catmull-Rom-like cubic path from left edge through every stone to the Treasure Chest
+    const allPts = [{ x: -12, y: Math.max(130, (pts[0]?.y || 180) - 24) }, ...pts, { x: chestX - 18, y: chestY + 26 }];
+    let pathD = `M ${allPts[0].x} ${allPts[0].y}`;
+    for (let i = 0; i < allPts.length - 1; i++) {
+      const p0 = allPts[Math.max(0, i - 1)];
+      const p1 = allPts[i];
+      const p2 = allPts[i + 1];
+      const p3 = allPts[Math.min(allPts.length - 1, i + 2)];
+      const c1x = Math.round(p1.x + (p2.x - p0.x) / 6);
+      const c1y = Math.round(p1.y + (p2.y - p0.y) / 6);
+      const c2x = Math.round(p2.x - (p3.x - p1.x) / 6);
+      const c2y = Math.round(p2.y - (p3.y - p1.y) / 6);
+      pathD += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+    }
+
+    // Helper: palm tree SVG
+    const palm = (x, y, sc = 1, flip = 1) => `<g transform="translate(${x},${y}) scale(${sc * flip},${sc})">
+      <path d="M0 0 Q-5 -24 -2 -46" stroke="#8d5524" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <path d="M-2 -44 Q-26 -54 -34 -36 Q-18 -40 -2 -44 Z" fill="#239b38"/>
+      <path d="M-2 -45 Q-22 -68 -6 -66 Q-10 -54 -2 -45 Z" fill="#2fb844"/>
+      <path d="M-2 -45 Q18 -68 28 -52 Q12 -52 -2 -45 Z" fill="#29ab3f"/>
+      <path d="M-2 -44 Q26 -46 32 -28 Q16 -36 -2 -44 Z" fill="#1e8a31"/>
+      <circle cx="-5" cy="-41" r="3.2" fill="#6b3e1b"/><circle cx="2" cy="-40" r="3.2" fill="#593215"/>
+    </g>`;
+
+    // Helper: cute cartoon learner avatar standing on current stone
+    const avatar = (x, y, pid) => {
+      const shirt = pid === 'theo' ? '#5c3cc4' : pid === 'nino' ? '#e85334' : '#0c8b86';
+      const hair = pid === 'nino' ? '#4a2c17' : '#1b1d24';
+      const glasses = pid === 'theo' || pid === 'edu'
+        ? `<circle cx="-5.5" cy="-35" r="4.5" fill="none" stroke="#1b1d24" stroke-width="1.6"/><circle cx="5.5" cy="-35" r="4.5" fill="none" stroke="#1b1d24" stroke-width="1.6"/><line x1="-1" y1="-35" x2="1" y2="-35" stroke="#1b1d24" stroke-width="1.5"/>`
+        : '';
+      const cap = pid === 'nino'
+        ? `<path d="M-13 -41 Q0 -52 13 -41 Z" fill="#e85334"/><rect x="-2" y="-42" width="16" height="3.5" rx="1.8" fill="#c43d22"/>`
+        : `<circle cx="-8" cy="-44" r="6" fill="${hair}"/><circle cx="0" cy="-46" r="7" fill="${hair}"/><circle cx="8" cy="-44" r="6" fill="${hair}"/><circle cx="-11" cy="-39" r="4.5" fill="${hair}"/><circle cx="11" cy="-39" r="4.5" fill="${hair}"/>`;
+      return `<g class="ap-avatar" transform="translate(${x},${y})">
+        <ellipse cx="0" cy="1" rx="14" ry="5.5" fill="rgba(255,255,255,0.55)"/>
+        <rect x="-7" y="-12" width="5" height="11" rx="2.5" fill="#2e3a59"/>
+        <rect x="2" y="-12" width="5" height="11" rx="2.5" fill="#2e3a59"/>
+        <ellipse cx="-4.5" cy="-1" rx="4.5" ry="2.4" fill="#fff" stroke="#2e3a59" stroke-width="1.2"/>
+        <ellipse cx="4.5" cy="-1" rx="4.5" ry="2.4" fill="#fff" stroke="#2e3a59" stroke-width="1.2"/>
+        <rect x="-11" y="-26" width="22" height="16" rx="7" fill="${shirt}"/>
+        <circle cx="0" cy="-18" r="3" fill="#ffd447"/>
+        <circle cx="0" cy="-35" r="12" fill="#ffd25a" stroke="#d9a42b" stroke-width="1"/>
+        ${cap}
+        <circle cx="-4.8" cy="-35" r="1.8" fill="#1b1d24"/><circle cx="4.8" cy="-35" r="1.8" fill="#1b1d24"/>
+        <path d="M-4 -29.5 Q0 -26.5 4 -29.5" stroke="#7c3e10" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        ${glasses}
+      </g>`;
+    };
+
+    // Helper: Treasure Chest at the goal
+    const chest = (x, y, open) => `<g class="ap-chest${open ? ' open' : ''}" transform="translate(${x},${y})">
+      <ellipse cx="0" cy="24" rx="44" ry="16" fill="#f7d88a" stroke="#e2b95c" stroke-width="2"/>
+      ${open ? `<path d="M-24 -8 L-34 -34 L-12 -14 L0 -38 L12 -14 L34 -34 L24 -8 Z" fill="#ffe159" opacity=".88"/>` : ''}
+      <rect x="-24" y="-4" width="48" height="24" rx="5" fill="#b86b27" stroke="#5e320d" stroke-width="2"/>
+      <path d="M-24 -4 Q-24 -20 0 -20 Q24 -20 24 -4 Z" fill="${open ? '#d98432' : '#c9772c'}" stroke="#5e320d" stroke-width="2" transform="${open ? 'translate(0,-10) rotate(-14 -24 -4)' : ''}"/>
+      <rect x="-24" y="-5" width="48" height="4" fill="#f2bd33" stroke="#5e320d" stroke-width="1"/>
+      <rect x="-15" y="-18" width="5" height="38" fill="#d9462f" opacity=".85"/>
+      <rect x="10" y="-18" width="5" height="38" fill="#d9462f" opacity=".85"/>
+      <rect x="-5" y="-7" width="10" height="10" rx="2.5" fill="#ffd94a" stroke="#5e320d" stroke-width="1.5"/>
+      <circle cx="0" cy="-2" r="2" fill="#5e320d"/>
+      <text x="-30" y="-18" font-size="13">✨</text><text x="22" y="-14" font-size="11">⭐</text>
+    </g>`;
+
+    // World-specific scenic landmarks
+    let scenery = '';
+    const midX = Math.round(W * 0.48);
+    if (theme === 'island') {
+      // Volcano in center-back, turquoise pond + wooden bridge bottom-left, palms, toucan, flamingos & tiki!
+      scenery = `
+        <g transform="translate(${midX},118)">
+          <path d="M-86 24 L-36 -66 L32 -66 L86 24 Z" fill="#6b442a" stroke="#4a2d1a" stroke-width="2"/>
+          <path d="M-36 -66 Q0 -56 32 -66 L44 -40 Q12 -32 -28 -44 Z" fill="#825436"/>
+          <ellipse cx="-2" cy="-65" rx="32" ry="7" fill="#ff9d1c"/>
+          <path d="M-6 -62 Q-14 -34 -2 -14 Q6 2 -14 22 L-4 22 Q16 2 8 -14 Q-4 -34 6 -62 Z" fill="#ff9f1c"/>
+          <path d="M12 -61 Q22 -42 18 -24 L25 -24 Q29 -44 18 -61 Z" fill="#ffb833"/>
+          <circle cx="-62" cy="18" r="16" fill="#3da332"/><circle cx="66" cy="16" r="18" fill="#3da332"/>
+        </g>
+        <g transform="translate(${Math.round(W * 0.31)},244)">
+          <ellipse cx="0" cy="8" rx="68" ry="30" fill="#26a9e0" stroke="#7de0ff" stroke-width="3"/>
+          <ellipse cx="42" cy="-22" rx="24" ry="14" fill="#26a9e0"/>
+          <rect x="-12" y="-20" width="48" height="14" rx="3" fill="#c48a47" stroke="#6e4518" stroke-width="1.5" transform="rotate(24 12 -13)"/>
+          <circle cx="-22" cy="10" r="6" fill="#d9b46c"/><circle cx="14" cy="14" r="5" fill="#d9b46c"/>
+        </g>
+        ${palm(42, 134, 1.0, 1)}
+        ${palm(112, 114, 0.85, -1)}
+        ${palm(W - 46, 250, 1.05, -1)}
+        ${palm(W - 110, 96, 0.72, 1)}
+        <g transform="translate(${W - 154},244)">
+          <path d="M-16 14 L-12 -22 Q0 -30 12 -22 L16 14 Z" fill="#7c87b8" stroke="#535d8a" stroke-width="2"/>
+          <rect x="-8" y="-14" width="16" height="4" rx="2" fill="#535d8a"/>
+          <path d="M0 -10 L3 2 L-3 2 Z" fill="#636e9e"/>
+          <line x1="-6" y1="7" x2="6" y2="7" stroke="#535d8a" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <text x="58" y="96" font-size="20">🦜</text>
+        <text x="${W - 122}" y="204" font-size="22">🦩</text>`;
+    } else if (theme === 'hands') {
+      scenery = `
+        <ellipse cx="${Math.round(W * 0.25)}" cy="258" rx="76" ry="24" fill="#f7d88a" opacity=".85"/>
+        <ellipse cx="${Math.round(W * 0.72)}" cy="252" rx="64" ry="22" fill="#32b5e6" opacity=".75"/>
+        ${palm(54, 128, 0.95, 1)}
+        ${palm(W - 58, 246, 0.95, -1)}
+        <text x="${Math.round(W * 0.24)}" y="264" font-size="20">⭐</text>
+        <text x="${Math.round(W * 0.50)}" y="106" font-size="24">🏝️</text>
+        <text x="${Math.round(W * 0.73)}" y="256" font-size="20">🐚</text>`;
+    } else if (theme === 'neck') {
+      scenery = `
+        <path d="M${midX - 110} 134 L${midX - 40} 58 L${midX + 20} 134 Z" fill="#318a52" opacity=".85"/>
+        <path d="M${midX - 20} 134 L${midX + 52} 66 L${midX + 124} 134 Z" fill="#2b7a48" opacity=".85"/>
+        ${palm(48, 130, 0.85, 1)}
+        <g transform="translate(${Math.round(W * 0.26)},252)">
+          <rect x="-24" y="-12" width="48" height="20" rx="6" fill="#fff6e8" stroke="#8d5524" stroke-width="2"/>
+          <text x="0" y="2" text-anchor="middle" font-size="11" font-weight="800" fill="#5e320d">5 · 7 · 12</text>
+        </g>
+        <text x="${midX - 52}" y="94" font-size="24">🧭</text>`;
+    } else if (theme === 'groove') {
+      scenery = `
+        <circle cx="${midX}" cy="64" r="30" fill="#ffd952" opacity=".9"/>
+        ${palm(46, 134, 0.95, 1)}
+        ${palm(W - 48, 248, 0.95, -1)}
+        <text x="${Math.round(W * 0.28)}" y="260" font-size="22">🥁</text>
+        <text x="${Math.round(W * 0.70)}" y="258" font-size="22">🌊</text>`;
+    } else {
+      // Instrumental: starry twilight & warm lanterns
+      scenery = `
+        <circle cx="96" cy="28" r="2" fill="#ffe899"/><circle cx="188" cy="20" r="2.5" fill="#ffe899"/>
+        <circle cx="312" cy="34" r="2" fill="#ffe899"/><circle cx="448" cy="22" r="2.5" fill="#ffe899"/>
+        <circle cx="566" cy="30" r="2" fill="#ffe899"/>
+        <path d="M40 72 Q${midX} 98 ${W - 60} 68" fill="none" stroke="#ffd873" stroke-width="1.5" stroke-dasharray="3 5" opacity=".75"/>
+        <circle cx="150" cy="82" r="4.5" fill="#ffd873"/><circle cx="${midX}" cy="86" r="5" fill="#ffbe42"/><circle cx="${W - 170}" cy="76" r="4.5" fill="#ffd873"/>
+        ${palm(48, 134, 0.9, 1)}
+        <text x="${Math.round(W * 0.30)}" y="258" font-size="22">🎻</text>
+        <text x="${Math.round(W * 0.68)}" y="258" font-size="20">🔥</text>`;
+    }
+
+    // Build stepping stones + flags + avatar
+    let stonesSVG = '';
+    pts.forEach(({ x, y, nd, i }) => {
+      const done = nd.status === 'done' || nd.status === 'mastered';
+      const cur = nd.status === 'current';
+      const fillTop = cur ? '#4c5769' : done ? '#4c5769' : '#6a7485';
+      const strokeC = nd.color || (cur ? '#ffd447' : '#353e4d');
+      const flag = done ? `<g class="ap-flag" transform="translate(${x},${y - 4})">
+          <line x1="0" y1="0" x2="0" y2="-32" stroke="#6b3e1b" stroke-width="3" stroke-linecap="round"/>
+          <path d="M1 -31 Q14 -34 25 -29 L23 -15 Q13 -19 1 -16 Z" fill="#ffffff" stroke="#d4e2d4" stroke-width="1"/>
+          <text x="12" y="-19" text-anchor="middle" font-size="13" font-weight="900" fill="${nd.status === 'mastered' ? '#e69b00' : '#24a83b'}">${nd.status === 'mastered' ? '★' : '✓'}</text>
+        </g>` : '';
+      const beacon = cur ? `<ellipse cx="${x}" cy="${y}" rx="28" ry="13" fill="none" stroke="#fff4a3" stroke-width="3" class="ap-pulse"/>` : '';
+      const badge = !done && !cur ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${esc(nd.badge || String(i + 1))}</text>` : '';
+      const lbl = nd.short ? `<g transform="translate(${x},${y + 23})">
+          <rect x="${-Math.max(24, nd.short.length * 3.6 + 8)}" y="-10" width="${Math.max(48, nd.short.length * 7.2 + 16)}" height="17" rx="8.5" fill="${cur ? '#0c8b86' : 'rgba(255,255,255,0.92)'}" stroke="${cur ? '#fff' : 'rgba(30,45,30,0.16)'}" stroke-width="1"/>
+          <text x="0" y="2" text-anchor="middle" font-size="10" font-weight="800" fill="${cur ? '#fff' : '#1b2b27'}">${esc(nd.short)}</text>
+        </g>` : '';
+      stonesSVG += `<g class="ap-node ${nd.status}" role="button" tabindex="0" aria-label="${esc(nd.label)}" ${nd.attrs || ''}>
+        <title>${esc(nd.label)}</title>
+        ${beacon}
+        <ellipse cx="${x}" cy="${y + 3}" rx="22" ry="10.5" fill="#2b3340"/>
+        <ellipse cx="${x}" cy="${y}" rx="21" ry="9.5" fill="${fillTop}" stroke="${strokeC}" stroke-width="${cur || nd.color ? 2.5 : 1.5}"/>
+        ${badge}
+        ${flag}
+        ${cur ? avatar(x, y - 3, opts.profileId || 'edu') : ''}
+        ${lbl}
+      </g>`;
+    });
+
+    const svg = `<svg class="ap-svg" viewBox="0 0 ${W} ${H}" style="min-width:${W > 720 ? W : 580}px" role="group" aria-label="${esc(opts.goalText || 'Learning path')}">
+      <defs>
+        <linearGradient id="${uid}-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${PAL.sky1}"/><stop offset="100%" stop-color="${PAL.sky2}"/>
+        </linearGradient>
+        <linearGradient id="${uid}-grass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${PAL.hill2}"/><stop offset="100%" stop-color="${PAL.hill1}"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="${W}" height="82" fill="url(#${uid}-sky)"/>
+      <rect x="0" y="64" width="${W}" height="34" fill="${PAL.sea}"/>
+      <path d="M0 78 Q${W * 0.25} 72 ${W * 0.5} 78 T${W} 78" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+      <path d="M0 96 Q${W * 0.22} 76 ${W * 0.48} 92 T${W} 88 L${W} ${H} L0 ${H} Z" fill="url(#${uid}-grass)"/>
+      <path d="M0 156 Q${W * 0.35} 122 ${W * 0.68} 152 T${W} 142 L${W} ${H} L0 ${H} Z" fill="${PAL.hill3}" opacity=".55"/>
+      ${scenery}
+      <path d="${pathD}" fill="none" stroke="${PAL.trailRim}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+      <path d="${pathD}" fill="none" stroke="${PAL.trail}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      ${chest(chestX, chestY, Boolean(opts.allDone))}
+      ${stonesSVG}
+    </svg>`;
+
+    return `<div class="ap-card theme-${theme}">
+      <div class="ap-hud">
+        ${opts.goalText ? `<span class="ap-goal-pill">${esc(opts.goalText)}</span>` : '<span></span>'}
+        ${opts.progressText ? `<span class="ap-prog-pill">${esc(opts.progressText)}</span>` : ''}
+      </div>
+      <div class="ap-scroll">${svg}</div>
+    </div>`;
+  }
+
+  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, stickerBoard, tabTimeline, adventurePath };
 })();

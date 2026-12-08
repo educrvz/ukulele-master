@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.1.1';
+  const VERSION = '5.2.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -21,35 +21,57 @@
   }
   migrateJourney();
 
-  // Edu requested a fresh, easier start for Theo (2026-12-06).
-  // Archive once; later reloads and learner edits must not reset the new journey.
-  const theoSetup = 'theo-one-finger-restart-2026-12-06';
+  // Restore Theo's Bob Marley "One Love" goal (2026-12-07): recover his archived One Love progress
+  // if the earlier one-finger restart archived it, otherwise start fresh on One Love.
+  // Apply once; later reloads and learner edits must not reset the journey.
+  const theoSetup = 'theo-restore-one-love-2026-12-07';
   if (profile.id === 'theo' && !S.appliedSetups?.includes(theoSetup)) {
-    const source = SONG_CATALOG.find((s) => s.title === 'We Will Rock You' && s.artist === 'Queen');
-    const song = SongGoal.parseSong({ ...source, tempo: 60 });
-    if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
-    S.goal = { title: song.title, artist: song.artist, date: '2026-12-31', minutes: 5,
-      skill: { tune: false, strum: false, chords: [] }, song,
-      mastery: {}, history: [], tunedOn: null };
-    S.lang = 'en'; S.onboarded = true;
+    const alreadyOneLove = S.goal?.title?.toLowerCase() === 'one love';
+    if (!alreadyOneLove) {
+      const prevList = S.previousJourneys || [];
+      let foundIdx = -1;
+      for (let i = prevList.length - 1; i >= 0; i--) {
+        if (prevList[i]?.goal?.title?.toLowerCase() === 'one love') { foundIdx = i; break; }
+      }
+      const prevTuned = S.goal?.tunedOn || null;
+      if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
+      if (foundIdx >= 0) {
+        const restored = prevList.splice(foundIdx, 1)[0].goal;
+        if (!restored.song) restored.song = SongGoal.parseSong(SONG_CATALOG.find((s) => s.title === 'One Love'));
+        if (prevTuned && (!restored.tunedOn || prevTuned > restored.tunedOn)) restored.tunedOn = prevTuned;
+        S.goal = restored;
+      } else {
+        const source = SONG_CATALOG.find((s) => s.title === 'One Love');
+        const song = SongGoal.parseSong(source);
+        S.goal = { title: song.title, artist: song.artist, date: '2026-12-31', minutes: 5,
+          skill: { tune: false, strum: false, chords: [] }, song,
+          mastery: {}, history: [], tunedOn: prevTuned };
+      }
+    }
+    S.lang = S.lang || 'en'; S.onboarded = true;
     (S.appliedSetups ||= []).push(theoSetup);
     save();
   }
 
-  // Edu's requested setup for Nino (2026-12-04): easy 1-finger rock song (Am & C).
+  // Edu's requested song for Nino (2026-12-07): Queen "We Are the Champions" arranged for 1-finger stickers (Fadd9 & C7 in Key F).
   // Apply once, never on Edu's or Theo's key.
-  const ninoSetup = 'we-will-rock-you-2026-12-31';
+  const ninoSetup = 'we-are-the-champions-2026-12-07';
   if (profile.id === 'nino' && !S.appliedSetups?.includes(ninoSetup)) {
-    const song = SongGoal.parseSong(SONG_CATALOG.find((s) => s.title === 'We Will Rock You' && s.artist === 'Queen'));
-    const sameSong = S.goal?.title?.toLowerCase() === 'we will rock you' && /queen/i.test(S.goal?.artist || '');
+    const rawChamp = SONG_CATALOG.find((s) => s.title === 'We Are the Champions' && s.artist === 'Queen');
+    const fullChamp = SongGoal.parseSong(rawChamp);
+    const easyChamp = window.V2 ? V2.makeOneFingerArrangement(fullChamp, 'kid-explorer') : fullChamp;
+    const sameSong = S.goal?.title?.toLowerCase() === 'we are the champions' && /queen/i.test(S.goal?.artist || '');
     if (!sameSong) {
+      const prevTuned = S.goal?.tunedOn || null;
       if (S.goal) (S.previousJourneys ||= []).push({ archivedAt: new Date().toISOString(), goal: S.goal });
-      S.goal = { title: song.title, artist: song.artist, minutes: 10,
-        skill: { tune: false, strum: false, chords: [] }, song,
-        mastery: {}, history: [], tunedOn: null };
-    } else if (!S.goal.song) S.goal.song = song;
+      S.goal = { title: easyChamp.title, artist: easyChamp.artist, date: '2026-12-31', minutes: 5,
+        skill: { tune: false, strum: false, chords: [] }, song: easyChamp, fullSong: fullChamp,
+        mastery: {}, history: [], tunedOn: prevTuned };
+    } else if (!S.goal.song) {
+      S.goal.song = easyChamp; S.goal.fullSong = fullChamp;
+    }
     S.goal.date = '2026-12-31';
-    S.lang = 'en'; S.onboarded = true;
+    S.lang = S.lang || 'en'; S.onboarded = true;
     (S.appliedSetups ||= []).push(ninoSetup);
     save();
   }
@@ -186,6 +208,11 @@
       ['tools', icon('drum'), T('Tools', 'Treino')],
       ['diary', icon('book'), T('Diary', 'Diário')],
     ];
+    const learners = [
+      ['edu', '🎸', 'Edu', T('Mastery', 'Maestria')],
+      ['theo', '🦖', 'Theo', T('1→2 Fingers', '1→2 Dedos')],
+      ['nino', '🚀', 'Nino', T('1 Finger', '1 Dedo')],
+    ];
     nav.innerHTML = `<a class="nav-brand" href="${profile.url(profile.id)}"><img src="icons/icon.svg" alt="" width="28" height="28"><span>Ukulele Master</span></a>
       <div class="nav-items">${items.map(([k, ic, lbl]) => `
         <button type="button" class="nav-btn${cur === k ? ' on' : ''}" data-act="nav" data-tab="${k}" aria-current="${cur === k ? 'page' : 'false'}">
@@ -193,6 +220,15 @@
         </button>`).join('')}
       </div>
       <div class="nav-foot">
+        <div class="nav-users" role="group" aria-label="${T('Switch learner', 'Trocar aluno')}">
+          <span class="nav-users-lbl">${T('Learner', 'Aluno')}</span>
+          ${learners.map(([pid, em, name, sub]) => `
+            <button type="button" class="nav-user${profile.id === pid ? ' on' : ''}" data-act="switch-profile" data-profile="${pid}" aria-pressed="${profile.id === pid ? 'true' : 'false'}">
+              <span class="nav-u-av" aria-hidden="true">${em}</span>
+              <span class="nav-u-txt"><b>${name}</b><small>${sub}</small></span>
+              ${profile.id === pid ? '<span class="nav-u-chk" aria-hidden="true">✓</span>' : ''}
+            </button>`).join('')}
+        </div>
         <button type="button" class="nav-sub${activeTab === 'plan' ? ' on' : ''}" data-act="nav" data-tab="plan">${icon('target')}<span>${T('Song Plan & Grooves', 'Plano e Batidas')}</span></button>
       </div>`;
   }
@@ -491,6 +527,12 @@
   const A = {
     lang(b) { setLang(b.dataset.l); render(); },
     nav(b) { goTab(b.dataset.tab || 'song'); },
+    'switch-profile'(b) {
+      const next = b.dataset.profile;
+      if (!next || next === profile.id) return;
+      stopAll();
+      location.assign(profile.url(next));
+    },
     sheet(b) { goTab(b.dataset.tab === 'song' ? 'plan' : (b.dataset.tab || 'plan')); },
     sheettab(b) { goTab(b.dataset.tab === 'song' ? 'plan' : (b.dataset.tab || 'plan')); },
     closesheet() { goTab('song'); },
@@ -567,6 +609,12 @@
     if (gb) { goalAPI.action(gb); return; }
     const b = e.target.closest('[data-act]');
     if (b && A[b.dataset.act]) A[b.dataset.act](b);
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.ap-node')) {
+      e.preventDefault();
+      e.target.closest('.ap-node').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
   });
   document.addEventListener('input', (e) => { if (e.target.id === 'song-search') goalAPI.searchInput(e.target); });
   document.addEventListener('change', (e) => {

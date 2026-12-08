@@ -41,8 +41,9 @@ with sync_playwright() as p:
     pg.click('[data-goal-act="tune-self"]')
     check('primary bottom nav visible with all 5 tabs', pg.locator('#app-nav:visible .nav-btn').count() == 5)
 
-    # Song Plan page: upgrade song groove to Reggae + 1-finger toggle & restore
+    # Song Plan page: visual Island Adventure Path + upgrade song groove to Reggae + 1-finger toggle & restore
     pg.click('#top-song')
+    check('Song Plan renders interactive Island Adventure Path', pg.locator('.ap-card .ap-node').count() >= 5 and pg.locator('.ap-chest').count() == 1)
     pg.click('[data-goal-act="set-groove"][data-g="reggae"]')
     check('song groove tier upgrades playSpec to Reggae', pg.evaluate("""(() => {
       const g = __uke.S().goal;
@@ -56,11 +57,11 @@ with sync_playwright() as p:
 
     # Skills tab (1 tap from primary nav — no modal drawer!)
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
-    check('4-pillar mastery map rendered full-page', pg.locator('.pillar-bar').count() == 4 and pg.locator('.lab-tile').count() == 4)
+    check('4-pillar mastery map rendered full-page with adventure paths', pg.locator('.pillar-bar').count() == 4 and pg.locator('.lab-tile').count() == 4 and pg.locator('.ap-card').count() >= 4)
 
-    # Launch Strum Gym (Island Strum) -> test Muted Left Hand toggle & Mark practiced
-    pg.click('[data-v2-act="open-drill"][data-id="g-l4-island"]')
-    check('Strum Gym opens with Island Strum diagram', pg.locator('.stage-drill svg.strum').count() == 1)
+    # Launch Strum Gym (Island Strum) via Adventure Path stepping stone -> test Muted Left Hand toggle & Mark practiced
+    pg.locator('.ap-node[data-v2-act="open-drill"][data-id="g-l4-island"]').click()
+    check('Strum Gym opens from Adventure Path stepping stone', pg.locator('.stage-drill svg.strum').count() == 1)
     check_no_scroll(pg, 'Strum Gym (Island Strum)')
     pg.click('[data-v2-act="drill-mute"]')
     check('Muted Left Hand toggle activates', 'Muted Left Hand ON' in pg.locator('.stage-drill').inner_text())
@@ -68,7 +69,7 @@ with sync_playwright() as p:
     check('drill completion saved to S.v2.mastery', pg.evaluate("__uke.S().v2.mastery['g-l4-island'] === 1"))
 
     # Launch Acoustic Instrumental I3 (Spanish Pull-Off) -> verify TAB timeline & zero scroll
-    pg.click('[data-v2-act="open-drill"][data-id="i-l3-spanish"]')
+    pg.locator('.drill-row[data-v2-act="open-drill"][data-id="i-l3-spanish"]').click()
     check('Instrumental I3 shows TAB timeline with pull-offs', pg.locator('svg.tab-svg').count() == 1 and 'Spanish' in pg.locator('.lesson-title').inner_text())
     check_no_scroll(pg, 'Instrumental I3 (Spanish Pull-Off)')
     pg.click('[data-v2-act="close"]')
@@ -90,29 +91,32 @@ with sync_playwright() as p:
     pg.select_option('#jam-song', 'O Sapo Não Lava o Pé')
     check('Family Jam switches to 1-finger Brazilian kids song', pg.locator('.dad-lane .jbar').first.inner_text() == 'F9')
 
-    # Desktop sidebar check (1280x860): nav becomes left sidebar with Brand + Song Plan shortcut
+    # Desktop sidebar check (1280x860): left sidebar with Brand, bottom learner switcher above Song Plan, and hidden top #profile
     pg.set_viewport_size({'width': 1280, 'height': 860})
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
-    check('desktop shows left sidebar with brand and Song Plan link', pg.evaluate("""(() => {
+    check('desktop shows left sidebar with bottom user switcher above Song Plan', pg.evaluate("""(() => {
       const r = document.querySelector('#app-nav').getBoundingClientRect();
-      return r.left === 0 && r.width >= 200 && r.height >= 700 && !!document.querySelector('.nav-brand:not([hidden])');
+      const u = document.querySelector('.nav-users').getBoundingClientRect();
+      const s = document.querySelector('.nav-sub').getBoundingClientRect();
+      const topProf = getComputedStyle(document.querySelector('#profile')).display;
+      return r.left === 0 && r.width >= 200 && r.height >= 700 && u.bottom <= s.top + 2 && document.querySelectorAll('.nav-user').length === 3 && topProf === 'none';
     })()"""))
     pg.set_viewport_size({'width': 390, 'height': 844})
 
-    # 2. Nino (Kid Explorer) & Theo (Kid Builder): 4-Sticker UI, Mini-Games, 1-Finger Songs
+    # 2. Nino (Kid Explorer — We Are the Champions 1-finger F9/C7) & Theo (Kid Builder — One Love)
     pg.select_option('#profile', 'nino')
     pg.wait_for_url('**profile=nino')
     pg.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
     pg.click('[data-goal-act="tune-self"]')
     pg.click('#top-song')
-    pg.click('[data-goal-act="jump-step"][data-step="chord:Am"]')
-    check('Kid Mode shows 4-sticker inline badge on Am (Blue)', pg.locator('.st-inline .st-pill').count() == 1 and 'Blue' in pg.locator('.st-inline').inner_text())
-    check_no_scroll(pg, 'Nino Am chord with sticker pill')
+    pg.locator('.ap-node[data-goal-act="jump-step"][data-step="chord:Fadd9"]').click()
+    check('Kid Mode shows 4-sticker inline badge on Fadd9 (Green)', pg.locator('.st-inline .st-pill').count() == 1 and 'Green' in pg.locator('.st-inline').inner_text())
+    check_no_scroll(pg, 'Nino Fadd9 chord with sticker pill')
 
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
-    check('Kid Play Lab shows 4-Sticker Map & 1-Finger Songs', pg.locator('svg.sticker-board').count() == 1 and pg.locator('.kid-song-btn').count() >= 8)
-    pg.click('[data-v2-act="open-kidgame"][data-id="kid-wakeup"]')
-    check('Kid Mini-Game opens with giant sticker board', pg.locator('.stage-kidgame svg.sticker-board').count() == 1)
+    check('Kid Play Lab shows Ukulele Island Path, 4-Sticker Map & 1-Finger Songs', pg.locator('.ap-card .ap-node').count() >= 5 and pg.locator('svg.sticker-board').count() == 1 and pg.locator('.kid-song-btn').count() >= 8)
+    pg.locator('.ap-node[data-v2-act="open-kidgame"][data-id="kid-wakeup"]').click()
+    check('Kid Mini-Game opens from Island Path stone with giant sticker board', pg.locator('.stage-kidgame svg.sticker-board').count() == 1)
     check_no_scroll(pg, 'Kid Mini-Game (Wake-Up Finger)')
     pg.click('[data-v2-act="close"]')
 
@@ -120,13 +124,16 @@ with sync_playwright() as p:
     pg.click('[data-v2-act="pick-kid-song"][data-title="O Sapo Não Lava o Pé"]')
     check('Nino switches to 1-finger Brazilian song cleanly', pg.evaluate("__uke.S().goal.title === 'O Sapo Não Lava o Pé'"))
 
-    # Switch to Theo -> check Blue + Green = F game is available for kid-builder
-    pg.select_option('#profile', 'theo')
+    # Switch to Theo via desktop bottom sidebar switcher -> check One Love & Blue+Green=F game
+    pg.set_viewport_size({'width': 1280, 'height': 860})
+    pg.click('.nav-user[data-profile="theo"]')
     pg.wait_for_url('**profile=theo')
     pg.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
+    check('sidebar user switcher switches to Theo on One Love', pg.evaluate("__uke.S().goal.title === 'One Love'"))
+    pg.set_viewport_size({'width': 390, 'height': 844})
     pg.click('[data-goal-act="tune-self"]')
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
-    check('Theo Kid Builder includes Blue+Green=F bridge game', pg.locator('[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').count() == 1)
+    check('Theo Kid Builder includes Blue+Green=F bridge game', pg.locator('.drill-row[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').count() == 1)
 
     check('no page errors', not errors, str(errors))
     browser.close()

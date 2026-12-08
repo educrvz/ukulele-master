@@ -33,7 +33,7 @@ with sync_playwright() as p:
     page.wait_for_url('**profile=theo')
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     assert page.evaluate('__uke.S().lang') == 'en'
-    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.title') == 'One Love'
     assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
     assert page.evaluate('__uke.S().goal.mastery') == {}
     assert page.evaluate("RecStore.all().then(a => a.length)") == 0
@@ -74,16 +74,16 @@ with sync_playwright() as p:
     page.wait_for_function("document.querySelector('#toast').textContent.includes('Backup imported')")
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
     page.click('#app-nav [data-act="nav"][data-tab="song"]')
-    # Nino profile: independent storage, easy 1-finger rock song (We Will Rock You: Am & C only).
+    # Nino profile: independent storage, easy 1-finger Queen anthem (We Are the Champions: Fadd9 & C7 in Key F).
     theo_saved = page.evaluate("localStorage.getItem('uke-master-v1-theo')")
     page.select_option('#profile', 'nino')
     page.wait_for_url('**profile=nino')
     page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
     assert page.evaluate('__uke.S().lang') == 'en'
-    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.title') == 'We Are the Champions'
     assert page.evaluate('__uke.S().goal.artist') == 'Queen'
     assert page.evaluate('__uke.S().goal.date') == '2026-12-31'
-    assert page.evaluate('__uke.S().goal.minutes') == 10
+    assert page.evaluate('__uke.S().goal.minutes') == 5
     assert page.evaluate('__uke.S().goal.mastery') == {}
     assert page.evaluate("""(() => {
       const chords = [...new Set(__uke.S().goal.song.sections.flatMap(s => s.bars.flat()))];
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     page.evaluate("RecStore.put({id: 101, blob: new Blob(['nino']), d: '2026-11-29'})")
     page.reload()
     assert page.locator('#profile').input_value() == 'nino'
-    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.title') == 'We Are the Champions'
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
     assert page.evaluate("RecStore.all().then(a => a[0].blob.text())") == 'nino'
     page.click('#app-nav [data-act="nav"][data-tab="diary"]')
@@ -105,7 +105,7 @@ with sync_playwright() as p:
         page.click('[data-act="export"]')
     nino_backup = json.loads(open(nino_dl.value.path()).read())
     assert nino_dl.value.suggested_filename == 'ukulele-master-nino-2026-11-29.json'
-    assert nino_backup['learnerProfile'] == 'nino' and nino_backup['goal']['title'] == 'We Will Rock You'
+    assert nino_backup['learnerProfile'] == 'nino' and nino_backup['goal']['title'] == 'We Are the Champions'
     page.click('#app-nav [data-act="nav"][data-tab="song"]')
     # All three links work with the cached shell, including switching while offline.
     page.evaluate('navigator.serviceWorker.ready')
@@ -121,7 +121,7 @@ with sync_playwright() as p:
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
     page.select_option('#profile', 'nino')
     page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
-    assert page.evaluate('__uke.S().goal.title') == 'We Will Rock You'
+    assert page.evaluate('__uke.S().goal.title') == 'We Are the Champions'
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
     assert not errors, errors
     browser.close()

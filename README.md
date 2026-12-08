@@ -53,7 +53,7 @@ The smoke test covers first-run song selection, “Three Little Birds,” sessio
 - `js/v2-engine.js` and `js/v2-ui.js`: V2 Mastery Lab (4 pillars + Acoustic Instrumental I1–I6), 12-fret Note Hunter, Generalized 1-Finger Auto-Arranger, 4-Sticker Kid Mode, and Family Jam Co-Play.
 - `js/song-goal.js`: song setup, foundation and song lessons, tuning gate, 3-tier grooves, 1-finger toggle, check-ins and planning.
 - `js/audio.js` and `audio/ukulele/`: recorded sound, sample playback (incl. muted left-hand mode) and fallback. License and provenance are in the audio folder.
-- `js/app.js`: views, responsive 5-tab navigation (desktop sidebar / phone bottom bar), full-page Song Plan / Skills / Jam / Tools / Diary views, and local migration under the unchanged `uke-master-v1` key.
+- `js/app.js`: views, responsive 5-tab navigation (desktop sidebar with bottom learner switcher / phone bottom bar), full-page Song Plan / Skills / Jam / Tools / Diary views, visual adventure paths, and local migration under the unchanged `uke-master-v1` key.
 - `api/search.js`, `api/song.js`, `lib/chord-source.js`: server-side suggestions and source-linked chord lookup, with a capped AI fallback. The key is never sent to the browser.
 - `sw.js`: offline shell and sample cache; dynamic API requests bypass it.
 - [Context](docs/CONTEXT.md), [runbook](docs/RUNBOOK.md), [V2 research](docs/research/2026-12-07-ukulele-v2-pedagogy-and-ux.md), [decisions](docs/decisions/), [progress log](PROGRESS.md).
