@@ -72,6 +72,8 @@ Vercel and Pages redeploy the previous state. Saved progress is not touched by a
 
 Run `./macos/build-macos-app.sh` to compile and install `/Applications/Ukulele Master.app` (760 KB native `arm64` AppKit + `WKWebView` app, `com.dccruz.ukulele-master`). It uses `WKWebsiteDataStore.default()` so Vercel sign-in, learner progress, and recordings persist natively, grants microphone access for the live tuner/checks, and uses `.managed` window behavior so it stays on the Space where you open it.
 
+**Moving progress from Brave (v5.4.0):** WKWebView storage is separate from Brave's. In the Brave copy, Diary → *Move my progress to the Mac app* opens `ukulelemaster://import#<json of uke-master-v1, -theo, -nino>`. The Mac app (`CFBundleURLTypes`) reloads the page at `?import=<ms>#uke-import-all=<json>`, and `js/migrate.js` writes the three keys before the app starts. It asks before replacing different local progress. Voice recordings (IndexedDB) do not move. The unique `?import=` matters: a hash-only change on an already open page does not reload it. Check the scheme with `lsregister -dump | grep ukulelemaster`.
+
 ## Force every device to drop its cached files
 
 Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v9`) and deploy. New sound assets or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.

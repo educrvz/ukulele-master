@@ -8,11 +8,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     private var webView: WKWebView!
     private var activeDownloads: [WKDownload: URL] = [:]
 
+    private var pendingImport: String?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
         buildWindow()
-        webView.load(URLRequest(url: homeURL))
+        webView.load(URLRequest(url: importURL(pendingImport) ?? homeURL))
+        pendingImport = nil
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: - Progress hand-off from the Brave web-app: ukulelemaster://import#<url-encoded JSON>
+    // The page (js/migrate.js) reads #uke-import-all=<same payload> before the app starts.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first(where: { $0.scheme?.lowercased() == "ukulelemaster" }) else { return }
+        let raw = url.absoluteString
+        guard let hash = raw.firstIndex(of: "#") else { return }
+        let payload = String(raw[raw.index(after: hash)...])
+        if webView == nil {
+            pendingImport = payload  // cold launch: applicationDidFinishLaunching loads it
+        } else if let target = importURL(payload) {
+            webView.load(URLRequest(url: target))
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    private func importURL(_ payload: String?) -> URL? {
+        guard let payload, !payload.isEmpty else { return nil }
+        // A unique query forces a full page load. A hash-only change on the already open page would be a
+        // same-document navigation, and js/migrate.js would never see the payload.
+        let stamp = Int(Date().timeIntervalSince1970 * 1000)
+        return URL(string: homeURL.absoluteString + "?import=\(stamp)#uke-import-all=" + payload)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -36,7 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.uiDelegate = self
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 UkuleleMasterMac/5.3"
+        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 UkuleleMasterMac/5.4"
 
         let rect = NSRect(x: 0, y: 0, width: 1180, height: 820)
         window = NSWindow(

@@ -16,4 +16,32 @@
     } catch { /* Keep the existing state if the transfer link is incomplete. */ }
     history.replaceState(null, '', location.pathname + location.search);
   }
+
+  /* Hand-off from the Brave web-app to the native Mac app (2026-12-08). Brave's web-app window sticks to every
+     desktop (Space); the Mac app does not. The Brave copy sends all learners' progress through
+     ukulelemaster://import#<json>; the Mac app reloads this page with #uke-import-all=<json>. Runs before any
+     script reads storage, so the learner's state is in place before the app starts. */
+  const KEYS = /^uke-master-v1(-theo|-nino)?$/;
+  globalThis.UkeTransfer = {
+    keys: () => Object.keys(localStorage).filter((k) => KEYS.test(k)),
+    url() {
+      const stores = {};
+      this.keys().forEach((k) => { stores[k] = localStorage.getItem(k); });
+      return 'ukulelemaster://import#' + encodeURIComponent(JSON.stringify({ v: 1, stores }));
+    },
+    inMacApp: () => /UkuleleMasterMac\//.test(navigator.userAgent),
+  };
+  if (location.hash.startsWith('#uke-import-all=')) {
+    try {
+      const { stores } = JSON.parse(decodeURIComponent(location.hash.slice('#uke-import-all='.length)));
+      const incoming = Object.entries(stores || {}).filter(([k, v]) => KEYS.test(k) && typeof v === 'string' && JSON.parse(v));
+      const clash = incoming.some(([k, v]) => localStorage.getItem(k) && localStorage.getItem(k) !== v);
+      if (incoming.length && (!clash || confirm('Replace the progress already in this app with the progress you just sent?\n\nSubstituir o progresso que já está neste app pelo progresso que você acabou de enviar?'))) {
+        incoming.forEach(([k, v]) => localStorage.setItem(k, v));
+        sessionStorage.setItem('uke-transfer-done', String(incoming.length));
+      }
+    } catch { /* Incomplete hand-off: keep what is already here. */ }
+    const q = new URLSearchParams(location.search); q.delete('import');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+  }
 })();

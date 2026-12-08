@@ -63,15 +63,24 @@ cat > "$APP_TMP/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>5.3.0</string>
+  <string>5.4.0</string>
   <key>CFBundleVersion</key>
-  <string>530</string>
+  <string>540</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.music</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.dccruz.ukulele-master.import</string>
+      <key>CFBundleURLSchemes</key>
+      <array><string>ukulelemaster</string></array>
+    </dict>
+  </array>
   <key>NSMicrophoneUsageDescription</key>
   <string>Ukulele Master listens to your ukulele to tune strings and verify chords and strumming.</string>
 </dict>

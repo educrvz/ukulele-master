@@ -458,6 +458,11 @@
         </div>
         <div id="shmsg"></div>
       </article>
+      ${/Macintosh/.test(navigator.userAgent) && window.UkeTransfer && !UkeTransfer.inMacApp() ? `<article class="card compact-card" id="mac-move">
+        <h3>${T('Move to the Mac app', 'Mudar para o app do Mac')}</h3>
+        <p class="hint">${T('The Mac app stays on one desktop. This sends Edu’s, Theo’s and Nino’s progress to it in one step. Voice recordings stay here.', 'O app do Mac fica em uma só mesa. Isto envia o progresso do Edu, do Theo e do Nino de uma vez. As gravações de voz ficam aqui.')}</p>
+        <button type="button" class="btn sm" data-act="movemac">${T('Move my progress to the Mac app', 'Levar meu progresso para o app do Mac')}</button>
+      </article>` : ''}
       <article class="card compact-card">
         <h3>${T('Appearance & app', 'Aparência e app')}</h3>
         <div class="seg3">${[['auto', T('Auto', 'Auto')], ['light', T('Light', 'Claro')], ['dark', T('Dark', 'Escuro')]].map(([k, l]) => `<button type="button" data-act="theme" data-t="${k}" class="${S.theme === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -651,6 +656,13 @@
       try { await navigator.clipboard.writeText(txt); toast(T('Report copied.', 'Relatório copiado.')); }
       catch (e) { const el = $('#shmsg'); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
     },
+    movemac() {
+      save();
+      const url = UkeTransfer.url();
+      if (url.length > 1800000) { toast(T('Too much to send in one step. Use Export backup instead.', 'Grande demais para enviar de uma vez. Use Exportar cópia.')); return; }
+      location.href = url;
+      toast(T('Opening the Mac app… If it shows your progress, you can close this window.', 'Abrindo o app do Mac… Se ele mostrar seu progresso, pode fechar esta janela.'));
+    },
     export() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, learnerProfile: profile.id })], { type: 'application/json' }));
@@ -718,6 +730,11 @@
 
   if (S.lang) setLang(S.lang);
   render();
+  const moved = sessionStorage.getItem('uke-transfer-done');
+  if (moved) {
+    sessionStorage.removeItem('uke-transfer-done');
+    toast(T(`Progress moved here (${moved} learners). You can delete the Brave copy.`, `Progresso trazido para cá (${moved} alunos). Pode apagar a cópia do Brave.`));
+  }
 
   // Home-screen shortcuts open the matching tab directly: ./?view=practice
   const startView = new URLSearchParams(location.search).get('view');
