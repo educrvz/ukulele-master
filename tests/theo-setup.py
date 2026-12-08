@@ -41,6 +41,12 @@ with sync_playwright() as p:
     assert any(j.get('goal', {}).get('title') == 'We Will Rock You' for j in s['previousJourneys'])
     assert 'theo-restore-one-love-2026-12-07' in s['appliedSetups']
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
+    # 2026-12-08: Theo's One Love has no chord needing 3+ fingers (G -> 2-finger G6), history kept.
+    max_fingers = page.evaluate("""() => Math.max(...__uke.S().goal.song.sections.flatMap(s => s.bars.flat())
+      .map(c => new Set(UKE.CHORDS[c].fingers.filter(f => f > 0)).size))""")
+    assert max_fingers <= 2, f'Theo One Love still needs {max_fingers} fingers'
+    assert page.evaluate("__uke.S().goal.song.sections.flatMap(s => s.bars.flat()).includes('G6')")
+    assert 'theo-one-love-2-finger-2026-12-08' in s['appliedSetups']
     # Later edits must not be overridden on reload.
     page.click('[data-goal-act="tune-self"]')
     page.click('#lang')

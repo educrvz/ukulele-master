@@ -40,6 +40,8 @@
     // 1-finger and open beginner chords (Fê Stok 1-finger framework & Kid Mode)
     C('Fadd9', 'F9', 'Fá com nona (1 dedo)', [0, 0, 1, 0], [0, 0, 1, 0], { oneFinger: true, sticker: 'green' }),
     C('C6', 'C6', 'Dó com sexta (solto)', [0, 0, 0, 0], [0, 0, 0, 0], { oneFinger: true, openAll: true }),
+    // 2-finger stand-in for G (Sol maior) in kid arrangements: G–B–D–E = G with an added 6th, still sounds "Sol".
+    C('G6', 'G6', 'Sol com sexta', [0, 2, 0, 2], [0, 1, 0, 2]),
   ].forEach((c) => {
     c.midi = c.frets.map((f, i) => OPEN[i] + f);
     c.label = `${c.sym} (${c.pt})`;

@@ -53,6 +53,24 @@
     save();
   }
 
+  // Edu's request (2026-12-08): G (Sol maior) needs 3 fingers, too hard for Theo. Swap it for the 2-finger G6
+  // (0202) in his One Love. Keep mastery/history (step ids for sections, playthrough etc. are unchanged).
+  // If his goal holds the kid-bridge arrangement, start from the full song it was made from. Apply once.
+  const theoTwoFinger = 'theo-one-love-2-finger-2026-12-08';
+  if (profile.id === 'theo' && !S.appliedSetups?.includes(theoTwoFinger)) {
+    const g = S.goal;
+    if (g?.title?.toLowerCase() === 'one love' && g.song?.sections) {
+      const base = g.fullSong || g.song;
+      g.song = { ...base, arrangement: 'kid-2-finger', sections: base.sections.map((sec) => ({
+        ...sec, bars: sec.bars.map((bar) => bar.map((c) => (c === 'G' || c === 'G7' ? 'G6' : c))),
+      })) };
+      delete g.fullSong;
+      if (g.skill?.chords) g.skill.chords = g.skill.chords.filter((c) => c !== 'G');
+    }
+    (S.appliedSetups ||= []).push(theoTwoFinger);
+    save();
+  }
+
   // Edu's requested song for Nino (2026-12-07): Queen "We Are the Champions" arranged for 1-finger stickers (Fadd9 & C7 in Key F).
   // Apply once, never on Edu's or Theo's key.
   const ninoSetup = 'we-are-the-champions-2026-12-07';
