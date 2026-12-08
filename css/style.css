@@ -776,9 +776,18 @@ details summary { cursor: pointer; font-weight: 800; }
 .tab-cur { fill: var(--sun-soft); }
 .tab-rh { fill: var(--soft); font: 800 12px var(--body); text-anchor: middle; }
 .pima-pill { font-size: .78rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 4px 10px; border-radius: 99px; }
-.pima-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 8px 0 0; font-size: .85rem; color: var(--soft); }
-.pima-legend-h { flex-basis: 100%; text-align: center; font-weight: 700; }
-.pima-legend b { color: var(--sea); font-weight: 800; }
+.step-hint { text-align: center; margin: 6px 0 4px; font-size: .8rem; line-height: 1.3; }
+.step-strip { list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 6px; overflow-x: auto; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { .step-strip { scroll-behavior: auto; } }
+.step { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); transition: background .12s, border-color .12s; }
+.step b { display: block; font-size: .9rem; }
+.step small { display: block; font-size: .74rem; color: var(--soft); line-height: 1.25; }
+.step-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; background: var(--sea-soft); color: var(--sea); }
+.step.on { background: var(--sun-soft); border-color: var(--coral); }
+.step.on .step-n { background: var(--coral); color: #fff; }
+.nk-ev.on circle, .tab-ev.on .tab-dot { stroke: var(--coral); stroke-width: 4; }
+.tab-ev.on .tab-dot { fill: var(--coral); }
+@media (prefers-reduced-motion: reduce) { .step { transition: none; } }
 .live-box { text-align: center; padding: 6px 10px; background: var(--sea-soft); border-radius: 12px; font-size: .9rem; }
 
 /* Note Hunter */

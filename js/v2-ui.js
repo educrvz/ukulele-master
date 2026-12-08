@@ -21,16 +21,19 @@
     let frameN = 0;
     let muteUntil = 0;
 
-    /* Key for the p / i / m / a letters (classical right-hand finger names). Shown only when a drill uses them. */
-    function pimaLegend(events) {
-      const used = new Set((events || []).map((e) => e.rh).filter(Boolean));
-      if (!used.size) return '';
-      const names = {
-        p: T('thumb', 'polegar'), i: T('index', 'indicador'),
-        m: T('middle', 'médio'), a: T('ring', 'anelar'),
-      };
-      const items = ['p', 'i', 'm', 'a'].filter((k) => used.has(k)).map((k) => `<span><b>${k}</b> = ${names[k]}</span>`).join('');
-      return `<p class="pima-legend"><span class="pima-legend-h">${T('Right-hand fingers (pluck with):', 'Dedos da mão direita (toque com):')}</span>${items}</p>`;
+    /* Numbered play order for note drills; Play along lights each step as it sounds (data-tab-idx). */
+    function stepStrip(events) {
+      if (!events || !events.length) return '';
+      const fing = { p: T('thumb', 'polegar'), i: T('index', 'indicador'), m: T('middle', 'médio'), a: T('ring', 'anelar') };
+      const steps = events.map((e, i) => {
+        const where = e.f === 0 ? T('open', 'solta') : `${T('fret', 'casa')} ${e.f}`;
+        const rh = fing[e.rh] ? ` · ${e.rh} (${fing[e.rh]})` : '';
+        const slur = e.slur === 'H' ? ` · ${T('hammer-on', 'ligado asc.')}` : e.slur === 'P' ? ` · ${T('pull-off', 'ligado desc.')}` : '';
+        return `<li class="step${active && active.slotIdx === i ? ' on' : ''}" data-tab-idx="${i}"><span class="step-n">${i + 1}</span><span><b>${U.noteName(U.OPEN[e.s] + e.f)}</b><small>${T('string', 'corda')} ${U.STR[e.s]} · ${where}${rh}${slur}</small></span></li>`;
+      }).join('');
+      const hint = T(`Play along loops these ${events.length} notes in order, one per click. Follow the highlighted step and pluck with it.`,
+        `Tocar junto repete estas ${events.length} notas em ordem, uma por clique. Siga o passo destacado e toque junto.`);
+      return `<p class="hint step-hint">${hint}</p><ol class="step-strip">${steps}</ol>`;
     }
 
     function kidChordLabel(id) {
@@ -283,19 +286,20 @@
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
           <div class="tab-scroll">${diagrams.tabTimeline(d.events, active.slotIdx)}</div>
-          ${pimaLegend(d.events)}`;
+          ${stepStrip(d.events)}`;
       } else if (d.kind === 'neck-drill' && d.events) {
         const dots = d.events.map((e, i) => ({
           s: e.s, f: e.f,
           fill: active.slotIdx === i ? 'var(--coral)' : diagrams.pcColor(U.OPEN[e.s] + e.f),
           text: e.rh || String(e.f),
           cls: active.slotIdx === i ? 'active-dot' : '',
+          idx: i,
         }));
         visualHTML = `<div class="gym-row" style="justify-content:center;margin-bottom:4px">
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
           <div class="neck-scroll">${diagrams.neck({ frets: d.frets || 5, dots, slurs: d.slurs || [], label: L(d.title) })}</div>
-          ${pimaLegend(d.events)}`;
+          ${stepStrip(d.events)}`;
       } else if (d.kind === 'chord-drill' && d.chord && CHORDS[d.chord]) {
         const ch = CHORDS[d.chord];
         visualHTML = `<div class="goal-diagram" data-chord="${d.chord}"><div class="pair compact-pair"><figure>${diagrams.chordChart(ch)}</figure><figure>${diagrams.chordNeck(ch)}</figure></div><p class="sound compact-sound">${diagrams.soundLine(ch)}</p></div>`;
@@ -607,6 +611,9 @@
               onSlot: (idx) => {
                 active.slotIdx = idx;
                 document.querySelectorAll('[data-tab-idx]').forEach((el) => el.classList.toggle('on', Number(el.dataset.tabIdx) === idx));
+                // Keep the lit step visible inside the strip without scrolling the page.
+                const strip = document.querySelector('.step-strip'), cur = strip && strip.querySelector('.step.on');
+                if (cur) strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
               },
             });
           } else if (d.demo) {

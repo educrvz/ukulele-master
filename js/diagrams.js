@@ -75,8 +75,10 @@
     for (const d of o.dots || []) {
       const x = d.f === 0 ? nut - 14 : nut + fw * (d.f - 0.5);
       const r = frets > 5 ? 11.5 : 13;
+      if (d.idx != null) s += `<g class="nk-ev" data-tab-idx="${d.idx}">`;
       if (d.open) s += `<circle cx="${x}" cy="${Y[d.s]}" r="6.5" class="dg-open${d.cls ? ' ' + d.cls : ''}"/>`;
       else s += `<circle cx="${x}" cy="${Y[d.s]}" r="${r}" fill="${d.fill}" ${d.cls ? `class="${d.cls}"` : ''}/><text x="${x}" y="${Y[d.s] + 4.5}" class="dg-fing${frets > 5 ? ' sm' : ''}">${d.text}</text>`;
+      if (d.idx != null) s += '</g>';
     }
     if (o.barre) {
       const x = nut + fw * (o.barre.fret - 0.5);

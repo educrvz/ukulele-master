@@ -59,11 +59,19 @@ with sync_playwright() as p:
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
     check('4-pillar mastery map rendered full-page with adventure paths', pg.locator('.pillar-bar').count() == 4 and pg.locator('.lab-tile').count() == 4 and pg.locator('.ap-card').count() >= 4)
 
-    # Neck L0 shows p/i/m/a letters, so it must explain them (Scrawl capture 30)
+    # Neck L0: numbered play order explains p/i/m/a (Scrawl 30) and Play along lights each step as it sounds (Scrawl 32)
     pg.locator('[data-v2-act="open-drill"][data-id="n-l0-open"]').first.dispatch_event('click')
-    legend = pg.locator('.stage-drill .pima-legend')
-    check('p/i/m/a right-hand finger key shown on Open Strings drill', legend.count() == 1 and 'p = thumb' in legend.inner_text() and 'a = ring' in legend.inner_text())
-    pg.screenshot(path='/tmp/uke-pima-legend.png')
+    strip = pg.locator('.stage-drill .step-strip .step')
+    check('Open Strings shows 4 numbered steps with right-hand fingers', strip.count() == 4 and 'p (thumb)' in strip.nth(0).inner_text() and 'a (ring)' in strip.nth(3).inner_text())
+    pg.click('[data-v2-act="drill-play"]')
+    pg.wait_for_selector('.step-strip .step.on', timeout=5000)
+    lit_steps = set()
+    for _ in range(20):
+        lit_steps.update(pg.evaluate("[...document.querySelectorAll('.step-strip .step.on')].map(e => e.dataset.tabIdx)"))
+        pg.wait_for_timeout(150)
+    check('Play along highlights steps in turn (step strip + neck dot)', len(lit_steps) >= 2 and pg.locator('.nk-ev.on').count() == 1)
+    pg.screenshot(path='/tmp/uke-play-along.png')
+    pg.click('[data-v2-act="drill-play"]')
     pg.click('[data-v2-act="close"]')
 
     # Launch Strum Gym (Island Strum) via Adventure Path stepping stone -> test Muted Left Hand toggle & Mark practiced

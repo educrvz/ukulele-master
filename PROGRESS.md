@@ -9,6 +9,12 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-08 — Play along shows which note is sounding (Claude Code / Opus 5.5)
+- **Request:** Scrawl capture 32 — Play along on drills played notes with no sign of their order or meaning.
+- **Cause:** `onSlot` toggled `.on` on `[data-tab-idx]`, but neck dots had no such attribute and TAB `.on` had no style, so nothing visible changed.
+- **Changed:** `stepStrip()` in `js/v2-ui.js` adds a one-line hint ("loops these N notes in order, one per click") and a horizontally scrolling numbered strip (note + Portuguese name, string, fret/open, p/i/m/a finger, hammer/pull-off) under every neck and TAB drill. The strip replaces the earlier p/i/m/a legend. The lit step and its neck dot / TAB dot highlight in coral as each note sounds, and the strip auto-centres the current step. `js/diagrams.js` `neck()` dots accept `idx`. Test in `tests/v2-ui.py` covers both.
+- **Checks:** smoke, v2-ui (incl. I3 zero-scroll), profiles, theo-setup, v2 engine all pass; phone screenshot mid-play inspected.
+
 ## 2026-12-08 — Explain p/i/m/a letters on Neck & Instrumental drills (Claude Code / Opus 5.5)
 - **Request:** Scrawl capture 30 — Edu didn't know what the p/i/m/a circles on *L0 · Open Strings* meant.
 - **Changed:** `js/v2-ui.js` adds `pimaLegend()` under any neck or TAB drill whose notes use right-hand letters: "Right-hand fingers (pluck with): p = thumb (polegar), i = index (indicador), m = middle (médio), a = ring (anelar)", bilingual. Styles in `css/style.css`. New check in `tests/v2-ui.py`.
