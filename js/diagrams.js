@@ -75,9 +75,11 @@
     for (const d of o.dots || []) {
       const x = d.f === 0 ? nut - 14 : nut + fw * (d.f - 0.5);
       const r = frets > 5 ? 11.5 : 13;
-      if (d.idx != null) s += `<g class="nk-ev" data-tab-idx="${d.idx}">`;
+      if (d.idx != null) s += `<g class="nk-ev${d.on ? ' on' : ''}" data-tab-idx="${d.idx}">`;
       if (d.open) s += `<circle cx="${x}" cy="${Y[d.s]}" r="6.5" class="dg-open${d.cls ? ' ' + d.cls : ''}"/>`;
-      else s += `<circle cx="${x}" cy="${Y[d.s]}" r="${r}" fill="${d.fill}" ${d.cls ? `class="${d.cls}"` : ''}/><text x="${x}" y="${Y[d.s] + 4.5}" class="dg-fing${frets > 5 ? ' sm' : ''}">${d.text}</text>`;
+      else s += `<circle cx="${x}" cy="${Y[d.s]}" r="${r}" fill="${d.fill}" class="nk-dot${d.cls ? ' ' + d.cls : ''}"/><text x="${x}" y="${Y[d.s] + 4.5}" class="dg-fing${frets > 5 ? ' sm' : ''}">${d.text}</text>`;
+      // Play-order badge (1, 2, 3…) on the dot's top-right
+      if (d.order) s += `<circle cx="${x + r - 1}" cy="${Y[d.s] - r + 1}" r="7.5" class="nk-ord-bg"/><text x="${x + r - 1}" y="${Y[d.s] - r + 4.5}" class="nk-ord">${d.order}</text>`;
       if (d.idx != null) s += '</g>';
     }
     if (o.barre) {
@@ -237,9 +239,10 @@
       const row = order.indexOf(ev.s);
       const y = Y[row];
       const on = activeIdx === idx;
-      if (on) s += `<rect x="${x - 15}" y="12" width="30" height="102" rx="8" class="tab-cur"/>`;
+      // Every column carries its own highlight rect so the current step can move with a class toggle (no re-render).
       s += `<g class="tab-ev${on ? ' on' : ''}" data-tab-idx="${idx}">`;
-      s += `<circle cx="${x}" cy="${y}" r="11" class="tab-dot" fill="${on ? 'var(--coral)' : pcColor(U.OPEN[ev.s] + ev.f)}"/>`;
+      s += `<rect x="${x - 15}" y="12" width="30" height="102" rx="8" class="tab-cur"/>`;
+      s += `<circle cx="${x}" cy="${y}" r="11" class="tab-dot" fill="${pcColor(U.OPEN[ev.s] + ev.f)}"/>`;
       s += `<text x="${x}" y="${y + 4}" class="dg-fing sm">${ev.f}</text>`;
       if (ev.rh) s += `<text x="${x}" y="124" class="tab-rh">${ev.rh}</text>`;
       if (ev.slur && idx > 0) {

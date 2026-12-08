@@ -9,6 +9,11 @@
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Consider syncing the Diary report to Notion automatically | captured | 2026-11-23 | | | | | | |
 
+## 2026-12-08 — Note drills always show "play this note now" (Claude Code / Opus 5.5)
+- **Request:** Edu, on L1 · C Major Scale: "not clear what to play and when."
+- **Changed:** note drills (neck + TAB) now have a step cursor that is visible at all times, not only during Play along. The current note's dot has a coral ring and coral order badge; the other dots fade to 35% and carry small 1…N order badges. A "3/8 Play E (Mi) — string E · open · finger" line has ‹ › buttons (44 px). The step strip is now compact tappable pills; tapping one, or ‹ ›, selects that note and plucks it once. Play along and the mic check (`notes` checks) move the same cursor. `active.step` holds it; `lightStep()` moves it without re-rendering. The TAB now uses a per-column highlight rect toggled by class. Files: `js/v2-ui.js`, `js/diagrams.js` (`neck()` dots take `on`/`order`; `tabTimeline` highlight), `css/style.css`, `tests/v2-ui.py`.
+- **Checks:** smoke, v2-ui (incl. I3 zero-scroll), profiles, theo-setup, v2 engine all pass; L1 screenshots checked on phone light/dark and desktop.
+
 ## 2026-12-08 — Play along shows which note is sounding (Claude Code / Opus 5.5)
 - **Request:** Scrawl capture 32 — Play along on drills played notes with no sign of their order or meaning.
 - **Cause:** `onSlot` toggled `.on` on `[data-tab-idx]`, but neck dots had no such attribute and TAB `.on` had no style, so nothing visible changed.

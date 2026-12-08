@@ -21,19 +21,40 @@
     let frameN = 0;
     let muteUntil = 0;
 
-    /* Numbered play order for note drills; Play along lights each step as it sounds (data-tab-idx). */
+    /* ── Step cursor for note drills: one note is always "the one to play now".
+       It follows Play along, the mic check, or the learner's own ◀ ▶ / taps. Elements carry data-tab-idx. */
+    const curStep = () => (active && active.slotIdx >= 0 ? active.slotIdx : (active && active.step) || 0);
+    const FING = () => ({ p: T('thumb', 'polegar'), i: T('index', 'indicador'), m: T('middle', 'médio'), a: T('ring', 'anelar') });
+    function stepWhere(e) {
+      const where = e.f === 0 ? T('open', 'solta') : `${T('fret', 'casa')} ${e.f}`;
+      const fing = FING()[e.rh];
+      const slur = e.slur === 'H' ? T('hammer-on', 'ligado ascendente') : e.slur === 'P' ? T('pull-off', 'ligado descendente') : '';
+      return [`${T('string', 'corda')} ${U.STR[e.s]}`, where, fing && `${e.rh} = ${fing}`, slur].filter(Boolean).join(' · ');
+    }
+    function stepNowText(events, i) {
+      const e = events[i];
+      return `<b class="step-count">${i + 1}/${events.length}</b> ${T('Play', 'Toque')} <b>${U.noteName(U.OPEN[e.s] + e.f)}</b><small>${stepWhere(e)}</small>`;
+    }
     function stepStrip(events) {
       if (!events || !events.length) return '';
-      const fing = { p: T('thumb', 'polegar'), i: T('index', 'indicador'), m: T('middle', 'médio'), a: T('ring', 'anelar') };
-      const steps = events.map((e, i) => {
-        const where = e.f === 0 ? T('open', 'solta') : `${T('fret', 'casa')} ${e.f}`;
-        const rh = fing[e.rh] ? ` · ${e.rh} (${fing[e.rh]})` : '';
-        const slur = e.slur === 'H' ? ` · ${T('hammer-on', 'ligado asc.')}` : e.slur === 'P' ? ` · ${T('pull-off', 'ligado desc.')}` : '';
-        return `<li class="step${active && active.slotIdx === i ? ' on' : ''}" data-tab-idx="${i}"><span class="step-n">${i + 1}</span><span><b>${U.noteName(U.OPEN[e.s] + e.f)}</b><small>${T('string', 'corda')} ${U.STR[e.s]} · ${where}${rh}${slur}</small></span></li>`;
-      }).join('');
-      const hint = T(`Play along loops these ${events.length} notes in order, one per click. Follow the highlighted step and pluck with it.`,
-        `Tocar junto repete estas ${events.length} notas em ordem, uma por clique. Siga o passo destacado e toque junto.`);
-      return `<p class="hint step-hint">${hint}</p><ol class="step-strip">${steps}</ol>`;
+      const cur = curStep();
+      const steps = events.map((e, i) => `<li><button type="button" class="step${cur === i ? ' on' : ''}" data-tab-idx="${i}" data-v2-act="drill-step" data-i="${i}"><span class="step-n">${i + 1}</span><b>${U.noteName(U.OPEN[e.s] + e.f)}</b></button></li>`).join('');
+      return `<div class="step-now">
+          <button type="button" class="step-arrow" data-v2-act="drill-step" data-i="${Math.max(0, cur - 1)}" aria-label="${T('Previous note', 'Nota anterior')}">‹</button>
+          <p id="step-now" aria-live="polite">${stepNowText(events, cur)}</p>
+          <button type="button" class="step-arrow" data-v2-act="drill-step" data-i="${(cur + 1) % events.length}" aria-label="${T('Next note', 'Próxima nota')}">›</button>
+        </div>
+        <ol class="step-strip">${steps}</ol>`;
+    }
+    /* Move the cursor without a full re-render (called on every played/heard note). */
+    function lightStep(events, idx) {
+      document.querySelectorAll('.stage-drill [data-tab-idx]').forEach((el) => el.classList.toggle('on', Number(el.dataset.tabIdx) === idx));
+      const now = document.querySelector('#step-now');
+      if (now && events[idx]) now.innerHTML = stepNowText(events, idx);
+      const arrows = document.querySelectorAll('.step-arrow');
+      if (arrows.length === 2) { arrows[0].dataset.i = Math.max(0, idx - 1); arrows[1].dataset.i = (idx + 1) % events.length; }
+      const strip = document.querySelector('.step-strip'), cur = strip && strip.querySelector('.step.on');
+      if (cur) strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
     }
 
     function kidChordLabel(id) {
@@ -285,20 +306,20 @@
             <span class="pima-pill">p=G · i=C · m=E · a=A</span>
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
-          <div class="tab-scroll">${diagrams.tabTimeline(d.events, active.slotIdx)}</div>
+          <div class="tab-scroll stepper">${diagrams.tabTimeline(d.events, curStep())}</div>
           ${stepStrip(d.events)}`;
       } else if (d.kind === 'neck-drill' && d.events) {
+        const cur = curStep();
         const dots = d.events.map((e, i) => ({
           s: e.s, f: e.f,
-          fill: active.slotIdx === i ? 'var(--coral)' : diagrams.pcColor(U.OPEN[e.s] + e.f),
+          fill: diagrams.pcColor(U.OPEN[e.s] + e.f),
           text: e.rh || String(e.f),
-          cls: active.slotIdx === i ? 'active-dot' : '',
-          idx: i,
+          idx: i, on: cur === i, order: i + 1,
         }));
         visualHTML = `<div class="gym-row" style="justify-content:center;margin-bottom:4px">
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
-          <div class="neck-scroll">${diagrams.neck({ frets: d.frets || 5, dots, slurs: d.slurs || [], label: L(d.title) })}</div>
+          <div class="neck-scroll stepper">${diagrams.neck({ frets: d.frets || 5, dots, slurs: d.slurs || [], label: L(d.title) })}</div>
           ${stepStrip(d.events)}`;
       } else if (d.kind === 'chord-drill' && d.chord && CHORDS[d.chord]) {
         const ch = CHORDS[d.chord];
@@ -529,7 +550,7 @@
       if (act === 'open-drill') {
         const d = V2.DRILLS.find((x) => x.id === b.dataset.id) || V2.DRILLS[0];
         stop();
-        active = { mode: 'drill', drill: d, bpm: d.bpm || 70, grooveId: d.groove || null, chordId: d.chord || 'C', muted: false, slotIdx: -1, msg: '' };
+        active = { mode: 'drill', drill: d, bpm: d.bpm || 70, grooveId: d.groove || null, chordId: d.chord || 'C', muted: false, slotIdx: -1, step: 0, msg: '' };
         closeSheet();
         render();
         return;
@@ -592,6 +613,16 @@
           active.bpm = Math.max(44, Math.min(120, (active.bpm || 70) + Number(b.dataset.d)));
           render(); return;
         }
+        if (act === 'drill-step' && d.events) {
+          // Learner picks the note to play (tap a step or ‹ ›): move the cursor and let them hear it once.
+          const i = Math.max(0, Math.min(d.events.length - 1, Number(b.dataset.i) || 0));
+          if (Player.on) { Player.stop(); active.slotIdx = -1; render(); }
+          active.step = i;
+          lightStep(d.events, i);
+          const e = d.events[i];
+          Snd.load().then(() => Snd.pluck(U.OPEN[e.s] + e.f, Snd.ensure().currentTime + 0.02, 0.34, 1.4));
+          return;
+        }
         if (act === 'drill-play') {
           if (Player.on) { Player.stop(); active.slotIdx = -1; render(); return; }
           if (listening) { listening = false; liveCheck = null; await Mic.stop(); }
@@ -610,10 +641,8 @@
               click: true,
               onSlot: (idx) => {
                 active.slotIdx = idx;
-                document.querySelectorAll('[data-tab-idx]').forEach((el) => el.classList.toggle('on', Number(el.dataset.tabIdx) === idx));
-                // Keep the lit step visible inside the strip without scrolling the page.
-                const strip = document.querySelector('.step-strip'), cur = strip && strip.querySelector('.step.on');
-                if (cur) strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
+                active.step = idx;
+                lightStep(d.events, idx);
               },
             });
           } else if (d.demo) {
@@ -628,6 +657,7 @@
             ? { k: 'strum', n: 12, even: true, chords: active.muted ? [] : [active.chordId || d.chord || 'C'] }
             : { k: 'strum', n: 8, even: false });
           liveCheck = makeCheck(spec);
+          if (liveCheck.k === 'notes') { active.step = 0; active.slotIdx = -1; }
           try {
             listening = true; frameN = 0; active.msg = '';
             render();
@@ -650,6 +680,11 @@
               if (++frameN % 3 === 0) {
                 const box = document.querySelector('#v2-live');
                 if (box) box.innerHTML = drillLiveText(liveCheck);
+                // The step cursor follows what the mic has verified so far.
+                if (liveCheck.k === 'notes' && d.events && liveCheck.i < d.events.length && liveCheck.i !== active.step) {
+                  active.step = liveCheck.i;
+                  lightStep(d.events, active.step);
+                }
               }
             }, false);
           } catch {

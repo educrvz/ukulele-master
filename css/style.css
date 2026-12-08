@@ -776,18 +776,28 @@ details summary { cursor: pointer; font-weight: 800; }
 .tab-cur { fill: var(--sun-soft); }
 .tab-rh { fill: var(--soft); font: 800 12px var(--body); text-anchor: middle; }
 .pima-pill { font-size: .78rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 4px 10px; border-radius: 99px; }
-.step-hint { text-align: center; margin: 6px 0 4px; font-size: .8rem; line-height: 1.3; }
+/* Step cursor: one note is always "play this now" */
+.step-now { display: flex; align-items: center; gap: 6px; margin: 8px 0 6px; }
+.step-now p { flex: 1; margin: 0; text-align: center; font-size: .95rem; line-height: 1.3; }
+.step-now small { display: block; font-size: .78rem; color: var(--soft); }
+.step-count { display: inline-block; min-width: 2.6em; padding: 1px 6px; margin-right: 2px; border-radius: 99px; background: var(--coral); color: #fff; font-size: .8rem; }
+.step-arrow { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer; }
 .step-strip { list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 6px; overflow-x: auto; scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { .step-strip { scroll-behavior: auto; } }
-.step { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); transition: background .12s, border-color .12s; }
-.step b { display: block; font-size: .9rem; }
-.step small { display: block; font-size: .74rem; color: var(--soft); line-height: 1.25; }
+.step { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px 4px 6px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: .85rem; white-space: nowrap; cursor: pointer; transition: background .12s, border-color .12s; }
 .step-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; background: var(--sea-soft); color: var(--sea); }
 .step.on { background: var(--sun-soft); border-color: var(--coral); }
 .step.on .step-n { background: var(--coral); color: #fff; }
-.nk-ev.on circle, .tab-ev.on .tab-dot { stroke: var(--coral); stroke-width: 4; }
-.tab-ev.on .tab-dot { fill: var(--coral); }
-@media (prefers-reduced-motion: reduce) { .step { transition: none; } }
+/* Diagram: the current note glows, the rest fade back */
+.stepper .nk-ev, .stepper .tab-ev { transition: opacity .12s; }
+.stepper .nk-ev:not(.on), .stepper .tab-ev:not(.on) { opacity: .35; }
+.nk-ev.on .nk-dot, .nk-ev.on .dg-open, .tab-ev.on .tab-dot { stroke: var(--coral); stroke-width: 4; }
+.tab-ev .tab-cur { fill: transparent; }
+.tab-ev.on .tab-cur { fill: var(--sun-soft); }
+.nk-ord-bg { fill: var(--card); stroke: var(--ink); stroke-width: 1; }
+.nk-ord { fill: var(--ink); font: 800 9px var(--body); text-anchor: middle; }
+.nk-ev.on .nk-ord-bg { fill: var(--coral); stroke: var(--coral); }
+.nk-ev.on .nk-ord { fill: #fff; }
+@media (prefers-reduced-motion: reduce) { .step, .stepper .nk-ev, .stepper .tab-ev { transition: none; } .step-strip { scroll-behavior: auto; } }
 .live-box { text-align: center; padding: 6px 10px; background: var(--sea-soft); border-radius: 12px; font-size: .9rem; }
 
 /* Note Hunter */
