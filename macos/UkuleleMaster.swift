@@ -32,20 +32,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         let payload = String(text.dropFirst(clipMark.count))
         guard let data = try? JSONSerialization.data(withJSONObject: [payload]),
               let arrayLiteral = String(data: data, encoding: .utf8) else { return false }
-        pb.clearContents()
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
-        ucc.addUserScript(WKUserScript(source: "window.__ukeImportAll = \(arrayLiteral)[0];",
+        // Only the app's own page may take it. A Vercel sign-in page can come first (the deployment is protected);
+        // the script stays installed through sign-in and is removed once the app page itself has loaded.
+        ucc.addUserScript(WKUserScript(source: "if (location.hostname === '\(homeURL.host!)') window.__ukeImportAll = \(arrayLiteral)[0];",
                                        injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        importInFlight = true
         let stamp = Int(Date().timeIntervalSince1970 * 1000)
         webView.load(URLRequest(url: URL(string: homeURL.absoluteString + "?import=\(stamp)")!))
         window.makeKeyAndOrderFront(nil)
         return true
     }
 
-    // The injected payload is for one page load only; a later reload must not import again.
+    // The injected payload is for one load of the app page only; a later reload must not import again.
+    // The clipboard is cleared only then, so a sign-in detour or a quit before it loses nothing.
+    private var importInFlight = false
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard importInFlight, webView.url?.host == homeURL.host else { return }
+        importInFlight = false
         webView.configuration.userContentController.removeAllUserScripts()
+        let pb = NSPasteboard.general
+        if pb.string(forType: .string)?.hasPrefix(clipMark) == true { pb.clearContents() }
     }
 
     // MARK: - Progress hand-off from the Brave web-app: ukulelemaster://import#<url-encoded JSON>

@@ -19,7 +19,9 @@ APP_TMP="$TMP_DIR/Ukulele Master.app"
 mkdir -p "$APP_TMP/Contents/MacOS" "$APP_TMP/Contents/Resources"
 
 # 1. Compile native Swift binary
-swiftc -O \
+# Pin the deployment target: without it swiftc uses the SDK's newest macOS (28.0 on 2026-12-09), and
+# LaunchServices refuses to open the app on older systems (error -10825), even though running the binary works.
+swiftc -O -target "$(uname -m)-apple-macos13.0" \
   -framework Cocoa \
   -framework WebKit \
   -framework UniformTypeIdentifiers \
