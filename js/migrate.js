@@ -21,7 +21,7 @@
      desktop (Space); the Mac app does not. The Brave copy sends all learners' progress through
      ukulelemaster://import#<json>; the Mac app reloads this page with #uke-import-all=<json>. Runs before any
      script reads storage, so the learner's state is in place before the app starts. */
-  const KEYS = /^uke-master-v1(-theo|-nino)?$/;
+  const KEYS = /^uke-master-v1(-theo|-nino|-amanda)?$/;
   globalThis.UkeTransfer = {
     keys: () => Object.keys(localStorage).filter((k) => KEYS.test(k)),
     url() {

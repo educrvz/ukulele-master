@@ -123,6 +123,16 @@ with sync_playwright() as p:
     page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
     assert page.evaluate('__uke.S().goal.title') == 'We Are the Champions'
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
+    # Amanda (adult beginner): own key, starts on Marisa Monte's Ainda Bem in Portuguese, touches nobody else.
+    others = page.evaluate("['uke-master-v1','uke-master-v1-theo','uke-master-v1-nino'].map(k => localStorage.getItem(k))")
+    page.select_option('#profile', 'amanda')
+    page.wait_for_function("window.__uke && UkeProfile.id === 'amanda'")
+    assert page.evaluate('__uke.S().goal.title') == 'Ainda Bem'
+    assert page.evaluate('__uke.S().goal.artist') == 'Marisa Monte'
+    assert page.evaluate('__uke.S().lang') == 'pt'
+    assert page.evaluate("[...new Set(__uke.S().goal.song.sections.flatMap(s => s.bars.flat()))].sort().join()") == 'Am,Dm,E7,F,G'
+    assert page.evaluate("JSON.parse(localStorage.getItem('uke-master-v1-amanda')).appliedSetups.includes('amanda-ainda-bem-2026-12-09')")
+    assert page.evaluate("['uke-master-v1','uke-master-v1-theo','uke-master-v1-nino'].map(k => localStorage.getItem(k))") == others
     assert not errors, errors
     browser.close()
-print('All profile checks passed: Edu 12/18, Theo & Nino isolated (songs/check-ins/recordings/reload/tabs/backups/offline).')
+print('All profile checks passed: Edu 12/18, Theo, Nino & Amanda isolated (songs/check-ins/recordings/reload/tabs/backups/offline).')

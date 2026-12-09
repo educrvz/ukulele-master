@@ -177,7 +177,7 @@ body.has-nav .tpad { min-height: 68px; }
 .song-pill-txt small { flex: none; font-size: .74rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 1px 7px; border-radius: 99px; }
 .song-pill-chev { color: var(--soft); font-size: .78rem; flex: none; }
 .meta { display: flex; gap: 6px; align-items: center; flex: none; }
-#profile { width: 76px; min-height: 44px; padding: 0 8px; border: 1px solid var(--sea); border-radius: 16px; background: var(--sea-soft); color: var(--ink); font: 800 .88rem var(--body); }
+#profile { width: 92px; min-height: 44px; padding: 0 8px; border: 1px solid var(--sea); border-radius: 16px; background: var(--sea-soft); color: var(--ink); font: 800 .88rem var(--body); }
 @media (max-width: 420px) {
   .song-pill { flex: 1; padding: 5px 8px; gap: 3px; }
   .song-pill img { display: none; }

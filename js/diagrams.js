@@ -256,7 +256,7 @@
 
   /* ───────── Visual Island Adventure Learning Path (Song Roadmap, 4 Pillars & Kid Play Lab)
      opts: { theme: 'island'|'hands'|'neck'|'groove'|'instrumental', goalText, progressText,
-             profileId: 'edu'|'theo'|'nino', nodes: [{ label, short, status: 'done'|'mastered'|'current'|'todo',
+             profileId: 'edu'|'theo'|'nino'|'amanda', nodes: [{ label, short, status: 'done'|'mastered'|'current'|'todo',
              attrs: 'data-goal-act="..."', color?: '#...' }], allDone?: bool } */
   function adventurePath(opts) {
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -317,10 +317,13 @@
 
     // Helper: cute cartoon learner avatar standing on current stone
     const avatar = (x, y, pid) => {
-      const shirt = pid === 'theo' ? '#5c3cc4' : pid === 'nino' ? '#e85334' : '#0c8b86';
-      const hair = pid === 'nino' ? '#4a2c17' : '#1b1d24';
+      const shirt = pid === 'theo' ? '#5c3cc4' : pid === 'nino' ? '#e85334' : pid === 'amanda' ? '#d6336c' : '#0c8b86';
+      const hair = pid === 'nino' || pid === 'amanda' ? '#4a2c17' : '#1b1d24';
       const glasses = pid === 'theo' || pid === 'edu'
         ? `<circle cx="-5.5" cy="-35" r="4.5" fill="none" stroke="#1b1d24" stroke-width="1.6"/><circle cx="5.5" cy="-35" r="4.5" fill="none" stroke="#1b1d24" stroke-width="1.6"/><line x1="-1" y1="-35" x2="1" y2="-35" stroke="#1b1d24" stroke-width="1.5"/>`
+        : '';
+      const longHair = pid === 'amanda'
+        ? `<path d="M-13 -40 Q-16 -26 -12 -20 L-8 -22 Q-11 -30 -9 -38 Z" fill="${hair}"/><path d="M13 -40 Q16 -26 12 -20 L8 -22 Q11 -30 9 -38 Z" fill="${hair}"/>`
         : '';
       const cap = pid === 'nino'
         ? `<path d="M-13 -41 Q0 -52 13 -41 Z" fill="#e85334"/><rect x="-2" y="-42" width="16" height="3.5" rx="1.8" fill="#c43d22"/>`
@@ -334,7 +337,7 @@
         <rect x="-11" y="-26" width="22" height="16" rx="7" fill="${shirt}"/>
         <circle cx="0" cy="-18" r="3" fill="#ffd447"/>
         <circle cx="0" cy="-35" r="12" fill="#ffd25a" stroke="#d9a42b" stroke-width="1"/>
-        ${cap}
+        ${cap}${longHair}
         <circle cx="-4.8" cy="-35" r="1.8" fill="#1b1d24"/><circle cx="4.8" cy="-35" r="1.8" fill="#1b1d24"/>
         <path d="M-4 -29.5 Q0 -26.5 4 -29.5" stroke="#7c3e10" stroke-width="1.6" stroke-linecap="round" fill="none"/>
         ${glasses}

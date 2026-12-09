@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.3.0';
+  const VERSION = '5.5.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -91,6 +91,20 @@
     S.goal.date = '2026-12-31';
     S.lang = S.lang || 'en'; S.onboarded = true;
     (S.appliedSetups ||= []).push(ninoSetup);
+    save();
+  }
+
+  // Edu's request (2026-12-09): new learner Amanda, an adult absolute beginner. Her song is Marisa Monte's
+  // "Ainda Bem" (ukulele chart in Am: Am, F, G, E7, Dm). Start her on it in Portuguese. Apply once.
+  const amandaSetup = 'amanda-ainda-bem-2026-12-09';
+  if (profile.id === 'amanda' && !S.appliedSetups?.includes(amandaSetup)) {
+    if (!S.goal) {
+      const song = SongGoal.parseSong(SONG_CATALOG.find((s) => s.title === 'Ainda Bem' && s.artist === 'Marisa Monte'));
+      S.goal = { title: song.title, artist: song.artist, date: '2027-03-31', minutes: 10,
+        skill: { tune: false, strum: false, chords: [] }, song, mastery: {}, history: [], tunedOn: null };
+    }
+    S.lang = S.lang || 'pt'; S.onboarded = true;
+    (S.appliedSetups ||= []).push(amandaSetup);
     save();
   }
 
@@ -231,6 +245,7 @@
       ['edu', '🎸', 'Edu', T('Mastery', 'Maestria')],
       ['theo', '🦖', 'Theo', T('1→2 Fingers', '1→2 Dedos')],
       ['nino', '🚀', 'Nino', T('1 Finger', '1 Dedo')],
+      ['amanda', '🌻', 'Amanda', T('Beginner', 'Iniciante')],
     ];
     const shortPillar = (p) => ({
       hands: T('Hands & Frets', 'Mãos e Casas'),
@@ -460,7 +475,7 @@
       </article>
       ${/Macintosh/.test(navigator.userAgent) && window.UkeTransfer && !UkeTransfer.inMacApp() ? `<article class="card compact-card" id="mac-move">
         <h3>${T('Move to the Mac app', 'Mudar para o app do Mac')}</h3>
-        <p class="hint">${T('The Mac app stays on one desktop. This sends Edu’s, Theo’s and Nino’s progress to it in one step. Voice recordings stay here.', 'O app do Mac fica em uma só mesa. Isto envia o progresso do Edu, do Theo e do Nino de uma vez. As gravações de voz ficam aqui.')}</p>
+        <p class="hint">${T('The Mac app stays on one desktop. This sends everyone’s progress (Edu, Theo, Nino and Amanda) to it in one step. Voice recordings stay here.', 'O app do Mac fica em uma só mesa. Isto envia o progresso de todos (Edu, Theo, Nino e Amanda) de uma vez. As gravações de voz ficam aqui.')}</p>
         <button type="button" class="btn sm" data-act="movemac">${T('Move my progress to the Mac app', 'Levar meu progresso para o app do Mac')}</button>
       </article>` : ''}
       <article class="card compact-card">

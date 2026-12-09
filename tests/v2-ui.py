@@ -121,7 +121,7 @@ with sync_playwright() as p:
       const u = document.querySelector('.nav-users').getBoundingClientRect();
       const s = document.querySelector('.nav-sub').getBoundingClientRect();
       const topProf = getComputedStyle(document.querySelector('#profile')).display;
-      return r.left === 0 && r.width >= 200 && r.height >= 700 && u.bottom <= s.top + 2 && document.querySelectorAll('.nav-user').length === 3 && topProf === 'none';
+      return r.left === 0 && r.width >= 200 && r.height >= 700 && u.bottom <= s.top + 2 && document.querySelectorAll('.nav-user').length === 4 && topProf === 'none';
     })()"""))
     check('desktop sidebar shows 4 Skills pillar subsections with live levels', pg.locator('.nav-sublist .nav-pill-item').count() == 4 and '1/8' in pg.locator('.nav-pill-item[data-pillar="groove"]').inner_text())
     pg.click('.nav-pill-item[data-pillar="hands"]')
