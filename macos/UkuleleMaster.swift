@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         buildMenu()
         buildWindow()
         if !loadClipboardImport() {
-            webView.load(URLRequest(url: importURL(pendingImport) ?? homeURL))
+            webView.load(URLRequest(url: importURL(pendingImport) ?? startURL()))
         }
         pendingImport = nil
         NSApp.activate(ignoringOtherApps: true)
@@ -25,6 +25,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     // "UKE-IMPORT-ALL:<json>" to the clipboard. On launch, on the link and on reopen, the app takes it,
     // clears it from the clipboard, and hands it to js/migrate.js as window.__ukeImportAll before any page script.
     private let clipMark = "UKE-IMPORT-ALL:"
+
+    // The deployment is behind Vercel Authentication. With the local access key (Info.plist UKVercelBypass, added by
+    // build-macos-app.sh from a file outside Git), Vercel sets its access cookie and redirects to "/", so no sign-in.
+    private func startURL() -> URL {
+        guard let key = Bundle.main.object(forInfoDictionaryKey: "UKVercelBypass") as? String, !key.isEmpty,
+              var c = URLComponents(url: homeURL, resolvingAgainstBaseURL: false) else { return homeURL }
+        c.queryItems = [URLQueryItem(name: "x-vercel-protection-bypass", value: key),
+                        URLQueryItem(name: "x-vercel-set-bypass-cookie", value: "true")]
+        return c.url ?? homeURL
+    }
     @discardableResult
     private func loadClipboardImport() -> Bool {
         let pb = NSPasteboard.general
@@ -39,8 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         ucc.addUserScript(WKUserScript(source: "if (location.hostname === '\(homeURL.host!)') window.__ukeImportAll = \(arrayLiteral)[0];",
                                        injectionTime: .atDocumentStart, forMainFrameOnly: true))
         importInFlight = true
-        let stamp = Int(Date().timeIntervalSince1970 * 1000)
-        webView.load(URLRequest(url: URL(string: homeURL.absoluteString + "?import=\(stamp)")!))
+        webView.load(URLRequest(url: startURL()))  // always a full page load, so js/migrate.js runs
         window.makeKeyAndOrderFront(nil)
         return true
     }
@@ -102,7 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.uiDelegate = self
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 UkuleleMasterMac/5.5"
+        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 UkuleleMasterMac/5.6"
 
         let rect = NSRect(x: 0, y: 0, width: 1180, height: 820)
         window = NSWindow(

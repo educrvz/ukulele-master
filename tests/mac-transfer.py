@@ -51,7 +51,7 @@ with sync_playwright() as p:
     check('Mac app hides the move button', m.locator('[data-act="movemac"]').count() == 0)
 
     # 3. Sending again over different local progress asks first; declining keeps the Mac app's progress.
-    m.evaluate("localStorage.setItem('uke-master-v1-nino', JSON.stringify({ lang: 'pt', newer: true }))")
+    m.evaluate("localStorage.setItem('uke-master-v1-nino', JSON.stringify({ lang: 'pt', onboarded: true, newer: true }))")
     m.once('dialog', lambda d: d.dismiss())
     imp += 1; m.goto(base + f'?date=2026-12-08&import={imp}#uke-import-all=' + payload)
     m.wait_for_function('window.__uke')
@@ -72,6 +72,9 @@ with sync_playwright() as p:
     mac2 = browser.new_context(viewport={'width': 1180, 'height': 820}, user_agent=MAC_UA)
     mac2.add_init_script('window.__ukeImportAll = ' + json.dumps(clip[len('UKE-IMPORT-ALL:'):]) + ';')
     m2 = mac2.new_page()
+    # The Mac app was opened once before the move: Edu's key holds a blank, never-onboarded state. No prompt for that.
+    m2.goto(base + '?date=2026-12-08'); m2.wait_for_function('window.__uke')
+    m2.on('dialog', lambda d: (_ for _ in ()).throw(AssertionError('unexpected replace prompt for a blank learner')))
     m2.goto(base + '?date=2026-12-08&import=99')
     m2.wait_for_function('window.__uke')
     got2 = m2.evaluate("() => Object.fromEntries(['uke-master-v1','uke-master-v1-theo','uke-master-v1-nino'].map(k => [k, localStorage.getItem(k)]))")

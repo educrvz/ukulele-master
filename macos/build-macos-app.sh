@@ -65,9 +65,9 @@ cat > "$APP_TMP/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>5.5.0</string>
+  <string>5.6.0</string>
   <key>CFBundleVersion</key>
-  <string>550</string>
+  <string>560</string>
   <key>LSApplicationCategoryType</key>
   <string>public.app-category.music</string>
   <key>LSMinimumSystemVersion</key>
@@ -88,6 +88,16 @@ cat > "$APP_TMP/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+
+# 3b. Vercel access key (Deployment Protection "automation bypass") so the app opens without a Vercel sign-in.
+# Read from a local file that is never committed; the repo is public. See docs/RUNBOOK.md secrets table.
+BYPASS_FILE="${UKE_BYPASS_FILE:-$HOME/.config/ukulele-master/vercel-bypass}"
+if [ -s "$BYPASS_FILE" ]; then
+  /usr/libexec/PlistBuddy -c "Add :UKVercelBypass string $(tr -d '[:space:]' < "$BYPASS_FILE")" "$APP_TMP/Contents/Info.plist"
+  echo "Vercel access key added (no sign-in needed)."
+else
+  echo "No Vercel access key at $BYPASS_FILE: the app will show the Vercel sign-in."
+fi
 
 # 4. Ad-hoc sign so macOS Gatekeeper / microphone TCC permissions persist cleanly
 codesign --force --deep --sign - "$APP_TMP"

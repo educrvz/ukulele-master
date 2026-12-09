@@ -42,7 +42,9 @@
     try {
       const { stores } = JSON.parse(injected || decodeURIComponent(location.hash.slice('#uke-import-all='.length)));
       const incoming = Object.entries(stores || {}).filter(([k, v]) => KEYS.test(k) && typeof v === 'string' && JSON.parse(v));
-      const clash = incoming.some(([k, v]) => localStorage.getItem(k) && localStorage.getItem(k) !== v);
+      // A never-used learner (opened once, no song chosen) is not progress worth asking about.
+      const blank = (s) => { try { const o = JSON.parse(s); return !o.onboarded && !o.goal && !(o.log || []).length; } catch { return false; } };
+      const clash = incoming.some(([k, v]) => { const cur = localStorage.getItem(k); return cur && cur !== v && !blank(cur); });
       if (incoming.length && (!clash || confirm('Replace the progress already in this app with the progress you just sent?\n\nSubstituir o progresso que já está neste app pelo progresso que você acabou de enviar?'))) {
         incoming.forEach(([k, v]) => localStorage.setItem(k, v));
         sessionStorage.setItem('uke-transfer-done', String(incoming.length));
