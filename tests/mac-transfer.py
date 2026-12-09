@@ -1,7 +1,7 @@
 """Brave web-app -> native Mac app progress hand-off (2026-12-08).
 Builds ukulelemaster://import#... in one browser context (the Brave side) and replays it as
 #uke-import-all=... in a fresh context (the Mac app side): all three learners must arrive intact."""
-import sys
+import json, sys
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright
 
@@ -61,7 +61,24 @@ with sync_playwright() as p:
     m.wait_for_function('window.__uke')
     check('accepting replaces it', m.evaluate("localStorage.getItem('uke-master-v1-nino')") == stores['uke-master-v1-nino'])
 
-    # 4. A broken hand-off changes nothing.
+    # 4. Clipboard hand-off (v5.5): Brave drops long ukulelemaster:// links, so the button copies
+    #    "UKE-IMPORT-ALL:<json>" and the Mac app injects it as window.__ukeImportAll before page scripts run.
+    brave.grant_permissions(['clipboard-read', 'clipboard-write'], origin=base.rstrip('/'))
+    pg.route('ukulelemaster://**', lambda r: r.abort())
+    pg.locator('[data-act="movemac"]').click()
+    pg.wait_for_function("document.querySelector('#toast').textContent.includes('copied')")
+    clip = pg.evaluate('navigator.clipboard.readText()')
+    check('button copies all learners to the clipboard with the marker', clip.startswith('UKE-IMPORT-ALL:') and clip[len('UKE-IMPORT-ALL:'):] == pg.evaluate('UkeTransfer.payload()'))
+    mac2 = browser.new_context(viewport={'width': 1180, 'height': 820}, user_agent=MAC_UA)
+    mac2.add_init_script('window.__ukeImportAll = ' + json.dumps(clip[len('UKE-IMPORT-ALL:'):]) + ';')
+    m2 = mac2.new_page()
+    m2.goto(base + '?date=2026-12-08&import=99')
+    m2.wait_for_function('window.__uke')
+    got2 = m2.evaluate("() => Object.fromEntries(['uke-master-v1','uke-master-v1-theo','uke-master-v1-nino'].map(k => [k, localStorage.getItem(k)]))")
+    check('injected clipboard payload imports all learners byte-for-byte', got2 == stores)
+    check('Mac app says the progress arrived', 'moved' in m2.evaluate("document.querySelector('#toast').textContent").lower() or 'trazido' in m2.evaluate("document.querySelector('#toast').textContent").lower())
+
+    # 5. A broken hand-off changes nothing.
     before = m.evaluate("localStorage.getItem('uke-master-v1')")
     imp += 1; m.goto(base + f'?date=2026-12-08&import={imp}#uke-import-all=' + quote('{"stores":{"uke-master-v1":"not json'))
     m.wait_for_function('window.__uke')

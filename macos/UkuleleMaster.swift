@@ -13,15 +13,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
         buildWindow()
-        webView.load(URLRequest(url: importURL(pendingImport) ?? homeURL))
+        if !loadClipboardImport() {
+            webView.load(URLRequest(url: importURL(pendingImport) ?? homeURL))
+        }
         pendingImport = nil
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: - Progress hand-off through the clipboard (v5.5, 2026-12-09)
+    // Brave silently drops a ukulelemaster:// link that carries a large payload, so the Brave copy now copies
+    // "UKE-IMPORT-ALL:<json>" to the clipboard. On launch, on the link and on reopen, the app takes it,
+    // clears it from the clipboard, and hands it to js/migrate.js as window.__ukeImportAll before any page script.
+    private let clipMark = "UKE-IMPORT-ALL:"
+    @discardableResult
+    private func loadClipboardImport() -> Bool {
+        let pb = NSPasteboard.general
+        guard let text = pb.string(forType: .string), text.hasPrefix(clipMark) else { return false }
+        let payload = String(text.dropFirst(clipMark.count))
+        guard let data = try? JSONSerialization.data(withJSONObject: [payload]),
+              let arrayLiteral = String(data: data, encoding: .utf8) else { return false }
+        pb.clearContents()
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+        ucc.addUserScript(WKUserScript(source: "window.__ukeImportAll = \(arrayLiteral)[0];",
+                                       injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let stamp = Int(Date().timeIntervalSince1970 * 1000)
+        webView.load(URLRequest(url: URL(string: homeURL.absoluteString + "?import=\(stamp)")!))
+        window.makeKeyAndOrderFront(nil)
+        return true
+    }
+
+    // The injected payload is for one page load only; a later reload must not import again.
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.configuration.userContentController.removeAllUserScripts()
     }
 
     // MARK: - Progress hand-off from the Brave web-app: ukulelemaster://import#<url-encoded JSON>
     // The page (js/migrate.js) reads #uke-import-all=<same payload> before the app starts.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let url = urls.first(where: { $0.scheme?.lowercased() == "ukulelemaster" }) else { return }
+        if webView != nil, loadClipboardImport() { return }  // cold launch: applicationDidFinishLaunching checks it
         let raw = url.absoluteString
         guard let hash = raw.firstIndex(of: "#") else { return }
         let payload = String(raw[raw.index(after: hash)...])
@@ -42,6 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if loadClipboardImport() { return true }
         if !flag {
             window.makeKeyAndOrderFront(nil)
         }
@@ -62,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.uiDelegate = self
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 UkuleleMasterMac/5.4"
+        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15 UkuleleMasterMac/5.5"
 
         let rect = NSRect(x: 0, y: 0, width: 1180, height: 820)
         window = NSWindow(

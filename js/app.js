@@ -671,12 +671,18 @@
       try { await navigator.clipboard.writeText(txt); toast(T('Report copied.', 'Relatório copiado.')); }
       catch (e) { const el = $('#shmsg'); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
     },
-    movemac() {
+    async movemac() {
       save();
-      const url = UkeTransfer.url();
-      if (url.length > 1800000) { toast(T('Too much to send in one step. Use Export backup instead.', 'Grande demais para enviar de uma vez. Use Exportar cópia.')); return; }
-      location.href = url;
-      toast(T('Opening the Mac app… If it shows your progress, you can close this window.', 'Abrindo o app do Mac… Se ele mostrar seu progresso, pode fechar esta janela.'));
+      const text = UkeTransfer.clip();
+      let copied = false;
+      try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { copied = document.execCommand('copy'); } catch (e2) {}
+        ta.remove();
+      }
+      if (!copied) { toast(T('Could not copy your progress. Use Export backup instead.', 'Não consegui copiar seu progresso. Use Exportar cópia.')); return; }
+      location.href = 'ukulelemaster://import';
+      toast(T('Progress copied. Now open Ukulele Master from Applications or the Dock: it picks it up by itself.', 'Progresso copiado. Agora abra o Ukulele Master pelos Aplicativos ou pelo Dock: ele pega o progresso sozinho.'), { label: 'OK', run() {}, sticky: true });
     },
     export() {
       const a = document.createElement('a');

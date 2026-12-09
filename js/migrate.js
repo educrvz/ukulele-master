@@ -24,16 +24,23 @@
   const KEYS = /^uke-master-v1(-theo|-nino|-amanda)?$/;
   globalThis.UkeTransfer = {
     keys: () => Object.keys(localStorage).filter((k) => KEYS.test(k)),
-    url() {
+    payload() {
       const stores = {};
       this.keys().forEach((k) => { stores[k] = localStorage.getItem(k); });
-      return 'ukulelemaster://import#' + encodeURIComponent(JSON.stringify({ v: 1, stores }));
+      return JSON.stringify({ v: 1, stores });
     },
+    url() { return 'ukulelemaster://import#' + encodeURIComponent(this.payload()); },
+    // Brave silently drops a ukulelemaster:// link that carries a large payload (seen 2026-12-09: nothing launched).
+    // So the progress travels on the clipboard; the link only wakes the app, which reads and clears the clipboard.
+    clip() { return this.MARK + this.payload(); },
+    MARK: 'UKE-IMPORT-ALL:',
     inMacApp: () => /UkuleleMasterMac\//.test(navigator.userAgent),
   };
-  if (location.hash.startsWith('#uke-import-all=')) {
+  // The Mac app injects the clipboard payload as window.__ukeImportAll (UkuleleMaster.swift); older builds use the hash.
+  const injected = typeof globalThis.__ukeImportAll === 'string' ? globalThis.__ukeImportAll : null;
+  if (injected || location.hash.startsWith('#uke-import-all=')) {
     try {
-      const { stores } = JSON.parse(decodeURIComponent(location.hash.slice('#uke-import-all='.length)));
+      const { stores } = JSON.parse(injected || decodeURIComponent(location.hash.slice('#uke-import-all='.length)));
       const incoming = Object.entries(stores || {}).filter(([k, v]) => KEYS.test(k) && typeof v === 'string' && JSON.parse(v));
       const clash = incoming.some(([k, v]) => localStorage.getItem(k) && localStorage.getItem(k) !== v);
       if (incoming.length && (!clash || confirm('Replace the progress already in this app with the progress you just sent?\n\nSubstituir o progresso que já está neste app pelo progresso que você acabou de enviar?'))) {
@@ -41,6 +48,7 @@
         sessionStorage.setItem('uke-transfer-done', String(incoming.length));
       }
     } catch { /* Incomplete hand-off: keep what is already here. */ }
+    delete globalThis.__ukeImportAll;
     const q = new URLSearchParams(location.search); q.delete('import');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
   }
