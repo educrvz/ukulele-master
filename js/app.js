@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.5.0';
+  const VERSION = '5.7.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);

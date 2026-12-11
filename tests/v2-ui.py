@@ -149,7 +149,7 @@ with sync_playwright() as p:
     pg.click('[data-v2-act="pick-kid-song"][data-title="O Sapo Não Lava o Pé"]')
     check('Nino switches to 1-finger Brazilian song cleanly', pg.evaluate("__uke.S().goal.title === 'O Sapo Não Lava o Pé'"))
 
-    # Switch to Theo via desktop bottom sidebar switcher -> check One Love & Blue+Green=F game
+    # Switch to Theo via desktop bottom sidebar switcher -> check One Love North Star, Beginner Ladder, 1-tap Level Up, Easier/Harder/Skip & Blue+Green=F game
     pg.set_viewport_size({'width': 1280, 'height': 860})
     pg.click('.nav-user[data-profile="theo"]')
     pg.wait_for_url('**profile=theo')
@@ -157,8 +157,58 @@ with sync_playwright() as p:
     check('sidebar user switcher switches to Theo on One Love', pg.evaluate("__uke.S().goal.title === 'One Love'"))
     pg.set_viewport_size({'width': 390, 'height': 844})
     pg.click('[data-goal-act="tune-self"]')
+
+    # Beginner ladder order: hold -> pluck 1 string -> open -> press-how -> 1-finger notes -> melody -> downstrum -> 1-finger chords BEFORE 2-finger chords
+    check('Theo ladder puts 1-finger notes & 1-finger chords before 2-finger chords', pg.evaluate("""(() => {
+      const steps = SongGoal.songSteps(__uke.S().goal, { kid: true });
+      const idx = (id) => steps.findIndex(s => s.id === id);
+      return idx('hold') === 0 && idx('pluck-one') === 1 && idx('press-how') === 3
+        && idx('note:e1') < idx('chord:C') && idx('melody:1f') < idx('chord:C')
+        && idx('chord:C') < idx('chord:F') && idx('chord:Am') < idx('chord:F') && idx('chord:F') < idx('chord:G6');
+    })()"""))
+    check('Theo lesson has Easier, Skip, Harder controls & 1-tap Level Up', pg.locator('[data-goal-act="step-prev"]').count() == 1 and pg.locator('[data-goal-act="step-skip"]').count() == 1 and pg.locator('[data-goal-act="step-next"]').count() == 1 and pg.locator('[data-goal-act="next-hold"]').count() == 1)
+    check_no_scroll(pg, 'Theo Level 1 (Hold)')
+
+    # 1-tap Level Up on Level 1 -> Level-Up celebration -> Next Level -> Pluck 1 string (A)
+    pg.click('[data-goal-act="next-hold"]')
+    check('1-tap Level Up shows instant LEVEL UP celebration', pg.locator('.stage-kid-reward').count() == 1 and 'LEVEL UP' in pg.locator('.kid-lv-title').inner_text())
+    check_no_scroll(pg, 'Theo Level Up Celebration')
+    pg.click('[data-goal-act="continue"]')
+    check('Level 2 is Pluck 1 string: A (Lá)', 'Pluck 1 string' in pg.locator('.lesson-title').inner_text())
+    check_no_scroll(pg, 'Theo Level 2 (Pluck 1 string)')
+
+    # Complete Level 2 & Level 3 -> Mini-Goal 1 Unlocked!
+    pg.click('[data-goal-act="kid-complete"]')
+    pg.click('[data-goal-act="continue"]')
+    pg.click('[data-goal-act="kid-complete"]')
+    check('Finishing 3 starter levels unlocks Mini-Goal trophy', 'Mini-Goal Unlocked' in pg.locator('.kid-lv-title').inner_text())
+    pg.click('[data-goal-act="continue"]')
+    check('Level 4 is How to press 1 note with press guide SVG', 'How to press 1 note' in pg.locator('.lesson-title').inner_text() and pg.locator('svg.press-guide').count() == 1)
+    check_no_scroll(pg, 'Theo Level 4 (How to press 1 note)')
+
+    # Step Harder -> Note E1 (Green) -> Step Harder x3 -> 3-note tune -> Step Easier back -> Skip
+    pg.click('[data-goal-act="step-next"]')
+    check('Harder button moves to 1-Finger Note F (Green)', 'F (Fá)' in pg.locator('.lesson-title').inner_text() and 'Green' in pg.locator('.note-card').inner_text())
+    check_no_scroll(pg, 'Theo Level 5 (1-Finger Note Green)')
+    pg.click('[data-goal-act="step-prev"]')
+    check('Easier button moves back to How to press 1 note', 'How to press 1 note' in pg.locator('.lesson-title').inner_text())
+    pg.click('[data-goal-act="step-skip"]')
+    check('Skip marks exercise skipped and advances cleanly', pg.evaluate("__uke.S().goal.skipped['press-how'] === true") and 'F (Fá)' in pg.locator('.lesson-title').inner_text())
+
+    # Jump to 3-note tune & verify zero scroll, plus Song Plan North Star & Mini-Goal cards
+    pg.click('#top-song')
+    check('Theo Song Plan shows North Star framing & Mini-Goal cards', 'north star' in pg.locator('.sheet-song-hero').inner_text().lower() and pg.locator('.ms-card').count() == 5)
+    pg.locator('.ap-node[data-goal-act="jump-step"][data-step="melody:1f"]').click()
+    check('3-note tune renders 3 tappable note pills', pg.locator('.mel-pill').count() == 3)
+    check_no_scroll(pg, 'Theo Level 8 (3-note tune)')
+
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
     check('Theo Kid Builder includes Blue+Green=F bridge game', pg.locator('.drill-row[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').count() == 1)
+    pg.locator('.drill-row[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').click()
+    check('Kid Mini-Game has Easier switcher to step down from 2-finger game', pg.locator('.v2-steppers [data-v2-act="open-kidgame"]').count() >= 1)
+    pg.locator('.v2-steppers [data-v2-act="open-kidgame"]').first.click()
+    check('Easier button in Kid Mini-Game steps down cleanly', 'red light' in pg.locator('.v2-bar').inner_text().lower())
+    pg.click('[data-v2-act="close"]')
 
     check('no page errors', not errors, str(errors))
     browser.close()

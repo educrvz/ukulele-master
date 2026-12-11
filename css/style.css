@@ -900,3 +900,93 @@ details summary { cursor: pointer; font-weight: 800; }
 @keyframes apPulse { 0%, 100% { opacity: .95; transform: scale(1); } 50% { opacity: .35; transform: scale(1.16); } }
 .ap-list-toggle { margin-top: 8px; }
 .ap-list-toggle summary { font-size: .84rem; color: var(--soft); padding: 4px 2px; }
+
+/* ───────── Step Easier / Skip / Harder controls + Kid Beginner Ladder & Level-Up */
+.step-ctrl-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  margin-bottom: 2px;
+}
+.step-ctrl-mid {
+  flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  flex-wrap: nowrap; overflow: hidden; white-space: nowrap;
+}
+.step-ctrl-right { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.step-ctrl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  min-height: 36px; min-width: 44px; padding: 4px 9px; border-radius: 99px;
+  border: 1px solid var(--line-d); background: var(--card); color: var(--ink);
+  font-weight: 800; font-size: .76rem; white-space: nowrap; cursor: pointer;
+  transition: border-color .12s, background .12s, transform .08s;
+}
+.step-ctrl-btn:hover:not(:disabled) { border-color: var(--sea); color: var(--sea); }
+.step-ctrl-btn:active:not(:disabled) { transform: scale(.96); }
+.step-ctrl-btn:disabled { opacity: .35; cursor: not-allowed; }
+.step-ctrl-btn.skip { border-style: dashed; color: var(--soft); }
+.step-ctrl-btn.sm { min-width: 34px; min-height: 34px; padding: 0; font-size: 1.05rem; }
+.v2-steppers { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.grad-pill.ok { color: var(--leaf); background: var(--leaf-soft); }
+
+/* Kid Map Strip (Mini-Goal + Level + North Star) */
+.song-map.kid-map { flex-wrap: wrap; gap: 5px 8px; padding: 6px 10px; }
+.km-goal { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--ink); }
+.km-goal b { font-weight: 800; }
+.km-goal small { color: var(--sea); font-weight: 800; }
+.km-lv { background: var(--sun-soft); color: var(--ink); padding: 1px 7px; border-radius: 99px; font-weight: 800; font-size: .74rem; }
+.km-ns { color: var(--soft); font-weight: 700; font-size: .74rem; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { .km-ns { display: none; } }
+.map-track i.skip { background: var(--line-d); opacity: .5; }
+
+/* How to press 1 note SVG + Single-Note & 3-Note Melody Cards */
+.press-guide { max-width: 350px; margin: 0 auto; }
+.pg-ok-halo { fill: var(--leaf); opacity: .2; }
+.pg-ok { fill: var(--leaf); }
+.pg-ok-txt { fill: var(--leaf); font-weight: 800; }
+.pg-no { fill: var(--coral-soft); stroke: var(--coral); stroke-width: 1.5; }
+.pg-no-x { font: 800 12px var(--body); fill: var(--coral); text-anchor: middle; }
+.note-card { display: grid; gap: 6px; }
+.melody-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mel-pill {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 52px; padding: 6px 4px; border-radius: 14px;
+  border: 2px solid var(--line-d); background: var(--bg); color: var(--ink);
+  font: inherit; cursor: pointer; transition: border-color .12s, background .12s, transform .08s;
+}
+.mel-pill.on { border-color: var(--coral); background: var(--sun-soft); transform: scale(1.02); }
+.mel-pill .mel-n { font-size: .68rem; font-weight: 800; color: var(--sea); }
+.mel-pill b { font-size: .88rem; line-height: 1.15; }
+.mel-pill small { font-size: .72rem; color: var(--soft); font-weight: 700; }
+
+/* Kid Instant-Gratification Level-Up Button & Reward Stage */
+.btn.kid-go { background: linear-gradient(135deg, var(--sea), #12a392); box-shadow: 0 4px 0 var(--sea-d); }
+.btn.kid-go:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sea-d); }
+.kid-burst { width: 82px; height: 82px; font-size: 2.6rem; border-width: 4px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--sun) 22%, transparent); }
+.kid-lv-title { color: var(--sea); font-size: 1.55rem; }
+.kid-ms-card {
+  width: 100%; background: var(--card); border: 1.5px solid var(--sea); border-radius: 16px;
+  padding: 10px 12px; display: grid; gap: 6px; text-align: left;
+}
+.kid-ms-head { display: flex; align-items: center; justify-content: space-between; font-size: .88rem; }
+.kid-ms-head small { font-weight: 800; color: var(--sea); }
+.kid-ms-track { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.kid-ms-track i { display: block; height: 100%; background: linear-gradient(90deg, var(--leaf), var(--sun)); border-radius: 99px; transition: width .35s; }
+.kid-ns-foot { margin: 0; font-size: .78rem; color: var(--soft); }
+.kid-reward-dock { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: stretch; }
+.kid-reward-dock .btn { width: 100%; }
+
+/* Mini-Goals Grid in Kid Song Plan */
+.ms-grid { display: grid; gap: 7px; margin-top: 8px; }
+.ms-card {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 52px;
+  border-radius: 14px; border: 1.5px solid var(--line-d); background: var(--bg); color: var(--ink); text-align: left;
+}
+.ms-card.cur { border-color: var(--sea); background: var(--sea-soft); }
+.ms-card.done { border-color: var(--leaf); background: var(--leaf-soft); }
+.ms-em { font-size: 1.35rem; flex: none; }
+.ms-body { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.ms-body b { font-size: .9rem; }
+.ms-bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; display: block; }
+.ms-bar i { display: block; height: 100%; background: var(--sea); border-radius: 99px; }
+.ms-card.done .ms-bar i { background: var(--leaf); }
+.ms-cnt { font-weight: 800; font-size: .82rem; color: var(--soft); flex: none; }
+.rm-lv { font-size: .72rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 1px 6px; border-radius: 99px; margin-right: 3px; }
+.rm-skip { font-size: .74rem; color: var(--soft); font-weight: 700; }

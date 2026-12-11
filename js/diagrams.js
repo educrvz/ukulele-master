@@ -189,6 +189,31 @@
     return s + '</svg>';
   }
 
+  /* Compact illustration showing how to press 1 single note cleanly right behind the metal fret wire. */
+  function pressTipGuide() {
+    let s = `<svg viewBox="0 0 360 116" class="dg press-guide" role="img" aria-label="${T('Press right behind the metal fret wire with your fingertip', 'Aperte logo atrás do traste de metal com a ponta do dedo')}">`;
+    // Fretboard background
+    s += `<rect x="26" y="24" width="308" height="62" rx="10" class="dg-board"/>`;
+    // Nut on left + fret wires
+    s += `<rect x="24" y="22" width="8" height="66" rx="3" class="dg-nut"/>`;
+    s += `<line x1="158" y1="24" x2="158" y2="86" class="dg-fret" stroke-width="3.5"/>`;
+    s += `<line x1="278" y1="24" x2="278" y2="86" class="dg-fret" stroke-width="3.5"/>`;
+    s += `<text x="92" y="104" class="dg-fnum">${T('Fret 1', 'Casa 1')}</text>`;
+    s += `<text x="218" y="104" class="dg-fnum">${T('Fret 2', 'Casa 2')}</text>`;
+    // 4 strings
+    [35, 48, 62, 75].forEach((y) => { s += `<line x1="30" y1="${y}" x2="332" y2="${y}" class="dg-line"/>`; });
+    // Sweet spot right behind fret 1 wire (green glow + check)
+    s += `<circle cx="132" cy="62" r="18" class="pg-ok-halo"/>`;
+    s += `<circle cx="132" cy="62" r="12" class="pg-ok"/>`;
+    s += `<text x="132" y="67" class="dg-fing">✓</text>`;
+    s += `<text x="116" y="15" class="dg-cap mid pg-ok-txt">${T('Press right here!', 'Aperte bem aqui!')}</text>`;
+    // Avoid pressing directly on top of metal wire
+    s += `<circle cx="158" cy="62" r="9" class="pg-no"/>`;
+    s += `<text x="158" y="66" class="pg-no-x">×</text>`;
+    s += `<text x="234" y="15" class="dg-cap mid">${T('Not on the metal bar', 'Não em cima do ferro')}</text>`;
+    return s + '</svg>';
+  }
+
   /* 4-Sticker visual neck for Kid Mode (Theo & Nino): shows all 4 physical sticker spots on frets 1–3, glowing the active chord's dot(s). */
   function stickerBoard(chordId, showAllGuide) {
     const active = U.chordStickers(chordId) || [];
@@ -489,5 +514,5 @@
     </div>`;
   }
 
-  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, stickerBoard, tabTimeline, adventurePath };
+  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, tabTimeline, adventurePath };
 })();

@@ -332,12 +332,19 @@
       }
 
       const liveHTML = listening && liveCheck ? `<div class="live-box" id="v2-live">${drillLiveText(liveCheck)}</div><div class="lvl"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('microphone level', 'nível do microfone')}</span></div>` : '';
+      const pDrills = V2.DRILLS.filter((x) => x.pillar === d.pillar);
+      const dIdx = pDrills.findIndex((x) => x.id === d.id);
+      const prevD = dIdx > 0 ? pDrills[dIdx - 1] : null;
+      const nextD = dIdx >= 0 && dIdx + 1 < pDrills.length ? pDrills[dIdx + 1] : null;
 
       return `<section class="stage stage-v2 stage-drill">
         <div class="v2-bar">
           <button type="button" class="link-btn" data-v2-act="close">← ${T('Back', 'Voltar')}</button>
           <span class="eyebrow" style="margin:0">${pillar ? `${pillar.emoji} ${esc(L(pillar.name))}` : ''}</span>
-          <span class="v2-tag">${T('2-min lab', 'treino 2 min')}</span>
+          <span class="v2-steppers">
+            <button type="button" class="step-ctrl-btn sm" ${prevD ? `data-v2-act="open-drill" data-id="${prevD.id}"` : 'disabled'} aria-label="${T('Easier drill', 'Treino mais fácil')}">‹</button>
+            <button type="button" class="step-ctrl-btn sm" ${nextD ? `data-v2-act="open-drill" data-id="${nextD.id}"` : 'disabled'} aria-label="${T('Harder drill', 'Treino mais difícil')}">›</button>
+          </span>
         </div>
         <div class="stage-body">
           <h1 class="lesson-title">${esc(L(d.title))}</h1>
@@ -454,11 +461,20 @@
           <div class="st-row-big">${asleep ? '' : `${stickerPillsHTML(curChord)} · <b>${CHORDS[curChord]?.sym === 'Fadd9' ? 'F9' : CHORDS[curChord]?.sym}</b>`}</div>`;
       }
 
+      const kidGames = V2.KID_GAMES.filter((x) => x.ages.includes(profile.mode));
+      const gIdx = kidGames.findIndex((x) => x.id === g.id);
+      const prevG = gIdx > 0 ? kidGames[gIdx - 1] : null;
+      const nextG = gIdx >= 0 && gIdx + 1 < kidGames.length ? kidGames[gIdx + 1] : null;
+
       return `<section class="stage stage-v2 stage-kidgame">
         <div class="v2-bar">
           <button type="button" class="link-btn" data-v2-act="close">← ${T('Back', 'Voltar')}</button>
           <span class="eyebrow" style="margin:0">${g.emoji} ${esc(L(g.title))}</span>
-          <span class="v2-tag">⭐ ${active.stars || 0}/4</span>
+          <span class="v2-steppers">
+            <button type="button" class="step-ctrl-btn sm" ${prevG ? `data-v2-act="open-kidgame" data-id="${prevG.id}"` : 'disabled'} aria-label="${T('Easier game', 'Jogo mais fácil')}">‹</button>
+            <span class="v2-tag">⭐ ${active.stars || 0}/4</span>
+            <button type="button" class="step-ctrl-btn sm" ${nextG ? `data-v2-act="open-kidgame" data-id="${nextG.id}"` : 'disabled'} aria-label="${T('Harder game', 'Jogo mais difícil')}">›</button>
+          </span>
         </div>
         <div class="stage-body center-stage">
           <p class="cue">${esc(L(g.cue))}</p>

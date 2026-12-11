@@ -68,7 +68,92 @@
     };
   }
 
-  function songSteps(goal) {
+  const KID_MILESTONES = [
+    { id: 'start', emoji: '🎸', en: 'Hold & First Sound', pt: 'Segurar e Primeiro Som' },
+    { id: 'notes', emoji: '☝️', en: 'One-Finger Notes', pt: 'Notas com 1 Dedo' },
+    { id: 'chords1', emoji: '✨', en: '1-Finger Chords', pt: 'Acordes de 1 Dedo' },
+    { id: 'chords2', emoji: '✌️', en: 'Two-Finger Power', pt: 'Poder de 2 Dedos' },
+    { id: 'northstar', emoji: '🌟', en: 'North Star Song', pt: 'Música Estrela-Guia' },
+  ];
+
+  function chordFingerCount(id) {
+    const f = CHORDS[id]?.fingers;
+    return f ? new Set(f.filter((x) => x > 0)).size : 0;
+  }
+
+  function songSteps(goal, opts) {
+    const isKid = opts && typeof opts.kid === 'boolean' ? opts.kid : Boolean(window.UkeProfile?.kid);
+    if (isKid) {
+      const steps = [
+        { id: 'hold', kind: 'hold', milestone: 'start', en: 'Hold your ukulele', pt: 'Segure seu ukulele', cost: 2 },
+        { id: 'pluck-one', kind: 'note', milestone: 'start', string: 3, fret: 0, finger: 0, en: 'Pluck 1 string: A (Lá)', pt: 'Toque 1 corda: A (Lá)', cost: 2 },
+        { id: 'open', kind: 'open', milestone: 'start', en: 'Meet all 4 strings: G · C · E · A', pt: 'Conheça as 4 cordas: G · C · E · A', cost: 3 },
+        { id: 'press-how', kind: 'press', milestone: 'notes', en: 'How to press 1 note', pt: 'Como apertar 1 nota', cost: 2 },
+        { id: 'note:e1', kind: 'note', milestone: 'notes', string: 2, fret: 1, finger: 1, sticker: 'green', en: '1-Finger Note: F (Fá) · Green', pt: 'Nota com 1 Dedo: F (Fá) · Verde', cost: 3 },
+        { id: 'note:a3', kind: 'note', milestone: 'notes', string: 3, fret: 3, finger: 3, sticker: 'red', en: '1-Finger Note: C (Dó) · Red', pt: 'Nota com 1 Dedo: C (Dó) · Vermelho', cost: 3 },
+        { id: 'note:g2', kind: 'note', milestone: 'notes', string: 0, fret: 2, finger: 2, sticker: 'blue', en: '1-Finger Note: A (Lá) · Blue', pt: 'Nota com 1 Dedo: A (Lá) · Azul', cost: 3 },
+        { id: 'melody:1f', kind: 'melody', milestone: 'notes', notes: [[3, 0], [3, 2], [3, 3]], en: 'Play a 3-note tune!', pt: 'Toque uma melodia de 3 notas!', cost: 4 },
+        { id: 'downstrum', kind: 'downstrum', milestone: 'chords1', en: 'Make a gentle downstrum', pt: 'Fazer uma batida suave para baixo', cost: 4 },
+      ];
+      if (!goal.song) return steps;
+      const song = goal.song;
+      const seq = song.sections.flatMap((s) => s.bars.flatMap((bar) => bar.filter((c, i) => i === 0 || c !== bar[i - 1])));
+      const unique = [...new Set(seq)].filter((c) => CHORDS[c] && !goal.skill?.chords?.includes(c));
+      const oneF = unique.filter((c) => chordFingerCount(c) <= 1);
+      const multiF = unique
+        .filter((c) => chordFingerCount(c) >= 2)
+        .sort((a, b) => chordFingerCount(a) - chordFingerCount(b) || (U.chordStickers?.(b)?.length || 0) - (U.chordStickers?.(a)?.length || 0));
+
+      oneF.forEach((c) => {
+        steps.push({ id: `chord:${c}`, kind: 'chord', milestone: 'chords1', chord: c, en: `1-Finger Chord: ${CHORDS[c].label}`, pt: `Acorde de 1 Dedo: ${CHORDS[c].label}`, cost: 6 });
+      });
+
+      const allTransitions = [];
+      for (let i = 1; i < seq.length; i++) {
+        const pair = `${seq[i - 1]}:${seq[i]}`;
+        if (seq[i] !== seq[i - 1] && !allTransitions.includes(pair)) allTransitions.push(pair);
+      }
+      const oneFTrans = allTransitions.filter((pair) => {
+        const [a, b] = pair.split(':');
+        return chordFingerCount(a) <= 1 && chordFingerCount(b) <= 1;
+      });
+      if (!oneFTrans.length && oneF.length >= 2) oneFTrans.push(`${oneF[0]}:${oneF[1]}`);
+      oneFTrans.slice(0, 3).forEach((pair) => {
+        const [a, b] = pair.split(':');
+        steps.push({ id: `change:${pair}`, kind: 'change', milestone: 'chords1', chords: [a, b], en: `Switch: ${CHORDS[a].sym} ↔ ${CHORDS[b].sym}`, pt: `Troca: ${CHORDS[a].sym} ↔ ${CHORDS[b].sym}`, cost: 6 });
+      });
+
+      const multiFTrans = allTransitions
+        .filter((pair) => !oneFTrans.includes(pair))
+        .sort((p1, p2) => {
+          const [a1, b1] = p1.split(':'), [a2, b2] = p2.split(':');
+          const m1 = Math.max(chordFingerCount(a1), chordFingerCount(b1));
+          const m2 = Math.max(chordFingerCount(a2), chordFingerCount(b2));
+          return m1 - m2 || (chordFingerCount(a1) + chordFingerCount(b1)) - (chordFingerCount(a2) + chordFingerCount(b2));
+        })
+        .slice(0, 5);
+
+      const hasMulti = multiF.length > 0 || multiFTrans.length > 0;
+      multiF.forEach((c) => {
+        steps.push({ id: `chord:${c}`, kind: 'chord', milestone: 'chords2', chord: c, en: `${CHORDS[c].label} clearly`, pt: `${CHORDS[c].label} com som limpo`, cost: 8 });
+      });
+      multiFTrans.forEach((pair) => {
+        const [a, b] = pair.split(':');
+        steps.push({ id: `change:${pair}`, kind: 'change', milestone: 'chords2', chords: [a, b], en: `${CHORDS[a].label} to ${CHORDS[b].label}`, pt: `${CHORDS[a].label} para ${CHORDS[b].label}`, cost: 8 });
+      });
+      steps.push({ id: 'pulse', kind: 'pulse', milestone: hasMulti ? 'chords2' : 'chords1', en: 'Keep a steady pulse', pt: 'Manter o pulso firme', cost: 6 });
+      song.sections.forEach((s, i) => steps.push({ id: `section:${i}`, kind: 'section', milestone: 'northstar', section: i, en: `Play ${s.name}`, pt: `Tocar ${s.name}`, cost: 10 }));
+      steps.push({
+        id: 'playthrough',
+        kind: 'playthrough',
+        milestone: 'northstar',
+        en: song.coverage === 'full' ? `North Star: Play ${song.title}!` : `North Star: Play ${song.title}!`,
+        pt: song.coverage === 'full' ? `Estrela-Guia: Tocar ${song.title}!` : `Estrela-Guia: Tocar ${song.title}!`,
+        cost: 15,
+      });
+      return steps;
+    }
+
     const steps = [
       { id: 'hold', kind: 'hold', en: 'Hold the ukulele comfortably', pt: 'Segurar o ukulele com conforto', cost: 5 },
       { id: 'open', kind: 'open', en: 'Hear and play the open strings', pt: 'Ouvir e tocar as cordas soltas', cost: 5 },
@@ -102,18 +187,35 @@
     return steps;
   }
 
-  function plan(goal, now) {
-    const steps = songSteps(goal);
-    const pending = steps.filter((s) => (goal.mastery[s.id] || 0) < 2);
-    const remaining = Math.round(pending.reduce((n, s) => n + s.cost * (2 - (goal.mastery[s.id] || 0)) / 2, 0));
+  function plan(goal, now, opts) {
+    const isKid = opts && typeof opts.kid === 'boolean' ? opts.kid : Boolean(window.UkeProfile?.kid);
+    const steps = songSteps(goal, { kid: isKid });
+    const unmastered = steps.filter((s) => (goal.mastery[s.id] || 0) < 2);
+    const skippedMap = goal.skipped || {};
+    const unskipped = unmastered.filter((s) => !skippedMap[s.id]);
+    const pending = unskipped.length ? unskipped : unmastered;
+    const remaining = Math.round(unmastered.reduce((n, s) => n + s.cost * (2 - (goal.mastery[s.id] || 0)) / 2, 0));
     const days = Math.max(0, daysBetween(now, goal.date) + 1);
     const workDays = days ? Math.max(1, Math.ceil(days * 0.7)) : 0;
     const capacity = workDays * goal.minutes;
     const requiredDays = Math.ceil(remaining / goal.minutes);
     const schedule = pending.map((s, i) => ({ ...s, date: addDays(now, Math.min(Math.max(0, workDays - 1), Math.floor(i * workDays / Math.max(1, pending.length)))) }));
+    const doneCount = steps.length - unmastered.length;
+    const milestones = isKid
+      ? KID_MILESTONES.map((m) => {
+          const ms = steps.filter((s) => s.milestone === m.id);
+          if (!ms.length) return null;
+          const done = ms.filter((s) => (goal.mastery[s.id] || 0) >= 2).length;
+          return { ...m, steps: ms, done, total: ms.length, complete: done >= ms.length };
+        }).filter(Boolean)
+      : [];
     return {
       steps,
       pending,
+      unmastered,
+      doneCount,
+      level: Math.min(steps.length, doneCount + 1),
+      milestones,
       remaining,
       days,
       capacity,
@@ -161,6 +263,8 @@
     const tempo = song?.tempo || 72;
     const firstChord = song?.sections?.[0]?.bars?.[0]?.[0] || 'C';
     if (step.kind === 'open') return { notes: [[0, 0], [1, 0], [2, 0], [3, 0]], bpm: 68, click: false };
+    if (step.kind === 'note') return { notes: [[step.string, step.fret]], bpm: 64, click: false };
+    if (step.kind === 'melody') return { notes: step.notes || [[3, 0], [3, 2], [3, 3]], bpm: 62, click: false };
     if (step.kind === 'change') return { seq: step.chords, pat: beats === 3 ? 'D.D...' : 'D.D.....', bpm: Math.min(68, tempo), click: true };
     if (step.kind === 'chord') return { seq: [step.chord], pat: 'D.D.D.D.', bpm: Math.min(72, tempo), click: true };
     if (step.kind === 'downstrum') return { seq: [firstChord], pat: basePat, bpm: Math.min(76, tempo), click: true };
@@ -388,8 +492,25 @@
       } finally { lookupBusy = false; render(); }
     }
 
-    /* ───────── Shared Song Map strip (Endowed Progress + Zeigarnik) */
+    /* ───────── Shared Song Map strip (Endowed Progress + Zeigarnik; Kid Mode shows Mini-Goal + Level + North Star) */
     function songMapStrip(g, p, currentId) {
+      const isKid = Boolean(window.UkeProfile?.kid);
+      if (isKid && p.milestones?.length) {
+        const curStep = p.steps.find((s) => s.id === currentId) || p.next;
+        const ms = p.milestones.find((m) => m.id === curStep?.milestone) || p.milestones.find((m) => !m.complete) || p.milestones[p.milestones.length - 1];
+        const segs = (ms?.steps || []).map((s) => {
+          const m = g.mastery[s.id] || 0;
+          const skipped = Boolean(g.skipped?.[s.id] && m < 2);
+          const cls = m >= 2 ? 'done' : s.id === currentId ? 'cur' : skipped ? 'skip' : m === 1 ? 'part' : '';
+          return `<i class="${cls}" title="${esc(T(s.en, s.pt))}"></i>`;
+        }).join('');
+        const nsTitle = g.song?.title || g.title;
+        return `<button type="button" class="song-map kid-map" data-act="sheet" data-tab="song" aria-label="${T('Open adventure map', 'Abrir mapa de aventuras')}">
+          <span class="km-goal">${ms.emoji} <b>${esc(T(ms.en, ms.pt))}</b> <small>${ms.done}/${ms.total}</small></span>
+          <span class="map-track">${segs}</span>
+          <span class="map-meta"><span class="km-lv">⭐ ${T('Lv', 'Nv')} ${p.level}</span><span class="km-ns" title="${T('North Star Song', 'Música Estrela-Guia')}">🌟 ${esc(nsTitle)}</span></span>
+        </button>`;
+      }
       const tuned = isTunedToday(g);
       const mom = computeWeeklyMomentum(g.history, today());
       const doneSteps = p.steps.filter((s) => (g.mastery[s.id] || 0) >= 2).length;
@@ -399,7 +520,8 @@
         `<i class="${tuned ? 'done' : currentId === 'tuning' ? 'cur' : ''}" title="${T('Tune GCEA', 'Afinar GCEA')}"></i>`,
         ...p.steps.map((s) => {
           const m = g.mastery[s.id] || 0;
-          const cls = m >= 2 ? 'done' : s.id === currentId ? 'cur' : m === 1 ? 'part' : '';
+          const skipped = Boolean(g.skipped?.[s.id] && m < 2);
+          const cls = m >= 2 ? 'done' : s.id === currentId ? 'cur' : skipped ? 'skip' : m === 1 ? 'part' : '';
           return `<i class="${cls}" title="${esc(T(s.en, s.pt))}"></i>`;
         }),
       ].join('');
@@ -503,6 +625,15 @@
 
     function lessonCue(s, song) {
       if (s.kind === 'hold') return T('Rest the body on your chest, support the neck lightly, shoulders relaxed.', 'Apoie o corpo no peito, segure o braço leve e relaxe os ombros.');
+      if (s.kind === 'press') return T('Put your thumb behind the neck, curl 1 fingertip, and press right behind the metal fret bar.', 'Coloque o polegar atrás do braço, curve 1 pontinha de dedo e aperte logo atrás do ferro da casa.');
+      if (s.kind === 'note') {
+        const midi = U.OPEN[s.string] + s.fret;
+        if (s.fret === 0) return T(`No left hand needed! Gently pluck the ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}) string nearest the floor.`, `Sem mão esquerda! Toque de leve a corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), a mais perto do chão.`);
+        const st = s.sticker && U.STICKERS?.[s.sticker];
+        const stTxt = st ? T(` on the ${st.en} sticker`, ` no adesivo ${st.pt}`) : '';
+        return T(`Press 1 finger on string ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), fret ${s.fret}${stTxt}, and pluck that string to hear ${U.noteName(midi)}!`, `Aperte 1 dedo na corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), casa ${s.fret}${stTxt}, e toque só essa corda para ouvir ${U.noteName(midi)}!`);
+      }
+      if (s.kind === 'melody') return T('Play 3 notes one at a time on the bottom A (Lá) string: open, fret 2, then fret 3!', 'Toque 3 notas uma por vez na corda de baixo A (Lá): solta, casa 2 e depois casa 3!');
       if (s.kind === 'open') return T('Pluck from face to floor: G (Sol), C (Dó), E (Mi), A (Lá) — no fingers on frets.', 'Toque do rosto ao chão: G (Sol), C (Dó), E (Mi), A (Lá) — sem apertar casas.');
       if (s.kind === 'downstrum') return T('Curl your index finger softly (leave your thumb out) and brush down with the nail side.', 'Curve de leve o indicador (sem usar o polegar) e deslize para baixo com o lado da unha.');
       if (s.kind === 'chord') return T(`Form ${name(s.chord)}. Pluck each string to check clarity, then four slow downstrums.`, `Monte ${name(s.chord)}. Toque cada corda para conferir o som e faça quatro batidas lentas.`);
@@ -518,7 +649,10 @@
     function lessonLiveMarkup(s, c) {
       if (!c) return '';
       if (c.k === 'notes') {
-        const seq = s.kind === 'open' ? [[0, 0], [1, 0], [2, 0], [3, 0]] : CHORDS[s.chord].frets.map((f, i) => [i, f]);
+        const seq = s.kind === 'open' ? [[0, 0], [1, 0], [2, 0], [3, 0]]
+          : s.kind === 'note' ? [[s.string, s.fret]]
+            : s.kind === 'melody' ? (s.notes || [[3, 0], [3, 2], [3, 3]])
+              : CHORDS[s.chord].frets.map((f, i) => [i, f]);
         return `<div class="live-strip"><div class="pills live">${seq.map((p, i) => {
           const midi = U.OPEN[p[0]] + p[1];
           return `<span class="pill${i < c.i ? ' hit' : i === c.i ? ' next' : ''}" style="--c:${diagrams.pcColor(midi)}"><b>${U.noteName(midi)}</b><small>${U.STR[p[0]]}</small></span>`;
@@ -574,6 +708,60 @@
           <div class="posture-item"><b>1</b><span>${T('Body rests gently against your chest', 'Corpo apoiado com leveza no peito')}</span></div>
           <div class="posture-item"><b>2</b><span>${T('Left hand supports the neck lightly', 'Mão esquerda apoia o braço sem apertar')}</span></div>
           <div class="posture-item"><b>3</b><span>${T('Shoulders down, right forearm over the body', 'Ombros soltos, antebraço direito sobre o corpo')}</span></div>
+        </div>`;
+      }
+      if (s.kind === 'press') {
+        return `<div class="goal-diagram compact strum-card">
+            ${diagrams.pressTipGuide ? diagrams.pressTipGuide() : ''}
+          </div>
+          <div class="posture-grid">
+            <div class="posture-item"><b>1</b><span>${T('Thumb rests gently on the back of the neck', 'Polegar apoiado leve atrás do braço')}</span></div>
+            <div class="posture-item"><b>2</b><span>${T('Curl 1 fingertip like a little bridge (not flat)', 'Curve 1 pontinha de dedo como uma ponte')}</span></div>
+            <div class="posture-item"><b>3</b><span>${T('Press right behind the metal bar — clear bell sound!', 'Aperte logo atrás do ferro — som limpo de sino!')}</span></div>
+          </div>`;
+      }
+      if (s.kind === 'note') {
+        const midi = U.OPEN[s.string] + s.fret;
+        const st = s.sticker && U.STICKERS?.[s.sticker];
+        const fill = st ? st.hex : diagrams.pcColor(midi);
+        const dot = s.fret === 0
+          ? { s: s.string, f: 0, open: true, on: true, idx: 0 }
+          : { s: s.string, f: s.fret, fill, text: String(s.finger || 1), on: true, idx: 0 };
+        const stPill = st
+          ? `<span class="st-pill xs" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`
+          : `<span class="st-pill xs open-pill">○ ${T('Open', 'Solta')}</span>`;
+        const neckSvg = diagrams.neck({ frets: 5, dots: [dot], label: U.noteName(midi) });
+        return `<div class="goal-diagram compact note-card">
+          <div class="dg-head">
+            <h4>${esc(U.noteName(midi))} ${stPill}</h4>
+            <button type="button" class="hear-mini" data-goal-act="hear-note" data-s="${s.string}" data-f="${s.fret}" aria-label="${T('Hear note', 'Ouvir nota')}">${icon('vol')}</button>
+          </div>
+          <figure class="open-neck stepper">${neckSvg}</figure>
+          <p class="sound compact-sound">${s.fret === 0
+            ? T(`String <b>${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])})</b> · open (no fingers!) · tap 🔊 to hear it`, `Corda <b>${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])})</b> · solta (sem dedos!) · toque 🔊 para ouvir`)
+            : T(`String <b>${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])})</b> · Fret <b>${s.fret}</b> · 1 finger only`, `Corda <b>${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])})</b> · Casa <b>${s.fret}</b> · só 1 dedo`)}</p>
+        </div>`;
+      }
+      if (s.kind === 'melody') {
+        const notes = s.notes || [[3, 0], [3, 2], [3, 3]];
+        const dots = notes.map(([si, f], i) => {
+          const midi = U.OPEN[si] + f;
+          return f === 0
+            ? { s: si, f: 0, open: true, idx: i, on: i === 0, order: i + 1 }
+            : { s: si, f, fill: diagrams.pcColor(midi), text: String(f), idx: i, on: i === 0, order: i + 1 };
+        });
+        const neckSvg = diagrams.neck({ frets: 5, dots, label: T('3-note tune', 'Melodia de 3 notas') });
+        return `<div class="goal-diagram compact note-card">
+          <figure class="open-neck stepper">${neckSvg}</figure>
+          <div class="melody-pills">${notes.map(([si, f], i) => {
+            const midi = U.OPEN[si] + f;
+            return `<button type="button" class="mel-pill${i === 0 ? ' on' : ''}" data-goal-act="hear-note" data-s="${si}" data-f="${f}" data-tab-idx="${i}">
+              <span class="mel-n">${i + 1}</span>
+              <b>${U.noteName(midi)}</b>
+              <small>${f === 0 ? T('open', 'solta') : T(`fret ${f}`, `casa ${f}`)}</small>
+            </button>`;
+          }).join('')}</div>
+          <p class="sound compact-sound">${T('Tap each note to hear it, then play 1 → 2 → 3 on the bottom A (Lá) string!', 'Toque cada nota para ouvir e depois toque 1 → 2 → 3 na corda de baixo A (Lá)!')}</p>
         </div>`;
       }
       if (s.kind === 'open') {
@@ -647,22 +835,44 @@
           </div>
         </section>`;
       }
+      const isKid = Boolean(window.UkeProfile?.kid);
       const stepIdx = p.steps.findIndex((x) => x.id === s.id);
-      const stepBadge = stepIdx >= 0 ? `${T('Step', 'Passo')} ${stepIdx + 1}/${p.steps.length}` : T('Rehearsal', 'Ensaio');
-      const canPlay = s.kind !== 'hold';
-      const canMic = ['open', 'chord', 'change', 'pulse'].includes(s.kind);
+      const stepBadge = stepIdx >= 0
+        ? (isKid ? `⭐ ${T('Lv', 'Nv')} ${stepIdx + 1}/${p.steps.length}` : `${T('Step', 'Passo')} ${stepIdx + 1}/${p.steps.length}`)
+        : T('Rehearsal', 'Ensaio');
+      const canPlay = s.kind !== 'hold' && s.kind !== 'press';
+      const canMic = ['open', 'note', 'melody', 'chord', 'change', 'pulse'].includes(s.kind);
       const micOn = listening && liveKind === 'lesson';
       const pendingChip = !g.song ? pendingBanner(g) : '';
       const isPeeking = Boolean(previewStepId && previewStepId !== p.next.id);
+      const canPrev = stepIdx > 0 || (stepIdx < 0 && p.steps.length > 0);
+      const canNext = stepIdx >= 0 && stepIdx < p.steps.length - 1;
+      const isMastered = (g.mastery[s.id] || 0) >= 2;
+      const canSkip = canNext && !isMastered;
+
+      const kidActionBtn = s.kind === 'hold'
+        ? `<button type="button" class="btn big kid-go" data-goal-act="next-hold">⭐ ${T('I’m holding it! · Level Up!', 'Estou segurando! · Subir Nível!')}</button>`
+        : s.kind === 'press'
+          ? `<button type="button" class="btn big kid-go" data-goal-act="kid-complete">⭐ ${T('Got it! · Level Up!', 'Entendi! · Subir Nível!')}</button>`
+          : `<button type="button" class="btn big kid-go" data-goal-act="kid-complete">⭐ ${T('I did it! · Level Up!', 'Consegui! · Subir Nível!')}</button>`;
 
       return `<section class="stage stage-lesson">
         ${songMapStrip(g, p, s.id)}
         ${pendingChip}
         <div class="stage-body">
           <div class="stage-head compact-head">
-            <div class="head-row">
-              <p class="eyebrow">${stepBadge}${isPeeking ? ` · <button type="button" class="inline-reset" data-goal-act="back-next">${T('Back to next', 'Voltar ao próximo')}</button>` : ''}</p>
-              ${(g.mastery[s.id] || 0) === 1 ? `<span class="grad-pill">■ □ 1/2</span>` : ''}
+            <div class="step-ctrl-bar">
+              <button type="button" class="step-ctrl-btn" data-goal-act="step-prev" ${canPrev ? '' : 'disabled'} aria-label="${T('Easier step', 'Passo mais fácil')}">‹ ${T('Easier', 'Fácil')}</button>
+              <span class="step-ctrl-mid">
+                <b class="eyebrow" style="margin:0">${stepBadge}</b>
+                ${isPeeking ? `<button type="button" class="inline-reset" data-goal-act="back-next">↩ ${T('Current', 'Atual')}</button>` : ''}
+                ${!isKid && (g.mastery[s.id] || 0) === 1 ? `<span class="grad-pill">■ □ 1/2</span>` : ''}
+                ${isMastered ? `<span class="grad-pill ok">✓</span>` : ''}
+              </span>
+              <span class="step-ctrl-right">
+                ${canSkip ? `<button type="button" class="step-ctrl-btn skip" data-goal-act="step-skip" aria-label="${T('Skip this exercise', 'Pular este exercício')}">${T('Skip', 'Pular')}</button>` : ''}
+                <button type="button" class="step-ctrl-btn" data-goal-act="step-next" ${canNext ? '' : 'disabled'} aria-label="${T('Harder step', 'Passo mais difícil')}">${T('Harder', 'Difícil')} ›</button>
+              </span>
             </div>
             <h2 class="lesson-title">${esc(T(s.en, s.pt))}</h2>
             <p class="cue">${esc(lessonCue(s, g.song))}</p>
@@ -677,18 +887,20 @@
             ${canPlay ? `<button type="button" class="btn sm ghost${Player.on ? ' sea' : ''}" data-goal-act="play" id="goal-play-btn">${Player.on ? `${icon('stop')} ${T('Stop', 'Parar')}` : `${icon('play')} ${T('Play along', 'Tocar junto')}`}</button>` : ''}
             ${canMic ? `<button type="button" class="btn sm ghost${micOn ? ' listening' : ''}" data-goal-act="verify" id="goal-mic-btn">${micOn ? `${icon('stop')} ${T('Stop mic', 'Parar mic')}` : `${icon('mic')} ${T('Check mic', 'Ouvir mic')}`}</button>` : ''}
           </div>` : ''}
-          ${s.kind === 'hold'
-            ? `<button type="button" class="btn big" data-goal-act="next-hold">${T('Next →', 'Próximo →')}</button>`
-            : checkinOpen
-              ? `<div class="checkin-reveal">
-                  <div class="checkin-row">
-                    <button type="button" class="btn sm" data-goal-act="check" data-result="easy">${T('Clear', 'Limpo')}</button>
-                    <button type="button" class="btn sm ghost" data-goal-act="check" data-result="ok">${T('Needs work', 'Quase lá')}</button>
-                    <button type="button" class="btn sm ghost" data-goal-act="check" data-result="hard">${T('Still hard', 'Difícil')}</button>
-                  </div>
-                  <p class="checkin-cap">${T('Self-reported check-in · honest rating adapts your plan', 'Retorno autodeclarado · resposta sincera ajusta seu plano')}</p>
-                </div>`
-              : `<button type="button" class="btn big" data-goal-act="reveal-checkin">${T('I played it', 'Toquei')}</button>`}
+          ${isKid
+            ? kidActionBtn
+            : s.kind === 'hold'
+              ? `<button type="button" class="btn big" data-goal-act="next-hold">${T('Next →', 'Próximo →')}</button>`
+              : checkinOpen
+                ? `<div class="checkin-reveal">
+                    <div class="checkin-row">
+                      <button type="button" class="btn sm" data-goal-act="check" data-result="easy">${T('Clear', 'Limpo')}</button>
+                      <button type="button" class="btn sm ghost" data-goal-act="check" data-result="ok">${T('Needs work', 'Quase lá')}</button>
+                      <button type="button" class="btn sm ghost" data-goal-act="check" data-result="hard">${T('Still hard', 'Difícil')}</button>
+                    </div>
+                    <p class="checkin-cap">${T('Self-reported check-in · honest rating adapts your plan', 'Retorno autodeclarado · resposta sincera ajusta seu plano')}</p>
+                  </div>`
+                : `<button type="button" class="btn big" data-goal-act="reveal-checkin">${T('I played it', 'Toquei')}</button>`}
         </footer>
       </section>`;
     }
@@ -711,11 +923,51 @@
 
     function rewardStage(g, p) {
       const r = rewardState;
+      const isKid = Boolean(window.UkeProfile?.kid);
       const mom = computeWeeklyMomentum(g.history, today());
-      const badge = r.result === 'hard' ? '🌱' : r.evidence === 'mic' ? '🎤' : '🌺';
       const evLabel = r.evidence === 'mic'
         ? `<span class="ev mic">${icon('mic')} ${T('Mic verified', 'Verificado por mic')}</span>`
         : `<span class="ev">${T('Self-reported', 'Autodeclarado')}</span>`;
+
+      if (isKid) {
+        const unlocked = r.unlockedMilestone;
+        const curMs = p.milestones?.find((m) => m.id === p.next?.milestone) || p.milestones?.find((m) => !m.complete) || p.milestones?.[p.milestones.length - 1];
+        const lvUp = r.levelAfter > r.levelBefore;
+        const burst = unlocked ? '🏆' : lvUp ? '⭐' : '🎉';
+        const heading = unlocked
+          ? T(`Mini-Goal Unlocked: ${unlocked.en}!`, `Mini-Meta Concluída: ${unlocked.pt}!`)
+          : lvUp
+            ? T(`LEVEL UP! Level ${r.levelAfter}`, `SUBIU DE NÍVEL! Nível ${r.levelAfter}`)
+            : T('Awesome practice!', 'Ótimo treino!');
+        const msBar = curMs ? `<div class="kid-ms-card">
+            <div class="kid-ms-head"><span>${curMs.emoji} <b>${esc(T(curMs.en, curMs.pt))}</b></span><small>${curMs.done}/${curMs.total}</small></div>
+            <div class="kid-ms-track"><i style="width:${Math.round(100 * curMs.done / Math.max(1, curMs.total))}%"></i></div>
+            <p class="kid-ns-foot">🌟 ${T('North Star', 'Estrela-Guia')}: <b>${esc(g.song?.title || g.title)}</b> (${p.doneCount}/${p.steps.length})</p>
+          </div>` : '';
+        return `<section class="stage stage-reward stage-kid-reward">
+          ${songMapStrip(g, p, p.next.id)}
+          <div class="stage-body center-stage reward-body">
+            <div class="reward-burst kid-burst">${burst}</div>
+            ${evLabel}
+            <h2 class="reward-title kid-lv-title">${esc(heading)}</h2>
+            <p class="grad-line">${esc(T(r.step.en, r.step.pt))} ✓</p>
+            ${msBar}
+            <div class="next-mm">
+              <small>${T('Next quick level', 'Próximo nível rápido')}</small>
+              <b>${esc(T(p.next.en, p.next.pt))}</b>
+            </div>
+            ${window.V2 ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="kid-echo">🔔 ${T('Mini-Games', 'Mini-Jogos')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button></div>` : ''}
+          </div>
+          <footer class="stage-dock">
+            <div class="kid-reward-dock">
+              <button type="button" class="btn sm ghost" data-goal-act="retry-step">← ${T('Again', 'Repetir')}</button>
+              <button type="button" class="btn big kid-go" data-goal-act="continue">${T('Next Level →', 'Próximo Nível →')}</button>
+            </div>
+          </footer>
+        </section>`;
+      }
+
+      const badge = r.result === 'hard' ? '🌱' : r.evidence === 'mic' ? '🎤' : '🌺';
       const grad = r.masteryAfter >= 2
         ? { pips: '■ ■', txt: T('Locked in!', 'Dominado!') }
         : r.masteryAfter === 1
@@ -745,9 +997,7 @@
                   <span class="bonus-go">→</span>
                 </button>`
               : window.V2
-                ? (window.UkeProfile?.kid
-                  ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="kid-wakeup">⭐ ${T('2-min Sticker Game', 'Jogo dos Adesivos')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button></div>`
-                  : `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-drill" data-id="${V2.dailyDrill(state(), today()).id}">⚡ ${T('2-min Skill Boost', 'Treino Rápido · 2 min')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Em Família')}</button></div>`)
+                ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-drill" data-id="${V2.dailyDrill(state(), today()).id}">⚡ ${T('2-min Skill Boost', 'Treino Rápido · 2 min')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Em Família')}</button></div>`
                 : ''}
           ${showSafari ? `<button type="button" class="safari-tip" data-act="sheet" data-tab="diary">${T('Tip: keep progress safe — export backup or add to Home Screen →', 'Dica: proteja seu progresso — exporte cópia ou adicione à Tela de Início →')}</button>` : ''}
         </div>
@@ -845,21 +1095,25 @@
       const src = g.song?.source ? `<a href="${esc(g.song.source)}" target="_blank" rel="noopener noreferrer">${T('Chord source', 'Fonte dos acordes')}</a>` : T('Source pending', 'Fonte pendente');
       const curStep = activeStep(g, p);
 
+      const isKid = Boolean(window.UkeProfile?.kid);
       const doneSteps = p.steps.filter((s) => (g.mastery[s.id] || 0) >= 2).length;
       const shortStep = (s) => {
         if (s.kind === 'hold') return T('Hold', 'Postura');
+        if (s.kind === 'press') return T('Press 1', '1 Dedo');
+        if (s.kind === 'note') return s.fret === 0 ? `${U.STR[s.string]}0` : `${U.STR[s.string]}${s.fret}`;
+        if (s.kind === 'melody') return T('3 Notes', '3 Notas');
         if (s.kind === 'open') return T('Strings', 'Cordas');
         if (s.kind === 'strum' || s.kind === 'downstrum') return T('Strum', 'Batida');
         if (s.kind === 'chord') return s.chord === 'Fadd9' ? 'F9' : s.chord;
         if (s.kind === 'change') return (s.chords || []).map((c) => c === 'Fadd9' ? 'F9' : c).join('↔');
-        if (s.kind === 'section') return String(s.section?.name || T('Part', 'Parte')).slice(0, 10);
+        if (s.kind === 'section') return String(g.song?.sections?.[s.section]?.name || T('Part', 'Parte')).slice(0, 10);
         if (s.kind === 'playthrough') return T('Full Song', 'Completa');
         return String(T(s.en, s.pt)).slice(0, 10);
       };
       const pathNodes = p.steps.map((s) => {
         const m = g.mastery[s.id] || 0;
         const st = s.id === curStep.id ? 'current' : m >= 2 ? 'mastered' : m === 1 ? 'done' : 'todo';
-        const stColor = s.chord && U.chordStickers?.(s.chord)?.[0]?.hex;
+        const stColor = (s.sticker && U.STICKERS?.[s.sticker]?.hex) || (s.chord && U.chordStickers?.(s.chord)?.[0]?.hex);
         return {
           label: T(s.en, s.pt),
           short: shortStep(s),
@@ -872,31 +1126,53 @@
         theme: 'island',
         profileId: window.UkeProfile?.id || 'edu',
         goalText: doneSteps >= p.steps.length ? '🏆 ' + T('Ready to perform the whole song!', 'Pronto para tocar a música inteira!') : '🎯 ' + T(curStep.en, curStep.pt),
-        progressText: `${doneSteps}/${p.steps.length}`,
+        progressText: isKid ? `⭐ ${T('Lv', 'Nv')} ${p.level}/${p.steps.length}` : `${doneSteps}/${p.steps.length}`,
         nodes: pathNodes,
         allDone: doneSteps >= p.steps.length,
       }) : '';
 
-      return `<div class="sheet-song-hero">
-        <p class="eyebrow">${T('Active song goal', 'Meta musical ativa')}</p>
+      const milestonesHTML = isKid && p.milestones?.length ? `<article class="card compact-card">
+        <h4>🏆 ${T('Easy Mini-Goals', 'Mini-Metas Fáceis')} <small>${T('tap any goal to jump in', 'toque em qualquer meta')}</small></h4>
+        <div class="ms-grid">${p.milestones.map((m) => {
+          const firstTodo = m.steps.find((st) => (g.mastery[st.id] || 0) < 2) || m.steps[0];
+          const activeMs = curStep?.milestone === m.id;
+          return `<button type="button" class="ms-card${m.complete ? ' done' : activeMs ? ' cur' : ''}" data-goal-act="jump-step" data-step="${esc(firstTodo.id)}">
+            <span class="ms-em">${m.complete ? '🏆' : m.emoji}</span>
+            <span class="ms-body">
+              <b>${esc(T(m.en, m.pt))}</b>
+              <span class="ms-bar"><i style="width:${Math.round(100 * m.done / Math.max(1, m.total))}%"></i></span>
+            </span>
+            <span class="ms-cnt">${m.done}/${m.total}</span>
+          </button>`;
+        }).join('')}</div>
+      </article>` : '';
+
+      return `<div class="sheet-song-hero${isKid ? ' kid-hero' : ''}">
+        <p class="eyebrow">${isKid ? '🌟 ' + T('North Star Song (Ultimate Goal)', 'Música Estrela-Guia (Meta Final)') : T('Active song goal', 'Meta musical ativa')}</p>
         <h3>${esc(g.song?.title || g.title)}</h3>
         ${g.song?.artist || g.artist ? `<p class="hint">${esc(g.song?.artist || g.artist)}</p>` : ''}
         <div class="sheet-stats">
-          <span><b>${p.days}</b> ${T('days left', 'dias')} (${dateLabel(g.date)})</span>
-          <span><b>${g.minutes}</b> ${T('min/day', 'min/dia')}</span>
-          <span><b>${percent}%</b></span>
+          ${isKid
+            ? `<span>⭐ <b>${T('Level', 'Nível')} ${p.level}</b> / ${p.steps.length}</span>
+               <span>🏆 <b>${p.milestones.filter((m) => m.complete).length}/${p.milestones.length}</b> ${T('mini-goals', 'mini-metas')}</span>
+               <span><b>${percent}%</b></span>`
+            : `<span><b>${p.days}</b> ${T('days left', 'dias')} (${dateLabel(g.date)})</span>
+               <span><b>${g.minutes}</b> ${T('min/day', 'min/dia')}</span>
+               <span><b>${percent}%</b></span>`}
         </div>
-        <p class="forecast-line">${forecast}</p>
+        <p class="forecast-line">${isKid ? T('Start with easy 1-finger levels below — every star brings you closer!', 'Comece pelos níveis fáceis de 1 dedo abaixo — cada estrela aproxima você!') : forecast}</p>
       </div>
+      ${milestonesHTML}
       <article class="card compact-card">
-        <h4>🗺️ ${T('Song Adventure Path', 'Trilha da Música')} <small>${T('tap any stone to jump in', 'toque em qualquer pedra')}</small></h4>
+        <h4>🗺️ ${isKid ? T('Level Adventure Path', 'Trilha de Níveis') : T('Song Adventure Path', 'Trilha da Música')} <small>${T('tap any stone to jump in', 'toque em qualquer pedra')}</small></h4>
         ${adventureHTML}
         <details class="ap-list-toggle">
           <summary>${T('All steps list', 'Lista de todos os passos')} (${p.steps.length})</summary>
-          <ol class="roadmap-list">${p.steps.map((s) => {
+          <ol class="roadmap-list">${p.steps.map((s, idx) => {
             const m = g.mastery[s.id] || 0;
-            const badge = m >= 2 ? '✓' : m === 1 ? '◐' : s.id === curStep.id ? '●' : '○';
-            return `<li><button type="button" class="roadmap-btn${m >= 2 ? ' done' : ''}${s.id === curStep.id ? ' cur' : ''}" data-goal-act="jump-step" data-step="${esc(s.id)}"><i>${badge}</i><span>${esc(T(s.en, s.pt))}</span></button></li>`;
+            const skipped = Boolean(g.skipped?.[s.id] && m < 2);
+            const badge = m >= 2 ? '✓' : skipped ? '↷' : m === 1 ? '◐' : s.id === curStep.id ? '●' : '○';
+            return `<li><button type="button" class="roadmap-btn${m >= 2 ? ' done' : ''}${s.id === curStep.id ? ' cur' : ''}" data-goal-act="jump-step" data-step="${esc(s.id)}"><i>${badge}</i><span>${isKid ? `<small class="rm-lv">${T('Lv', 'Nv')} ${idx + 1}</small> ` : ''}${esc(T(s.en, s.pt))}${skipped ? ` <small class="rm-skip">(${T('skipped', 'pulado')})</small>` : ''}</span></button></li>`;
           }).join('')}</ol>
         </details>
       </article>
@@ -937,9 +1213,10 @@
       const g = goal();
       if (!g) return null;
       const p = plan(g, today());
+      const isKid = Boolean(window.UkeProfile?.kid);
       return {
-        title: g.song?.title || g.title,
-        days: `${p.days}${T('d', 'd')}`,
+        title: isKid ? `🌟 ${g.song?.title || g.title}` : (g.song?.title || g.title),
+        days: isKid ? `${T('Lv', 'Nv')} ${p.level}/${p.steps.length}` : `${p.days}${T('d', 'd')}`,
         tuned: isTunedToday(g),
         showTuneBtn: !needsTuning(g),
       };
@@ -988,14 +1265,31 @@
     }
 
     function finishLessonCheckin(g, s, result, evidence, rec) {
+      const isKid = Boolean(window.UkeProfile?.kid);
+      const beforePlan = plan(g, today());
+      const levelBefore = beforePlan.level;
+      const prevMastery = g.mastery[s.id] || 0;
+      const prevMs = isKid && s.milestone ? beforePlan.milestones.find((m) => m.id === s.milestone) : null;
+      const wasMsDone = Boolean(prevMs?.complete);
+
       if (s.id !== 'rehearse') {
-        g.mastery[s.id] = Math.min(2, (g.mastery[s.id] || 0) + (result === 'easy' ? 2 : result === 'ok' ? 1 : 0));
+        g.mastery[s.id] = Math.min(2, prevMastery + (result === 'easy' ? 2 : result === 'ok' ? 1 : 0));
+        if (g.mastery[s.id] >= 2 && g.skipped?.[s.id]) delete g.skipped[s.id];
+      }
+      if (isKid && prevMastery < 2 && (g.mastery[s.id] || 0) >= 2) {
+        const S = state();
+        S.v2 ||= { mastery: {}, stickersEarned: 0, history: [], hunterBest: 0 };
+        S.v2.stickersEarned = (S.v2.stickersEarned || 0) + 1;
       }
       g.history.push({ date: today(), id: s.id, title: s.en, result, evidence, rec });
       save();
+      const afterPlan = plan(g, today());
+      const afterMs = isKid && s.milestone ? afterPlan.milestones.find((m) => m.id === s.milestone) : null;
+      const unlockedMilestone = Boolean(afterMs && !wasMsDone && afterMs.complete) ? afterMs : null;
+
       const nonTuningCount = g.history.filter((h) => h.id !== 'tuning').length;
       const bonusPair = pickBonusPair(g, s);
-      const eligibleBonus = Boolean(bonusPair && result !== 'hard' && ['chord', 'change', 'section'].includes(s.kind) && nonTuningCount >= 2 && g.lastBonusDate !== today());
+      const eligibleBonus = Boolean(!isKid && bonusPair && result !== 'hard' && ['chord', 'change', 'section'].includes(s.kind) && nonTuningCount >= 2 && g.lastBonusDate !== today());
       const showBonus = eligibleBonus && Math.random() < 0.35;
       if (showBonus) { g.lastBonusDate = today(); save(); }
       const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1007,6 +1301,9 @@
         result,
         evidence,
         masteryAfter: g.mastery[s.id] || 0,
+        levelBefore,
+        levelAfter: afterPlan.level,
+        unlockedMilestone,
         bonusPair,
         showBonus,
         bonusScore: null,
@@ -1167,7 +1464,12 @@
         b.classList.add('sea');
         const spec = playSpec(g, s);
         if (spec.notes) {
-          await Player.start({ notes: spec.notes }, spec.bpm, { click: spec.click });
+          await Player.start({ notes: spec.notes }, spec.bpm, {
+            click: spec.click,
+            onSlot: (idx) => {
+              document.querySelectorAll('.stage-lesson [data-tab-idx]').forEach((el) => el.classList.toggle('on', Number(el.dataset.tabIdx) === idx));
+            },
+          });
           return;
         }
         let lastGroup = -1;
@@ -1218,9 +1520,11 @@
         }
         Player.stop();
         const spec = s.kind === 'open' ? { k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }
-          : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
-            : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
-              : { k: 'strum', n: 12, even: true, chords: songChordList(g) };
+          : s.kind === 'note' ? { k: 'notes', seq: [[s.string, s.fret]] }
+            : s.kind === 'melody' ? { k: 'notes', seq: s.notes || [[3, 0], [3, 2], [3, 3]] }
+              : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
+                : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
+                  : { k: 'strum', n: 12, even: true, chords: songChordList(g) };
         liveCheck = makeCheck(spec);
         liveKind = 'lesson';
         try {
@@ -1266,10 +1570,61 @@
         return;
       }
 
+      if (act === 'hear-note') {
+        const sIdx = Number(b.dataset.s), f = Number(b.dataset.f);
+        const tabIdx = b.dataset.tabIdx;
+        if (tabIdx != null) {
+          document.querySelectorAll('.stage-lesson [data-tab-idx]').forEach((el) => el.classList.toggle('on', el.dataset.tabIdx === tabIdx));
+        }
+        Snd.load().then(() => Snd.pluck(U.OPEN[sIdx] + f, Snd.ensure().currentTime + 0.02, 0.36, 1.4));
+        return;
+      }
+
+      if (act === 'step-prev' || act === 'step-next') {
+        stopAudioAndMic();
+        const p = plan(g, today()), s = activeStep(g, p);
+        const idx = p.steps.findIndex((x) => x.id === s.id);
+        const nextIdx = act === 'step-prev'
+          ? (idx < 0 ? p.steps.length - 1 : Math.max(0, idx - 1))
+          : (idx < 0 ? p.steps.length - 1 : Math.min(p.steps.length - 1, idx + 1));
+        if (p.steps[nextIdx]) previewStepId = p.steps[nextIdx].id;
+        checkinOpen = false; rewardState = null; restMode = false; bonus = null;
+        render(); return;
+      }
+
+      if (act === 'step-skip') {
+        stopAudioAndMic();
+        const p = plan(g, today()), s = activeStep(g, p);
+        const idx = p.steps.findIndex((x) => x.id === s.id);
+        if (s && s.id !== 'rehearse') {
+          g.skipped ||= {};
+          g.skipped[s.id] = true;
+          save();
+        }
+        if (idx >= 0 && idx + 1 < p.steps.length) previewStepId = p.steps[idx + 1].id;
+        else previewStepId = null;
+        checkinOpen = false; rewardState = null; restMode = false; bonus = null;
+        render();
+        if (window.UI) UI.toast(T('Skipped for now — come back anytime!', 'Pulado por enquanto — volte quando quiser!'));
+        return;
+      }
+
+      if (act === 'kid-complete') {
+        stopAudioAndMic();
+        const p = plan(g, today()), s = activeStep(g, p);
+        finishLessonCheckin(g, s, 'easy', 'self');
+        return;
+      }
+
       if (act === 'next-hold') {
         stopAudioAndMic();
         const p = plan(g, today()), s = activeStep(g, p);
+        if (window.UkeProfile?.kid) {
+          finishLessonCheckin(g, s, 'easy', 'self');
+          return;
+        }
         g.mastery[s.id] = 2;
+        if (g.skipped?.[s.id]) delete g.skipped[s.id];
         g.history.push({ date: today(), id: s.id, title: s.en, result: 'easy', evidence: 'self' });
         previewStepId = null; checkinOpen = false;
         save(); render(); return;

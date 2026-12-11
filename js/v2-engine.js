@@ -376,8 +376,13 @@
       check: { k: 'notes', seq: [[1, 0], [2, 0], [3, 0], [1, 0], [2, 0], [3, 0], [1, 0], [2, 1], [3, 0], [1, 2], [2, 0], [3, 2]] } },
   ];
 
-  /* ───────── 4. Kid Mini-Games (Nino 4–5 & Theo 6–7) */
+  /* ───────── 4. Kid Mini-Games (Nino 4–5 & Theo 6–7, ordered easiest → hardest) */
   const KID_GAMES = [
+    { id: 'kid-echo', ages: ['kid-explorer', 'kid-builder'], emoji: '🔔',
+      title: B('Echo Bell Strings', 'Eco dos Sinos (Cordas Soltas)'),
+      cue: B('Listen to the glowing string, then pluck the same open string to ring the bell!',
+        'Ouça a corda que brilha e toque a mesma corda solta para tocar o sino!'),
+      notes: [[0, 0], [1, 0], [2, 0], [3, 0]] },
     { id: 'kid-wakeup', ages: ['kid-explorer', 'kid-builder'], emoji: '🐛',
       title: B('Wake-Up Caterpillar Finger', 'Dedinho Lagarta Acorda'),
       cue: B('Nighttime = hand rests! Morning = land 1 finger on the glowing sticker and strum once!',
@@ -388,11 +393,6 @@
       cue: B('Green Light = steady downstrums on the sticker! Red Light = FREEZE hands off the strings!',
         'Sinal Verde = batidas firmes para baixo no adesivo! Sinal Vermelho = ESTÁTUA com as mãos no ar!'),
       chord: 'Fadd9' },
-    { id: 'kid-echo', ages: ['kid-explorer', 'kid-builder'], emoji: '🔔',
-      title: B('Echo Bell Strings', 'Eco dos Sinos (Cordas Soltas)'),
-      cue: B('Listen to the glowing string, then pluck the same open string to ring the bell!',
-        'Ouça a corda que brilha e toque a mesma corda solta para tocar o sino!'),
-      notes: [[0, 0], [1, 0], [2, 0], [3, 0]] },
     { id: 'kid-bluegreen', ages: ['kid-builder'], emoji: '✨',
       title: B('Blue + Green = F Magic!', 'Azul + Verde = Mágica do F!'),
       cue: B('Press Blue (Am), then add Green without lifting Blue — boom, you built F (Fá maior)!',
