@@ -481,6 +481,7 @@ dialog .card { margin-top: 0; }
 .tpad.ok .tpad-badge { color: var(--leaf); }
 .tuner-read { margin: 0; font-size: .96rem; min-height: 1.4em; }
 .ok-txt { color: var(--leaf); }
+.warn-txt { color: var(--coral); }
 .lvl-wrap { opacity: .45; transition: opacity .2s; }
 .lvl-wrap.on { opacity: 1; }
 .lvl-wrap .lvl { margin: 4px 0 14px; }
@@ -561,6 +562,7 @@ dialog .card { margin-top: 0; }
 .chip.sm { padding: 4px 10px; min-height: 32px; font-size: .8rem; }
 
 .live-strip { background: var(--card); border: 1px solid var(--sea); border-radius: 16px; padding: 8px 10px; }
+.live-strip .pills { margin-bottom: 6px; }
 .live-strip .read { margin: 4px 0 0; font-size: .88rem; min-height: 1.3em; }
 .compact-count { font-size: 2rem; }
 .compact-box { min-width: 58px; padding: 5px 8px; }

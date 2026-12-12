@@ -194,6 +194,35 @@ for (const [name, s] of [
   const okEcho = H.mix(H.pluckedNotes(10, H.UKE.OPEN.map((midi, i) => ({ at: 1.5 + i * 1.8, midi }))), H.noise(10, 0.003));
   const rEchoOk = run({ k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }, okEcho);
   check('kid echo-bell passes when G-C-E-A open strings are plucked', rEchoOk.pass && rEchoOk.i === 4, `reached ${rEchoOk.i}/4`);
+
+  // Regression (2026-12-12): single-note lesson check requires 4 separate clean plucks & verifies sound quality
+  const a4x4 = { k: 'notes', seq: [[3, 0], [3, 0], [3, 0], [3, 0]] };
+  const oneLongA = H.mix(H.pluckedNotes(6, [{ at: 1.5, midi: 69, ring: 3.5 }]), H.noise(6, 0.003));
+  const rOneA = run(a4x4, oneLongA);
+  check('1 long ringing A4 pluck counts only 1/4 (never completes 4x check)', !rOneA.done && !rOneA.pass && rOneA.i === 1, `i=${rOneA.i} done=${rOneA.done}`);
+
+  const fourCleanA = H.mix(H.pluckedNotes(7, [1.2, 2.1, 3.0, 3.9].map((at) => ({ at, midi: 69, ring: 1.0 }))), H.noise(7, 0.003));
+  const rFourA = run(a4x4, fourCleanA);
+  check('4 clean separate plucks of A4 pass 4/4', rFourA.pass && rFourA.done && rFourA.i === 4, `i=${rFourA.i} pass=${rFourA.pass}`);
+
+  const deadMutedA = H.mix(H.pluckedNotes(6, [1.2, 2.2, 3.2, 4.2].map((at) => ({ at, midi: 69, ring: 0.06 }))), H.noise(6, 0.003));
+  const rMutedA = run(a4x4, deadMutedA);
+  check('muted dead thumps (60 ms) do not pass and report unclear sound', !rMutedA.pass && rMutedA.i === 0 && rMutedA.issue === 'unclear', `i=${rMutedA.i} issue=${rMutedA.issue}`);
+
+  const wrongStrE = H.mix(H.pluckedNotes(6, [1.2, 2.2, 3.2, 4.2].map((at) => ({ at, midi: 64, ring: 1.0 }))), H.noise(6, 0.003));
+  const rWrongE = run(a4x4, wrongStrE);
+  check('wrong string E4 does not pass A4 check and flags wrong note', !rWrongE.pass && rWrongE.i === 0 && rWrongE.issue === 'wrong' && rWrongE.heard === 64, `i=${rWrongE.i} issue=${rWrongE.issue} heard=${rWrongE.heard}`);
+
+  const wrongOctA3 = H.mix(H.pluckedNotes(6, [1.2, 2.2, 3.2, 4.2].map((at) => ({ at, midi: 57, ring: 1.0 }))), H.noise(6, 0.003));
+  const rOctA3 = run(a4x4, wrongOctA3);
+  check('octave-low A3 (220 Hz voice range) does not pass A4 check', !rOctA3.pass && rOctA3.i === 0, `i=${rOctA3.i} issue=${rOctA3.issue}`);
+
+  const flatA = H.mix(H.pluckedNotes(6, [1.2, 2.2, 3.2, 4.2].map((at) => ({ at, midi: 68.5, ring: 1.0 }))), H.noise(6, 0.003));
+  const rFlatA = run(a4x4, flatA);
+  check('out-of-tune A4 (50 cents flat) does not pass and flags tuning', !rFlatA.pass && rFlatA.i === 0 && rFlatA.issue === 'tune' && rFlatA.cents < 0, `i=${rFlatA.i} issue=${rFlatA.issue} cents=${rFlatA.cents}`);
+
+  const rNoteTalk = run(a4x4, kidTalk);
+  check('talking registers 0 hits on 4x single-note check', !rNoteTalk.pass && rNoteTalk.i === 0, `i=${rNoteTalk.i}`);
 }
 
 console.log(fails ? `\n${fails} failure(s)` : '\nAll listening checks passed.');

@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.7.0';
+  const VERSION = '5.7.1';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -616,6 +616,7 @@
     sheettab(b) { goTab(b.dataset.tab === 'song' ? 'plan' : (b.dataset.tab || 'plan')); },
     closesheet() { goTab('song'); },
     hear(b) {
+      if (goalAPI.muteMic) goalAPI.muteMic(3600);
       const card = b.closest('.card, .goal-diagram'), delays = Snd.chord(b.dataset.id);
       delays.forEach((ms, i) => setTimeout(() => { const p = $(`[data-pill="${i}"]`, card); if (p) { p.classList.add('ping'); setTimeout(() => p.classList.remove('ping'), 450); } }, ms));
     },

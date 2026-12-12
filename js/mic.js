@@ -103,24 +103,107 @@
   };
   TuneCheck.prototype.progress = function () { return this.ok.filter(Boolean).length / 4; };
 
-  /* A sequence of single notes (also used to hear each string of a held chord). Pitch class must match. */
+  /* A sequence of single notes (also used to hear each string of a held chord).
+     Verifies exact octave & pitch (±35 cents), clean un-buzzy tone (clarity >= 0.84, tonal spectrum),
+     steady ringing sustain (5 clean frames ~150 ms, spread <= 25 cents), and true separate re-plucks
+     for repeated notes so one ringing string can never double-count and muted/buzzy thuds are rejected. */
+  const NOTE_CLARITY_MIN = 0.84;
+  const NOTE_FLAT_MAX = 0.55;
+  const NOTE_CENTS_TOL = 0.35;
+  const NOTE_STABLE_FRAMES = 5;
+  const NOTE_SPREAD_MAX = 0.25;
+
   function NotesCheck(midis) {
-    this.k = 'notes'; this.seq = midis; this.i = 0; this.stable = 0; this.sawOnset = false; this.heard = null; this.done = false; this.pass = false;
+    this.k = 'notes'; this.seq = midis; this.i = 0;
+    this.recent = []; this.wrongRecent = [];
+    this.sawRepluck = false; this.lastHitT = -1e9; this.minRms = Infinity; this.onsetT = -1e9; this.quietFrames = 0;
+    this.attemptActive = false; this.attemptClean = false; this.attemptFrames = 0;
+    this.heard = null; this.issue = null; this.cents = 0; this.rejected = 0;
+    this.done = false; this.pass = false;
   }
   NotesCheck.prototype.feed = function (fr) {
     if (this.done) return;
-    if (fr.onset) this.sawOnset = true;
-    const ok = voiced(fr);
-    this.heard = ok ? Math.round(fr.midi) : null;
     const tgt = this.seq[this.i];
-    const match = ok && U.pc(Math.round(fr.midi)) === U.pc(tgt) && Math.abs(fr.midi - Math.round(fr.midi)) < 0.45;
-    const repeat = this.i > 0 && U.pc(this.seq[this.i - 1]) === U.pc(tgt);
-    if (match && (!repeat || this.sawOnset)) {
-      if (++this.stable >= 3) {
-        this.i++; this.stable = 0; this.sawOnset = false;
+    const repeat = this.i > 0 && this.seq[this.i - 1] === tgt;
+    const isLoud = loud(fr);
+    let freshAttack = false;
+
+    if (this.i > 0 && fr.t - this.lastHitT >= 150) {
+      if (fr.rms < this.minRms) this.minRms = fr.rms;
+      if (!isLoud || !fr.midi || fr.clarity < 0.72) {
+        if (++this.quietFrames >= 4) this.sawRepluck = true;
+      } else {
+        this.quietFrames = 0;
+      }
+      if (fr.onset) this.onsetT = fr.t;
+      if (fr.t - this.onsetT <= 90 && fr.rms >= Math.max(0.010, this.minRms * 1.5)) {
+        this.sawRepluck = true;
+        freshAttack = true;
+      }
+    }
+
+    if (repeat && !this.sawRepluck) {
+      if (!isLoud) { this.attemptActive = false; this.attemptClean = false; this.attemptFrames = 0; }
+      return;
+    }
+
+    if (freshAttack || (isLoud && !this.attemptActive)) {
+      this.attemptActive = true;
+      this.attemptClean = false;
+      this.attemptFrames = 1;
+    } else if (this.attemptActive) {
+      if (isLoud) this.attemptFrames++;
+      else {
+        if (!this.attemptClean && this.attemptFrames >= 2) {
+          this.issue = 'unclear';
+          this.heard = null;
+          this.cents = 0;
+          this.rejected++;
+        }
+        this.attemptActive = false; this.attemptClean = false; this.attemptFrames = 0;
+      }
+    }
+
+    const clean = Boolean(fr.midi && fr.clarity >= NOTE_CLARITY_MIN && isLoud && (fr.flat || 0) < NOTE_FLAT_MAX);
+    if (!clean) {
+      this.recent = [];
+      this.wrongRecent = [];
+      if (!isLoud && this.issue !== 'wrong') this.heard = null;
+      return;
+    }
+
+    const diff = fr.midi - tgt;
+    const absDiff = Math.abs(diff);
+    this.heard = Math.round(fr.midi);
+
+    if (absDiff <= NOTE_CENTS_TOL) {
+      this.wrongRecent = [];
+      this.recent.push(fr.midi);
+      if (this.recent.length > NOTE_STABLE_FRAMES) this.recent.shift();
+      if (this.recent.length >= NOTE_STABLE_FRAMES && (Math.max(...this.recent) - Math.min(...this.recent)) <= NOTE_SPREAD_MAX) {
+        this.i++;
+        this.recent = []; this.wrongRecent = [];
+        this.sawRepluck = false; this.lastHitT = fr.t; this.minRms = fr.rms; this.onsetT = -1e9; this.quietFrames = 0;
+        this.attemptClean = true;
+        this.issue = 'good'; this.cents = 0;
         if (this.i >= this.seq.length) this.done = this.pass = true;
       }
-    } else this.stable = 0;
+    } else {
+      this.recent = [];
+      this.wrongRecent.push(fr.midi);
+      if (this.wrongRecent.length > 4) this.wrongRecent.shift();
+      if (this.wrongRecent.length >= 3 && (Math.max(...this.wrongRecent) - Math.min(...this.wrongRecent)) <= NOTE_SPREAD_MAX) {
+        this.attemptClean = true;
+        if (absDiff <= 0.85) {
+          this.issue = 'tune';
+          this.cents = Math.round(diff * 100);
+        } else {
+          this.issue = 'wrong';
+          this.cents = 0;
+          this.heard = Math.round(this.wrongRecent[this.wrongRecent.length - 1]);
+        }
+      }
+    }
   };
   NotesCheck.prototype.progress = function () { return this.i / this.seq.length; };
 

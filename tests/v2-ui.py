@@ -177,6 +177,16 @@ with sync_playwright() as p:
     check('Level 2 is Pluck 1 string: A (Lá)', 'Pluck 1 string' in pg.locator('.lesson-title').inner_text())
     check_no_scroll(pg, 'Theo Level 2 (Pluck 1 string)')
 
+    # Single-note mic check requires 4 clean plucks (4 numbered pills) and stays zero-scroll on phone
+    pg.evaluate("window._origMicStart = Mic.start; window._origMicStop = Mic.stop; Mic.start = async () => {}; Mic.stop = async () => null;")
+    pg.click('#goal-mic-btn')
+    check('Pluck 1 string Check mic shows 4 numbered pills and 0/4 prompt', pg.locator('#lesson-live .pills.live .pill').count() == 4 and '4 times' in pg.locator('#lesson-live .read').inner_text() and '#4' in pg.locator('#lesson-live').inner_text())
+    check_no_scroll(pg, 'Theo Level 2 (Pluck 1 string with Check mic active)')
+    pg.click('#goal-play-btn')
+    check('Clicking Play along stops active Check mic cleanly', pg.locator('#lesson-live .pills.live .pill').count() == 0 and 'Check mic' in pg.locator('#goal-mic-btn').inner_text())
+    pg.click('#goal-play-btn')
+    pg.evaluate("Mic.start = window._origMicStart; Mic.stop = window._origMicStop;")
+
     # Complete Level 2 & Level 3 -> Mini-Goal 1 Unlocked!
     pg.click('[data-goal-act="kid-complete"]')
     pg.click('[data-goal-act="continue"]')

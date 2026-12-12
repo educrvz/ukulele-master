@@ -4,6 +4,7 @@
   const U = window.UKE;
   const CHORDS = U.CHORDS;
   const WEEKLY_TARGET = 4;
+  const NOTE_REPS = 4;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -263,7 +264,7 @@
     const tempo = song?.tempo || 72;
     const firstChord = song?.sections?.[0]?.bars?.[0]?.[0] || 'C';
     if (step.kind === 'open') return { notes: [[0, 0], [1, 0], [2, 0], [3, 0]], bpm: 68, click: false };
-    if (step.kind === 'note') return { notes: [[step.string, step.fret]], bpm: 64, click: false };
+    if (step.kind === 'note') return { notes: Array.from({ length: NOTE_REPS }, () => [step.string, step.fret]), bpm: 64, click: false };
     if (step.kind === 'melody') return { notes: step.notes || [[3, 0], [3, 2], [3, 3]], bpm: 62, click: false };
     if (step.kind === 'change') return { seq: step.chords, pat: beats === 3 ? 'D.D...' : 'D.D.....', bpm: Math.min(68, tempo), click: true };
     if (step.kind === 'chord') return { seq: [step.chord], pat: 'D.D.D.D.', bpm: Math.min(72, tempo), click: true };
@@ -327,6 +328,7 @@
     let listening = false;
     let liveCheck = null;
     let liveKind = null;
+    let micMuteUntil = 0;
     let frameN = 0;
     let lookupStarted = false;
     let lookupBusy = false;
@@ -628,10 +630,10 @@
       if (s.kind === 'press') return T('Put your thumb behind the neck, curl 1 fingertip, and press right behind the metal fret bar.', 'Coloque o polegar atrás do braço, curve 1 pontinha de dedo e aperte logo atrás do ferro da casa.');
       if (s.kind === 'note') {
         const midi = U.OPEN[s.string] + s.fret;
-        if (s.fret === 0) return T(`No left hand needed! Gently pluck the ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}) string nearest the floor.`, `Sem mão esquerda! Toque de leve a corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), a mais perto do chão.`);
+        if (s.fret === 0) return T(`No left hand needed! Pluck the ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}) string nearest the floor ${NOTE_REPS} clean times — let each note ring.`, `Sem mão esquerda! Toque a corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), a mais perto do chão, ${NOTE_REPS} vezes com som limpo — deixe cada nota soar.`);
         const st = s.sticker && U.STICKERS?.[s.sticker];
         const stTxt = st ? T(` on the ${st.en} sticker`, ` no adesivo ${st.pt}`) : '';
-        return T(`Press 1 finger on string ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), fret ${s.fret}${stTxt}, and pluck that string to hear ${U.noteName(midi)}!`, `Aperte 1 dedo na corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), casa ${s.fret}${stTxt}, e toque só essa corda para ouvir ${U.noteName(midi)}!`);
+        return T(`Press 1 finger on string ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), fret ${s.fret}${stTxt}, and pluck ${U.noteName(midi)} ${NOTE_REPS} clean times — clear ring, no buzz!`, `Aperte 1 dedo na corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), casa ${s.fret}${stTxt}, e toque ${U.noteName(midi)} ${NOTE_REPS} vezes com som limpo — sem trastejar!`);
       }
       if (s.kind === 'melody') return T('Play 3 notes one at a time on the bottom A (Lá) string: open, fret 2, then fret 3!', 'Toque 3 notas uma por vez na corda de baixo A (Lá): solta, casa 2 e depois casa 3!');
       if (s.kind === 'open') return T('Pluck from face to floor: G (Sol), C (Dó), E (Mi), A (Lá) — no fingers on frets.', 'Toque do rosto ao chão: G (Sol), C (Dó), E (Mi), A (Lá) — sem apertar casas.');
@@ -650,13 +652,36 @@
       if (!c) return '';
       if (c.k === 'notes') {
         const seq = s.kind === 'open' ? [[0, 0], [1, 0], [2, 0], [3, 0]]
-          : s.kind === 'note' ? [[s.string, s.fret]]
+          : s.kind === 'note' ? Array.from({ length: NOTE_REPS }, () => [s.string, s.fret])
             : s.kind === 'melody' ? (s.notes || [[3, 0], [3, 2], [3, 3]])
               : CHORDS[s.chord].frets.map((f, i) => [i, f]);
+        const tgtMidi = c.seq[Math.min(c.i, c.seq.length - 1)];
+        const tgtName = U.noteName(tgtMidi);
+        const isFretted = (s.kind === 'note' && s.fret > 0) || s.kind === 'chord' || s.kind === 'melody';
+        let readHtml;
+        if (c.issue === 'good' && c.i > 0) {
+          readHtml = s.kind === 'note'
+            ? `<span class="ok-txt">✓ ${T(`Clean ${tgtName}! (${c.i}/${c.seq.length}) — pluck again`, `Som limpo de ${tgtName}! (${c.i}/${c.seq.length}) — toque de novo`)}</span>`
+            : `<span class="ok-txt">✓ ${T(`Clean! (${c.i}/${c.seq.length}) — next: ${tgtName}`, `Limpo! (${c.i}/${c.seq.length}) — próxima: ${tgtName}`)}</span>`;
+        } else if (c.issue === 'wrong' && c.heard != null) {
+          readHtml = `<span class="warn-txt">${T(`Heard ${U.noteName(c.heard)} — play ${tgtName}`, `Ouvi ${U.noteName(c.heard)} — toque ${tgtName}`)}</span>`;
+        } else if (c.issue === 'tune') {
+          const dir = c.cents < 0 ? T('a little low', 'um pouco baixa') : T('a little high', 'um pouco alta');
+          readHtml = `<span class="warn-txt">${T(`Almost ${tgtName} (${dir}) — check tuning or fret`, `Quase ${tgtName} (${dir}) — confira a casa ou afinação`)}</span>`;
+        } else if (c.issue === 'unclear') {
+          readHtml = isFretted
+            ? `<span class="warn-txt">${T('Muted or buzzy — press firmer behind the fret and let it ring', 'Som abafado ou trastejando — aperte firme atrás da casa e deixe soar')}</span>`
+            : `<span class="warn-txt">${T('Sound wasn’t clear — pluck gently and let the string ring', 'Som abafado — toque de leve e deixe a corda soar')}</span>`;
+        } else {
+          readHtml = s.kind === 'note'
+            ? T(`Pluck ${tgtName} cleanly ${c.seq.length} times (${c.i}/${c.seq.length})…`, `Toque ${tgtName} limpo ${c.seq.length} vezes (${c.i}/${c.seq.length})…`)
+            : T(`Pluck ${tgtName} clearly (${c.i}/${c.seq.length})…`, `Toque ${tgtName} com som limpo (${c.i}/${c.seq.length})…`);
+        }
         return `<div class="live-strip"><div class="pills live">${seq.map((p, i) => {
           const midi = U.OPEN[p[0]] + p[1];
-          return `<span class="pill${i < c.i ? ' hit' : i === c.i ? ' next' : ''}" style="--c:${diagrams.pcColor(midi)}"><b>${U.noteName(midi)}</b><small>${U.STR[p[0]]}</small></span>`;
-        }).join('')}</div><p class="read">${c.heard != null ? T('Hearing', 'Ouvindo') + ' <b>' + U.noteName(c.heard) + '</b>' : T('Pluck each string…', 'Toque cada corda…')}</p></div>`;
+          const sub = i < c.i ? '✓' : s.kind === 'note' ? `#${i + 1}` : U.STR[p[0]];
+          return `<span class="pill${i < c.i ? ' hit' : i === c.i ? ' next' : ''}" style="--c:${diagrams.pcColor(midi)}"><b>${U.noteName(midi)}</b><small>${sub}</small></span>`;
+        }).join('')}</div><p class="read">${readHtml}</p></div>`;
       }
       if (c.k === 'strum') {
         return `<div class="live-strip"><div class="count-big compact-count"><b>${c.times.length}</b> / ${c.n}</div>
@@ -1459,7 +1484,12 @@
           b.classList.remove('sea');
           return;
         }
-        if (listening) { listening = false; liveCheck = null; liveKind = null; await Mic.stop(); }
+        if (listening) {
+          listening = false; liveCheck = null; liveKind = null;
+          await Mic.stop();
+          render();
+          b = document.querySelector('#goal-play-btn') || b;
+        }
         b.innerHTML = `${icon('stop')} ${T('Stop', 'Parar')}`;
         b.classList.add('sea');
         const spec = playSpec(g, s);
@@ -1520,20 +1550,28 @@
         }
         Player.stop();
         const spec = s.kind === 'open' ? { k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }
-          : s.kind === 'note' ? { k: 'notes', seq: [[s.string, s.fret]] }
+          : s.kind === 'note' ? { k: 'notes', seq: Array.from({ length: NOTE_REPS }, () => [s.string, s.fret]) }
             : s.kind === 'melody' ? { k: 'notes', seq: s.notes || [[3, 0], [3, 2], [3, 3]] }
               : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
                 : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
                   : { k: 'strum', n: 12, even: true, chords: songChordList(g) };
         liveCheck = makeCheck(spec);
         liveKind = 'lesson';
+        micMuteUntil = 0;
         try {
           listening = true; frameN = 0;
           render();
           await Mic.start(async (frame) => {
             if (!listening || liveKind !== 'lesson' || !liveCheck) return;
-            liveCheck.feed(frame);
             if (showLevel) showLevel(frame);
+            if (performance.now() < micMuteUntil) return;
+            const prevI = liveCheck.i;
+            liveCheck.feed(frame);
+            if (liveCheck.k === 'notes' && liveCheck.i > prevI && !liveCheck.done) {
+              if (window.UI) UI.buzz(12);
+              const box = document.querySelector('#lesson-live');
+              if (box) box.innerHTML = lessonLiveMarkup(s, liveCheck);
+            }
             if (liveCheck.done) {
               const passed = liveCheck.pass !== false;
               listening = false; liveKind = null; liveCheck = null;
@@ -1576,6 +1614,7 @@
         if (tabIdx != null) {
           document.querySelectorAll('.stage-lesson [data-tab-idx]').forEach((el) => el.classList.toggle('on', el.dataset.tabIdx === tabIdx));
         }
+        if (listening) micMuteUntil = performance.now() + 1600;
         Snd.load().then(() => Snd.pluck(U.OPEN[sIdx] + f, Snd.ensure().currentTime + 0.02, 0.36, 1.4));
         return;
       }
@@ -1631,7 +1670,12 @@
       }
 
       if (act === 'reveal-checkin') {
-        if (listening) { listening = false; liveCheck = null; liveKind = null; await Mic.stop(); }
+        if (listening) {
+          listening = false; liveCheck = null; liveKind = null;
+          await Mic.stop();
+          render();
+          b = document.querySelector('#goal-play-btn') || b;
+        }
         Player.stop();
         checkinOpen = true;
         render(); return;
@@ -1847,6 +1891,7 @@
       plan: () => (goal() ? plan(goal(), today()) : null),
       weeklyMomentum: () => computeWeeklyMomentum(goal()?.history || [], today()),
       openTuner: () => { stopAudioAndMic(); forceTuner = true; rewardState = null; restMode = false; bonus = null; render(); },
+      muteMic: (ms) => { micMuteUntil = Math.max(micMuteUntil, performance.now() + (ms || 1500)); },
     };
   }
 
