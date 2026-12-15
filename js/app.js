@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.7.1';
+  const VERSION = '5.8.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -227,6 +227,57 @@
       <p class="read">${cur ? (Math.abs(cur.cents) <= 10 ? '✓ ' + T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe')) : T('Pluck a string…', 'Toque uma corda…')}</p></div>`;
   }
 
+  function learnerSub(x) {
+    if (x.id === 'edu') return T('Mastery', 'Maestria');
+    if (x.mode === 'kid-builder') return T('1→2 Fingers', '1→2 Dedos');
+    if (x.mode === 'kid-explorer') return T('1 Finger', '1 Dedo');
+    return T('Beginner', 'Iniciante');
+  }
+
+  // The add-learner form lives in the shared dialog; the new learner opens in this tab and starts onboarding.
+  function addLearnerDialog() {
+    stopAll();
+    const dlg = $('#peek');
+    dlg.innerHTML = `<form id="learner-add" class="learner-add">
+        <h3>${T('Add a learner', 'Novo aluno')}</h3>
+        <p class="hint">${T('Each learner has their own song, progress and recordings on this device.', 'Cada aluno tem sua música, progresso e gravações neste aparelho.')}</p>
+        <label class="fld"><span>${T('Name', 'Nome')}</span><input class="field" name="name" required maxlength="24" autocomplete="off"></label>
+        <fieldset class="fld"><legend>${T('Who is learning?', 'Quem vai aprender?')}</legend>
+          <label class="opt"><input type="radio" name="mode" value="mastery" checked> <span><b>${T('Adult or teen', 'Adulto ou adolescente')}</b><small>${T('Song path with full chords', 'Caminho da música com acordes completos')}</small></span></label>
+          <label class="opt"><input type="radio" name="mode" value="kid-explorer"> <span><b>${T('Young kid', 'Criança pequena')}</b><small>${T('1-finger chords and stickers', 'Acordes de 1 dedo e adesivos')}</small></span></label>
+          <label class="opt"><input type="radio" name="mode" value="kid-builder"> <span><b>${T('Older kid', 'Criança maior')}</b><small>${T('Starts with 1 finger, moves to 2', 'Começa com 1 dedo e passa para 2')}</small></span></label>
+        </fieldset>
+        <div class="row wrap">
+          <button type="submit" class="btn big">${T('Add and start', 'Adicionar e começar')}</button>
+          <button type="button" class="btn big ghost" data-act="closepeek">${T('Cancel', 'Cancelar')}</button>
+        </div>
+      </form>`;
+    dlg.showModal();
+    $('#learner-add input[name="name"]').focus();
+  }
+
+  function submitLearner(form) {
+    const name = form.elements.name.value.trim();
+    if (!name) return;
+    let id = profile.slug(name);
+    if (!id) { toast(T('Use letters or numbers in the name.', 'Use letras ou números no nome.')); return; }
+    const taken = new Set(profile.list().map((x) => x.id));
+    if (taken.has(id)) { let n = 2; while (taken.has(`${id}-${n}`)) n++; id = `${id}-${n}`; }
+    const p = profile.add({ id, name, mode: form.elements.mode.value });
+    if (!p) return;
+    if (window.UkeLog) UkeLog.log('learner-added', { id: p.id, mode: p.mode });
+    $('#peek').close();
+    location.assign(profile.url(p.id));
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {}
+      ta.remove(); return ok;
+    }
+  }
+
   function renderNav() {
     const nav = $('#app-nav');
     if (!nav) return;
@@ -241,12 +292,7 @@
       ['tools', icon('drum'), T('Tools', 'Treino')],
       ['diary', icon('book'), T('Diary', 'Diário')],
     ];
-    const learners = [
-      ['edu', '🎸', 'Edu', T('Mastery', 'Maestria')],
-      ['theo', '🦖', 'Theo', T('1→2 Fingers', '1→2 Dedos')],
-      ['nino', '🚀', 'Nino', T('1 Finger', '1 Dedo')],
-      ['amanda', '🌻', 'Amanda', T('Beginner', 'Iniciante')],
-    ];
+    const learners = profile.list().map((x) => [x.id, x.emoji, escapeHTML(x.name), learnerSub(x)]);
     const shortPillar = (p) => ({
       hands: T('Hands & Frets', 'Mãos e Casas'),
       neck: T('Neck & Notes', 'Braço e Notas'),
@@ -299,6 +345,10 @@
               <span class="nav-u-txt"><b>${name}</b><small>${sub}</small></span>
               ${profile.id === pid ? '<span class="nav-u-chk" aria-hidden="true">✓</span>' : ''}
             </button>`).join('')}
+          <button type="button" class="nav-user nav-add" data-act="add-learner">
+            <span class="nav-u-av" aria-hidden="true">＋</span>
+            <span class="nav-u-txt"><b>${T('Add learner', 'Novo aluno')}</b></span>
+          </button>
         </div>
         <button type="button" class="nav-sub${activeTab === 'plan' ? ' on' : ''}" data-act="nav" data-tab="plan">${icon('target')}<span>${T('Song Plan & Grooves', 'Plano e Batidas')}</span></button>
       </div>`;
@@ -323,7 +373,10 @@
 
   // ───────── Main responsive render (no hidden modal drawer!)
   function render() {
-    $('#profile').value = profile.id;
+    const sel = $('#profile');
+    sel.innerHTML = profile.list().map((x) => `<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('')
+      + `<option value="__add">＋ ${T('Add learner', 'Novo aluno')}</option>`;
+    sel.value = profile.id;
     $('#profile').setAttribute('aria-label', T('Learner', 'Aluno'));
     $('#top-brand').href = profile.url(profile.id);
     const hasGoal = Boolean(S.onboarded && S.goal);
@@ -470,12 +523,13 @@
           <button type="button" class="btn sm ghost" data-act="export">${icon('download')} ${T('Export backup', 'Exportar cópia')}</button>
           <label class="btn sm ghost">${T('Import backup', 'Importar cópia')}<input type="file" id="imp" accept="application/json" hidden></label>
           <button type="button" class="btn sm ghost" data-act="report">${T('Copy report', 'Copiar relatório')}</button>
+          <button type="button" class="btn sm ghost" data-act="invite">${T(`Copy ${escapeHTML(profile.name)}’s link`, `Copiar link de ${escapeHTML(profile.name)}`)}</button>
         </div>
         <div id="shmsg"></div>
       </article>
       ${/Macintosh/.test(navigator.userAgent) && window.UkeTransfer && !UkeTransfer.inMacApp() ? `<article class="card compact-card" id="mac-move">
         <h3>${T('Move to the Mac app', 'Mudar para o app do Mac')}</h3>
-        <p class="hint">${T('The Mac app stays on one desktop. This sends everyone’s progress (Edu, Theo, Nino and Amanda) to it in one step. Voice recordings stay here.', 'O app do Mac fica em uma só mesa. Isto envia o progresso de todos (Edu, Theo, Nino e Amanda) de uma vez. As gravações de voz ficam aqui.')}</p>
+        <p class="hint">${T('The Mac app stays on one desktop. This sends every learner’s progress to it in one step. Voice recordings stay here.', 'O app do Mac fica em uma só mesa. Isto envia o progresso de todos os alunos de uma vez. As gravações de voz ficam aqui.')}</p>
         <button type="button" class="btn sm" data-act="movemac">${T('Move my progress to the Mac app', 'Levar meu progresso para o app do Mac')}</button>
       </article>` : ''}
       <article class="card compact-card">
@@ -606,6 +660,12 @@
     lang(b) { setLang(b.dataset.l); render(); },
     nav(b) { goTab(b.dataset.tab || 'song'); },
     'nav-pillar'(b) { goTab('skills', b.dataset.pillar || null); },
+    'add-learner'() { addLearnerDialog(); },
+    async invite() {
+      const link = profile.invite(profile.id);
+      if (await copyText(link)) toast(T(`Link for ${profile.name} copied. Opening it on another phone sets up ${profile.name} there.`, `Link de ${profile.name} copiado. Abrir em outro celular prepara ${profile.name} lá.`));
+      else { const el = $('#shmsg'); if (el) el.innerHTML = `<textarea rows="2" readonly>${escapeHTML(link)}</textarea>`; }
+    },
     'switch-profile'(b) {
       const next = b.dataset.profile;
       if (!next || next === profile.id) return;
@@ -713,6 +773,7 @@
   document.addEventListener('change', (e) => {
     if (e.target.id === 'jam-song' && v2API) { v2API.changeJamSong(e.target.value); return; }
     if (e.target.id === 'profile') {
+      if (e.target.value === '__add') { e.target.value = profile.id; addLearnerDialog(); return; }
       if (e.target.value !== profile.id) { stopAll(); location.assign(profile.url(e.target.value)); }
       return;
     }
@@ -743,6 +804,7 @@
   document.addEventListener('submit', (e) => {
     if (e.target.id === 'goal-setup') { e.preventDefault(); goalAPI.submit(e.target); }
     if (e.target.id === 'goal-edit') { e.preventDefault(); goalAPI.edit(e.target); }
+    if (e.target.id === 'learner-add') { e.preventDefault(); submitLearner(e.target); }
   });
   $('#lang').addEventListener('click', () => { setLang(S.lang === 'pt' ? 'en' : 'pt'); stopAll(); render(); });
 

@@ -992,3 +992,15 @@ details summary { cursor: pointer; font-weight: 800; }
 .ms-cnt { font-weight: 800; font-size: .82rem; color: var(--soft); flex: none; }
 .rm-lv { font-size: .72rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 1px 6px; border-radius: 99px; margin-right: 3px; }
 .rm-skip { font-size: .74rem; color: var(--soft); font-weight: 700; }
+
+/* ───────── Add learner (dialog form) */
+.learner-add { display: flex; flex-direction: column; gap: 12px; min-width: min(340px, 82vw); }
+.learner-add h3 { margin: 0; }
+.learner-add .fld { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; }
+.learner-add .fld > span, .learner-add legend { font-weight: 800; font-size: .85rem; color: var(--soft); padding: 0; }
+.learner-add .opt { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line-d); border-radius: 14px; background: var(--raised); cursor: pointer; }
+.learner-add .opt:has(input:checked) { border-color: var(--sea); background: var(--sea-soft); }
+.learner-add .opt input { width: 20px; height: 20px; accent-color: var(--sea); flex: none; }
+.learner-add .opt span { display: flex; flex-direction: column; line-height: 1.2; }
+.learner-add .opt small { color: var(--soft); font-weight: 600; font-size: .78rem; }
+.nav-add .nav-u-av { border-style: dashed; color: var(--soft); }

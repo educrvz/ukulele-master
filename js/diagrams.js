@@ -342,7 +342,7 @@
 
     // Helper: cute cartoon learner avatar standing on current stone
     const avatar = (x, y, pid) => {
-      const shirt = pid === 'theo' ? '#5c3cc4' : pid === 'nino' ? '#e85334' : pid === 'amanda' ? '#d6336c' : '#0c8b86';
+      const shirt = pid === 'theo' ? '#5c3cc4' : pid === 'nino' ? '#e85334' : pid === 'amanda' ? '#d6336c' : pid === 'edu' ? '#0c8b86' : ['#2f9e44', '#e8590c', '#1971c2', '#ae3ec9', '#f08c00'][[...String(pid)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
       const hair = pid === 'nino' || pid === 'amanda' ? '#4a2c17' : '#1b1d24';
       const glasses = pid === 'theo' || pid === 'edu'
         ? `<circle cx="-5.5" cy="-35" r="4.5" fill="none" stroke="#1b1d24" stroke-width="1.6"/><circle cx="5.5" cy="-35" r="4.5" fill="none" stroke="#1b1d24" stroke-width="1.6"/><line x1="-1" y1="-35" x2="1" y2="-35" stroke="#1b1d24" stroke-width="1.5"/>`
