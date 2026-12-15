@@ -343,7 +343,7 @@ body.has-nav .tpad { min-height: 68px; }
 .dg-open { fill: none; stroke: var(--ink); stroke-width: 2.5; }
 .dg-str { font-weight: 800; font-size: 16px; text-anchor: middle; fill: var(--ink); } .dg-pt { font-size: 11px; text-anchor: middle; fill: var(--soft); }
 .dg-fnum { font-size: 11px; text-anchor: middle; fill: var(--soft); font-weight: 700; } .dg-fing { font-size: 15px; font-weight: 800; text-anchor: middle; fill: #fff; }
-.dg-lbl { font-size: 13px; fill: var(--ink); } .dg-lbl .b { font-weight: 800; font-size: 15px; } .dg-cap { font-size: 10.5px; fill: var(--soft); font-weight: 700; } .dg-cap.mid { text-anchor: middle; }
+.dg-lbl { font-size: 13px; fill: var(--ink); } .dg-lbl .b { font-weight: 800; font-size: 15px; } .dg-cap { font-size: 10.5px; fill: var(--soft); font-weight: 700; } .dg-cap.mid { text-anchor: middle; } .dg-cap .dg-emo { font-size: 13px; }
 .dg-pill { font-size: 13.5px; font-weight: 800; text-anchor: middle; fill: #fff; } .dg-mark { font-size: 11px; font-weight: 800; fill: var(--coral); } .dg-arrow { stroke: var(--fretwire); stroke-width: 2; }
 [data-pill] { transition: filter .15s; } [data-pill].ping { filter: brightness(1.5); stroke: var(--sun); stroke-width: 4; }
 .chord-card > header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; } .chord-card h3 { margin: 0; font-size: 1.4rem; display: block; }

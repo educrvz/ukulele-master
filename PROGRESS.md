@@ -11,6 +11,12 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-15 | ADR 0007 · v5.8.0 | Production open since 2026-12-15 (previews still private). | Amanda opens https://ukulele-master-two.vercel.app/?profile=amanda and does her first session. | Amanda logs ≥1 practice session. | Amanda | 2026-12-22 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-15 | v5.10.0 | Faces/arrows/chime for kids; Song Plan → Session length. | Theo uses the tuner once; Edu sets a session length for Theo and Nino if wanted. | Theo tunes without asking what to do; Edu reports. | Edu + Theo | 2026-12-22 |
 
+## 2026-12-15 — Face/foot emoji on the neck's "nearest your face / floor" labels (v5.10.1) (Claude Code / Opus 5.5)
+- **Feedback (Scrawl `scrawl-1797378306799-d4ed-11`, Theo LV 11 Am):** put a face emoji by "nearest your face" and a foot emoji by "nearest the floor".
+- **Changed:** `js/diagrams.js` `neck()` caption now ends in 🙂 / 🦶 (`.dg-emo`, 13 px in `css/style.css`); text kept for readers, emoji for kids who can't read yet. Every player's-view neck gets it.
+- **Checks:** smoke, profiles, learners, event-log, kids-session, theo-setup, v2-ui, v2 engine all pass; neck screenshot inspected.
+- **Next:** none; check it on the Mac app after reload.
+
 ## 2026-12-15 — Multi-user setup: open access, add learners, event log to Notion, kid tuner, session length (v5.8.0–v5.10.0) (Claude Code / Opus 5.5)
 - **Goal-setting:** Edu approved 3 two-week goals (Amanda in + all learners practicing; see practice/errors without exports; kids practice without help) and chose: open the login wall, Notion as log sink, push to main when tests pass, add learners in-app.
 - **Access:** Vercel SSO protection changed from `all` to `prod_deployment_urls_and_all_previews` via `vercel api` PATCH. Production `/`, `?profile=amanda`, `/api/search` now return 200; previews stay private. RUNBOOK has the undo command.

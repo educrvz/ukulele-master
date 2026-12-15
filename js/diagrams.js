@@ -41,7 +41,7 @@
     const Y = [34, 68, 102, 136], nut = 84, fw = frets > 5 ? 36 : 44, right = nut + fw * frets;
     const W = o.pills ? 446 : right + (o.pima ? 36 : 14);
     let s = `<svg viewBox="0 0 ${W} 184" class="dg neck${frets > 5 ? ' neck-wide' : ''}" role="img" aria-label="${o.label || ''}">`;
-    s += `<text x="${nut}" y="12" class="dg-cap">↑ ${T('nearest your face', 'perto do rosto')}</text><text x="${nut}" y="180" class="dg-cap">↓ ${T('nearest the floor', 'perto do chão')}</text>`;
+    s += `<text x="${nut}" y="12" class="dg-cap">↑ ${T('nearest your face', 'perto do rosto')} <tspan class="dg-emo">🙂</tspan></text><text x="${nut}" y="180" class="dg-cap">↓ ${T('nearest the floor', 'perto do chão')} <tspan class="dg-emo">🦶</tspan></text>`;
     s += `<rect x="${nut}" y="${Y[0] - 12}" width="${fw * frets}" height="${Y[3] - Y[0] + 24}" class="dg-board"/>`;
     // Fretboard landmark inlays (frets 5, 7, 10, 12) when showing >5 frets
     if (frets > 5) {
