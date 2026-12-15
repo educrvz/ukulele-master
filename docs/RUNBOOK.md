@@ -4,7 +4,7 @@
 
 | Thing | Location |
 | --- | --- |
-| Live app (the one to use and install) | https://ukulele-master-two.vercel.app/ (Vercel sign-in required) |
+| Live app (the one to use and install) | https://ukulele-master-two.vercel.app/ (open to anyone with the link since 2026-12-15; previews need Vercel sign-in) |
 | Code | https://github.com/educrvz/ukulele-master (public, branch `main`) |
 | Main hosting + branch previews | Vercel project `ukulele-master` in team `educrvzs-projects`, connected to the GitHub repo; deployment protection enabled |
 | Old public address | https://educrvz.github.io/ukulele-master/ redirects to the private app, transferring local progress in a URL fragment |
@@ -20,12 +20,14 @@ Saved progress belongs to the web address it was made on. Version 3 archives pri
 
 ### Vercel settings
 
-- Framework: none (static files plus `api/search.js` and `api/song.js`; no build command, output is the repository root).
+- Framework: none (static files plus `api/search.js`, `api/song.js` and `api/log.js`; no build command, output is the repository root).
 - Production branch: `main`. Every push to `main` deploys to production; other branches get preview deployments.
 - Plan: Hobby. AI Gateway key and project budgets are each $2/day, with 50/75/100% key alerts. These are soft caps; a crossing request may finish. Do not enable automatic top-ups or overage.
 - Song search: `api/search.js` returns distinct songs from title and artist searches in a public chord index. The user selects one. `lib/chord-source.js` then keeps only short chord sequences and the source URL, transposing into supported ukulele shapes. `api/song.js` tries `openai/gpt-5-mini` with web search only if that source path fails. That model answered on the current free AI Gateway tier; direct source lookup has no model charge. The model may decline when its search results lack reliable chord details. No credits were purchased. No AI prompt or JSON importer is shown in the app.
 - Find a song on the web: every search with 3+ characters also offers “Find “…” on the web”, so a song missing from the chord index (common for Brazilian children's songs) still reaches the model web search. Chart chords from either path are simplified to beginner shapes (Am7 → Am, C7M → C, D/F# → D) and transposed; diminished/augmented chords, answers without an HTTPS source and one-chord answers are refused. Spend limits: the $2/day key and project budgets are the global cap (the gateway refuses calls once a budget is reached; only the call in flight can overshoot, worth cents); each lookup makes at most one model call; and `api/song.js` stops a warm instance after 25 model calls per UTC day (HTTP 429, shown as “daily limit”). That last counter is per instance, not global. A shared persistent counter would need a storage service (e.g. Upstash Redis via Vercel Marketplace), which is not set up.
-- Access: Vercel deployment protection with SSO `deploymentType: all`, covering production and previews. An unauthenticated production request must return a sign-in redirect (HTTP 302), never the app HTML. Only Edu is currently a team member. Add only his named family members after he supplies their accounts. The GitHub Pages address is a public redirect only.
+- Access (changed 2026-12-15, Edu's decision, so Amanda and future learners can open it): Vercel standard protection, SSO `deploymentType: prod_deployment_urls_and_all_previews`. The production address opens for anyone with the link (HTTP 200); preview and deployment-specific URLs still need a Vercel sign-in. No personal data is on the server; exposure is the AI song lookup (capped $2/day) and `/api/log` (validated, row-capped). To lock production again: `npx vercel api /v9/projects/prj_hNoIaFcyU5Rxr7E5vVmAINprvWZB -X PATCH --input <file with {"ssoProtection":{"deploymentType":"all"}}>`; the Mac app keeps working through its bypass key, other learners would be locked out. The GitHub Pages address is a public redirect only.
+- Learners: anyone can be added from the app (learner picker → Add learner) or with an invite link from that learner's Diary (Copy link). Each device keeps its own learner list and progress.
+- Event log: `js/log.js` keeps each learner's last 200 events on the device (`uke-log-<id>`, also in the Diary backup) and sends them to `/api/log`, which writes rows to the Notion database [Ukulele Master — app events](https://app.notion.com/p/437eeae1044a8178990ff526b3c33c9d). Needs Vercel production env `NOTION_LOG_TOKEN` + `NOTION_LOG_DB`; without them the route returns 503 and devices keep events queued. Local runs (127.0.0.1) and `?nolog=1` never send.
 - `.vercel/` (local link file) is git-ignored. Re-link a fresh clone with `vercel link --yes --project ukulele-master --scope educrvzs-projects`.
 
 ## Run locally

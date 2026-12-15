@@ -435,8 +435,9 @@
           const songs = [...local, ...remote.filter((s) => !local.some((l) => sameTitle(l.title, s.title) && norm(l.artist).includes(norm(s.artist))))];
           if (songs.length) show(songs, web);
           else results.innerHTML = `<p class="hint">${T('Not in the chord index. Search the web instead:', 'Não está no índice de cifras. Busque na internet:')}</p>${web}`;
-        } catch {
+        } catch (err) {
           if (controller.signal.aborted || !form.isConnected || input.value.trim() !== query) return;
+          if (window.UkeLog && navigator.onLine !== false) UkeLog.log('song-search-failed', { query, reason: err && err.message });
           if (navigator.onLine === false || !web) {
             if (!local.length) results.innerHTML = `<p class="hint">${T('Search unavailable offline. Pick a starter song below.', 'Busca indisponível sem internet. Escolha uma música abaixo.')}</p>`;
           } else if (local.length) show(local, web);
@@ -484,6 +485,7 @@
         if (g !== goal()) return;
         g.title = song.title; g.artist = song.artist; g.song = song; save();
       } catch (error) {
+        if (window.UkeLog) UkeLog.log('song-lookup-failed', { song: g.title, artist: g.artist || '', reason: error.message });
         lookupError = error.message === 'different title'
           ? T('Source named a different song. Pick another result.', 'A fonte indicou outra música. Escolha outro resultado.')
           : error.message === 'not found'
@@ -1307,6 +1309,7 @@
         S.v2.stickersEarned = (S.v2.stickersEarned || 0) + 1;
       }
       g.history.push({ date: today(), id: s.id, title: s.en, result, evidence, rec });
+      if (window.UkeLog) UkeLog.log('checkin', { song: g.title, step: s.id, result: result, evidence: evidence });
       save();
       const afterPlan = plan(g, today());
       const afterMs = isKid && s.milestone ? afterPlan.milestones.find((m) => m.id === s.milestone) : null;
@@ -1428,6 +1431,7 @@
         forceTuner = false;
         checkinOpen = false;
         g.history.push({ date: today(), id: 'tuning', title: 'Tune GCEA', result: 'tuned', evidence: 'self' });
+        if (window.UkeLog) UkeLog.log('checkin', { song: g.title, step: 'tuning', result: 'tuned', evidence: 'self' });
         save(); render(); return;
       }
 
@@ -1452,6 +1456,7 @@
               await Mic.stop();
               g.tunedOn = today(); forceTuner = false; checkinOpen = false;
               g.history.push({ date: today(), id: 'tuning', title: 'Tune GCEA', result: 'tuned', evidence: 'mic' });
+              if (window.UkeLog) UkeLog.log('checkin', { song: g.title, step: 'tuning', result: 'tuned', evidence: 'mic' });
               save();
               if (chime) chime();
               if (window.UI) { UI.buzz([20, 40, 20]); UI.toast(T('✓ Tuned with microphone!', '✓ Afinado pelo microfone!')); }
@@ -1665,6 +1670,7 @@
         g.mastery[s.id] = 2;
         if (g.skipped?.[s.id]) delete g.skipped[s.id];
         g.history.push({ date: today(), id: s.id, title: s.en, result: 'easy', evidence: 'self' });
+        if (window.UkeLog) UkeLog.log('checkin', { song: g.title, step: s.id, result: 'easy', evidence: 'self' });
         previewStepId = null; checkinOpen = false;
         save(); render(); return;
       }

@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.8.0';
+  const VERSION = '5.9.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -661,6 +661,24 @@
     nav(b) { goTab(b.dataset.tab || 'song'); },
     'nav-pillar'(b) { goTab('skills', b.dataset.pillar || null); },
     'add-learner'() { addLearnerDialog(); },
+    feedback() {
+      stopAll();
+      const dlg = $('#peek');
+      dlg.innerHTML = `<form id="feedback-form" class="learner-add">
+          <h3>${T('How is it going?', 'Como está indo?')}</h3>
+          <p class="hint">${T(`Goes straight to Edu, with ${escapeHTML(profile.name)}’s name and this screen.`, `Vai direto para o Edu, com o nome de ${escapeHTML(profile.name)} e esta tela.`)}</p>
+          <div class="fb-thumbs" role="radiogroup" aria-label="${T('Rating', 'Nota')}">
+            <label class="fb-thumb"><input type="radio" name="mood" value="up" required><span aria-hidden="true">👍</span><b>${T('Good', 'Bom')}</b></label>
+            <label class="fb-thumb"><input type="radio" name="mood" value="down"><span aria-hidden="true">👎</span><b>${T('Problem', 'Problema')}</b></label>
+          </div>
+          <label class="fld"><span>${T('Anything to add? (optional)', 'Quer contar mais? (opcional)')}</span><textarea class="field" name="note" rows="3" maxlength="280"></textarea></label>
+          <div class="row wrap">
+            <button type="submit" class="btn big">${T('Send', 'Enviar')}</button>
+            <button type="button" class="btn big ghost" data-act="closepeek">${T('Cancel', 'Cancelar')}</button>
+          </div>
+        </form>`;
+      dlg.showModal();
+    },
     async invite() {
       const link = profile.invite(profile.id);
       if (await copyText(link)) toast(T(`Link for ${profile.name} copied. Opening it on another phone sets up ${profile.name} there.`, `Link de ${profile.name} copiado. Abrir em outro celular prepara ${profile.name} lá.`));
@@ -728,7 +746,8 @@
     install() { if (window.PWA) PWA.install(T); },
     dismissinstall() { if (window.PWA) PWA.dismiss(); render(); },
     async report() {
-      const txt = `Ukulele Master — ${profile.name} — ${T('progress report', 'relatório de progresso')} (${today()})\n\n${goalAPI.report()}`;
+      const errs = window.UkeLog ? UkeLog.all().filter((x) => x.ev === 'error') : [];
+      const txt = `Ukulele Master — ${profile.name} — ${T('progress report', 'relatório de progresso')} (${today()})\n\n${goalAPI.report()}${errs.length ? `\n\n${T('App errors on this device', 'Erros do app neste aparelho')}: ${errs.length} (${T('latest', 'último')}: ${errs[errs.length - 1].d?.message || ''})` : ''}`;
       try { await navigator.clipboard.writeText(txt); toast(T('Report copied.', 'Relatório copiado.')); }
       catch (e) { const el = $('#shmsg'); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
     },
@@ -747,7 +766,7 @@
     },
     export() {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, learnerProfile: profile.id })], { type: 'application/json' }));
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, learnerProfile: profile.id, eventLog: window.UkeLog ? UkeLog.all() : [] })], { type: 'application/json' }));
       a.download = `ukulele-master-${profile.id}-${today()}.json`;
       a.click();
     },
@@ -796,6 +815,7 @@
         }
         if (!confirm(T(`Replace ${profile.name}’s progress with this backup? Other learners are unaffected.`, `Substituir o progresso de ${profile.name} por esta cópia? Os outros alunos não serão afetados.`))) return;
         stopAll();
+        delete o.eventLog;
         S = Object.assign(S, o); migrateJourney(); save(); setLang(S.lang || 'en'); UI.theme(S.theme); render();
         toast(T('Backup imported.', 'Cópia importada.'));
       } catch (err) { toast(T('That file is not a backup.', 'Esse arquivo não é uma cópia.')); }
@@ -805,6 +825,13 @@
     if (e.target.id === 'goal-setup') { e.preventDefault(); goalAPI.submit(e.target); }
     if (e.target.id === 'goal-edit') { e.preventDefault(); goalAPI.edit(e.target); }
     if (e.target.id === 'learner-add') { e.preventDefault(); submitLearner(e.target); }
+    if (e.target.id === 'feedback-form') {
+      e.preventDefault();
+      const f = e.target.elements;
+      if (window.UkeLog) { UkeLog.log('feedback', { mood: f.mood.value, note: f.note.value.trim(), screen: v2API?.isOpen() ? 'v2:' + v2API.mode() : activeTab, song: S.goal?.title || '' }); UkeLog.flush(); }
+      $('#peek').close();
+      toast(T('Thanks! Edu will see it.', 'Obrigado! O Edu vai ver.'));
+    }
   });
   $('#lang').addEventListener('click', () => { setLang(S.lang === 'pt' ? 'en' : 'pt'); stopAll(); render(); });
 

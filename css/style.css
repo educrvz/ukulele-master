@@ -1004,3 +1004,9 @@ details summary { cursor: pointer; font-weight: 800; }
 .learner-add .opt span { display: flex; flex-direction: column; line-height: 1.2; }
 .learner-add .opt small { color: var(--soft); font-weight: 600; font-size: .78rem; }
 .nav-add .nav-u-av { border-style: dashed; color: var(--soft); }
+.fb-thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fb-thumb { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 84px; justify-content: center; border: 1px solid var(--line-d); border-radius: 16px; background: var(--raised); cursor: pointer; }
+.fb-thumb span { font-size: 2rem; line-height: 1; }
+.fb-thumb input { position: absolute; opacity: 0; pointer-events: none; }
+.fb-thumb:has(input:checked) { border-color: var(--sea); background: var(--sea-soft); }
+.fb-thumb:has(input:focus-visible) { outline: 2px solid var(--sea); outline-offset: 2px; }
