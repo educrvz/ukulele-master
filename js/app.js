@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.9.0';
+  const VERSION = '5.10.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -222,9 +222,15 @@
 
   function tunerHTML(c) {
     const cur = c.cur, cents = cur ? Math.max(-50, Math.min(50, cur.cents)) : 0;
+    const said = cur ? (Math.abs(cur.cents) <= 10 ? '✓ ' + T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe')) : T('Pluck a string…', 'Toque uma corda…');
+    const off = cur ? Math.abs(cur.cents) : 0, good = cur && off <= 10;
+    // Kids get a face and an arrow instead of words (same as the daily tuner).
+    const read = profile.kid
+      ? `<span class="kid-tune${good ? ' good' : ''}" role="status" aria-label="${said}"><span class="kt-face" aria-hidden="true">${!cur ? '🎵' : good ? '😀' : off <= 25 ? '🙂' : '😬'}</span>${cur && !good ? `<span class="kt-arrow ${cur.cents < 0 ? 'up' : 'down'}${off > 25 ? ' big' : ''}" aria-hidden="true">${cur.cents < 0 ? '⬆' : '⬇'}</span>` : ''}</span>`
+      : said;
     return `<div class="tuner"><div class="strs">${U.OPEN.map((m, i) => `<span class="${c.ok[i] ? 'ok' : ''}${cur && cur.s === i ? ' act' : ''}">${U.noteName(m)}${c.ok[i] ? ' ✓' : ''}</span>`).join('')}</div>
-      <div class="gauge"><i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i></div>
-      <p class="read">${cur ? (Math.abs(cur.cents) <= 10 ? '✓ ' + T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe')) : T('Pluck a string…', 'Toque uma corda…')}</p></div>`;
+      <div class="gauge${profile.kid ? ' kid-gauge' : ''}${profile.kid && good ? ' good' : ''}">${profile.kid ? '<span class="kg-end lo" aria-hidden="true">🐻</span><span class="kg-end hi" aria-hidden="true">🐦</span>' : ''}<i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i></div>
+      <p class="read">${read}</p></div>`;
   }
 
   function learnerSub(x) {
@@ -661,6 +667,19 @@
     nav(b) { goTab(b.dataset.tab || 'song'); },
     'nav-pillar'(b) { goTab('skills', b.dataset.pillar || null); },
     'add-learner'() { addLearnerDialog(); },
+    'set-session'(b) {
+      const m = Number(b.dataset.min) || 0;
+      S.sessionMin = [1, 3, 5, 10].includes(m) ? m : 0;
+      sessionStart = null; delete S.sessionDone; save(); sessionBar();
+      if (window.UkeLog) UkeLog.log('session', { action: 'set', minutes: S.sessionMin });
+      render();
+      toast(S.sessionMin ? T(`Sessions stop after ${S.sessionMin} min.`, `As sessões param depois de ${S.sessionMin} min.`) : T('No session limit.', 'Sem limite de sessão.'));
+    },
+    'session-done'() {
+      if (window.UkeLog) UkeLog.log('session', { action: 'offscreen-done', minutes: S.sessionMin });
+      const box = $('#session-end .se-body');
+      if (box) box.innerHTML = `<p class="se-big" aria-hidden="true">👋</p><h2>${T('See you tomorrow!', 'Até amanhã!')}</h2>`;
+    },
     feedback() {
       stopAll();
       const dlg = $('#peek');
@@ -853,5 +872,69 @@
     goTab(startView === 'practice' ? 'tools' : startView === 'goal' ? 'plan' : startView);
   }
 
-  window.__uke = { S: () => S, openSheet, goTab, activeTab: () => activeTab, openTuner: () => goalAPI.openTuner(), v2: v2API, version: VERSION };
+  // ───────── Session length (hard stop + practice away from the screen). Per learner: S.sessionMin, S.sessionDone.
+  let sessionStart = null, sessionTimer = null;
+  const OFFSCREEN = [
+    ['🙈', 'Put the screen away. Play your song 3 times without looking at it.', 'Guarde a tela. Toque sua música 3 vezes sem olhar.'],
+    ['🎤', 'Sing your song while you strum, no screen.', 'Cante sua música enquanto toca, sem tela.'],
+    ['👨‍👩‍👦', 'Play your song for someone at home.', 'Toque sua música para alguém de casa.'],
+    ['🤫', 'Close your eyes and switch between your 2 chords 5 times.', 'Feche os olhos e troque entre seus 2 acordes 5 vezes.'],
+  ];
+  function sessionBar() {
+    let bar = $('#session-bar');
+    if (!S.sessionMin || !sessionStart) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'session-bar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<i></i>'; document.body.appendChild(bar); }
+    const left = Math.max(0, 1 - (Date.now() - sessionStart) / (S.sessionMin * 60000));
+    bar.firstChild.style.width = (left * 100).toFixed(1) + '%';
+    bar.classList.toggle('low', left < 0.2);
+  }
+  function sessionEnd(fromReload) {
+    clearInterval(sessionTimer); sessionTimer = null; sessionStart = null; sessionBar();
+    stopAll();
+    if (!fromReload) {
+      S.sessionDone = today(); save();
+      if (window.UkeLog) UkeLog.log('session', { action: 'end', minutes: S.sessionMin });
+    }
+    if ($('#session-end')) return;
+    const [em, en, pt] = OFFSCREEN[new Date().getDate() % OFFSCREEN.length];
+    const el = document.createElement('div');
+    el.id = 'session-end'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<div class="se-card"><div class="se-body">
+        <p class="se-big" aria-hidden="true">🎉</p>
+        <h2>${T('Time’s up! Great practice.', 'Acabou o tempo! Ótimo treino.')}</h2>
+        <p class="se-task"><span aria-hidden="true">${em}</span> ${T(en, pt)}</p>
+        <button type="button" class="btn big" data-act="session-done">✓ ${T('I did it', 'Eu fiz')}</button>
+      </div>
+      <button type="button" class="se-adult" id="se-adult">${T('Grown-up: hold to keep playing', 'Adulto: segure para continuar')}<i></i></button></div>`;
+    document.body.appendChild(el);
+    el.querySelector('.btn').focus();
+  }
+  // Press-and-hold 2 s so a quick tap by a kid does not lift the stop.
+  let holdTimer = null;
+  const holdStop = () => { clearTimeout(holdTimer); holdTimer = null; const b = $('#se-adult'); if (b) b.classList.remove('holding'); };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest?.('#se-adult')) {
+      const b = $('#se-adult'); b.classList.add('holding');
+      holdTimer = setTimeout(() => {
+        holdStop(); delete S.sessionDone; save();
+        if (window.UkeLog) UkeLog.log('session', { action: 'adult-extend', minutes: S.sessionMin });
+        $('#session-end')?.remove();
+      }, 2000);
+      return;
+    }
+    // The clock starts at the first tap of a visit, not when the app was left open.
+    if (S.sessionMin && !sessionStart && !S.sessionDone && !$('#session-end')) {
+      sessionStart = Date.now();
+      if (window.UkeLog) UkeLog.log('session', { action: 'start', minutes: S.sessionMin });
+      sessionTimer = setInterval(() => {
+        if (!S.sessionMin) { clearInterval(sessionTimer); sessionTimer = null; sessionStart = null; sessionBar(); return; }
+        if (Date.now() - sessionStart >= S.sessionMin * 60000) sessionEnd(false); else sessionBar();
+      }, 1000);
+      sessionBar();
+    }
+  }, true);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => document.addEventListener(t, holdStop, true));
+  if (S.sessionMin && S.sessionDone === today()) sessionEnd(true);
+
+  window.__uke = { S: () => S, session: { end: () => sessionEnd(false), startedAt: () => sessionStart }, openSheet, goTab, activeTab: () => activeTab, openTuner: () => goalAPI.openTuner(), v2: v2API, version: VERSION };
 })();

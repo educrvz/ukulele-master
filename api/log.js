@@ -3,7 +3,7 @@
    strict shape checks, short strings, a fixed list of event types, and a per-instance daily row cap.
    Needs NOTION_LOG_TOKEN (an internal integration shared with that one database only) and NOTION_LOG_DB.
    Without them it answers 503 and devices keep the events queued locally. */
-const TYPES = new Set(['checkin', 'error', 'feedback', 'open', 'song-lookup-failed', 'song-search-failed', 'learner-added']);
+const TYPES = new Set(['checkin', 'error', 'feedback', 'open', 'song-lookup-failed', 'song-search-failed', 'learner-added', 'session']);
 const RESULTS = new Set(['easy', 'ok', 'hard', 'tuned', 'up', 'down']);
 const DAILY_ROWS = 400; // per warm instance; a family produces a few dozen a day
 const usage = { day: '', rows: 0 };
@@ -31,7 +31,7 @@ function toRow(batch, e) {
   const evidence = d.evidence === 'mic' || d.evidence === 'self' ? d.evidence : '';
   const details = Object.entries(d).filter(([k]) => !['song', 'result', 'mood', 'evidence'].includes(k))
     .slice(0, 10).map(([k, v]) => `${str(k, 30)}: ${str(v, 300)}`).join(' · ').slice(0, 1800);
-  const label = { checkin: `${str(d.step, 40)} ${result}`, error: str(d.message, 80), feedback: `${result === 'up' ? '👍' : '👎'} ${str(d.note, 60)}`, open: 'opened the app' }[e.ev] || str(d.reason || d.query || d.id, 60);
+  const label = { checkin: `${str(d.step, 40)} ${result}`, error: str(d.message, 80), feedback: `${result === 'up' ? '👍' : '👎'} ${str(d.note, 60)}`, open: 'opened the app', session: `${str(d.action, 20)} ${str(d.minutes, 3)} min` }[e.ev] || str(d.reason || d.query || d.id, 60);
   return {
     Event: { title: [{ text: { content: `${learner} · ${e.ev} · ${label}`.slice(0, 200) } }] },
     Type: select(e.ev),

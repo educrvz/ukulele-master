@@ -555,6 +555,19 @@
           <small>${U.notePt(midi)}</small>
         </button>`;
       }).join('');
+      const isKid = Boolean(window.UkeProfile?.kid);
+      if (isKid) {
+        // Kids cannot read "tighten/loosen": a face says how close, a big arrow says which way. Text stays for screen readers.
+        const off = cur ? Math.abs(cur.cents) : 0;
+        const face = !cur ? (listening ? '👂' : '🎵') : off <= 10 ? '😀' : off <= 25 ? '🙂' : '😬';
+        const arrow = !cur || off <= 10 ? '' : `<span class="kt-arrow ${cur.cents < 0 ? 'up' : 'down'}${off > 25 ? ' big' : ''}" aria-hidden="true">${cur.cents < 0 ? '⬆' : '⬇'}</span>`;
+        const said = !cur ? (listening ? T('Pluck one string', 'Toque uma corda') : T('Tap a string or the microphone', 'Toque uma corda ou o microfone'))
+          : off <= 10 ? T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe');
+        const kread = `<span class="kid-tune${cur && off <= 10 ? ' good' : ''}" role="status" aria-label="${said}"><span class="kt-face" aria-hidden="true">${face}</span>${arrow}</span>`;
+        return `<div class="tuner-pads">${pads}</div>
+        <div class="gauge kid-gauge${cur && off <= 10 ? ' good' : ''}" role="img" aria-label="${T('Pitch meter', 'Medidor de afinação')}"><span class="kg-end lo" aria-hidden="true">🐻</span><span class="kg-end hi" aria-hidden="true">🐦</span><i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i></div>
+        <p class="read tuner-read">${kread}</p>`;
+      }
       const readout = cur
         ? (Math.abs(cur.cents) <= 10
           ? `<span class="ok-txt">✓ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('In tune', 'Afinada')}</span>`
@@ -1231,6 +1244,11 @@
           <button class="btn sea sm" type="submit">${T('Save and replan', 'Salvar e replanejar')}</button>
         </form>
       </details>
+      <article class="card compact-card session-box">
+        <small class="tier-lbl">${T('Session length (hard stop)', 'Duração da sessão (para sozinho)')}</small>
+        <div class="chips sm-chips">${[[0, T('Off', 'Sem limite')], [1, '1 min'], [3, '3 min'], [5, '5 min'], [10, '10 min']].map(([m, lbl]) => `<button type="button" class="chip${(state().sessionMin || 0) === m ? ' on' : ''}" data-act="set-session" data-min="${m}">${lbl}</button>`).join('')}</div>
+        <p class="hint">${T('When time is up, the app stops and asks for a little practice away from the screen.', 'Quando o tempo acaba, o app para e pede um pouco de treino longe da tela.')}</p>
+      </article>
       <div class="row wrap goal-tools">
         <button type="button" class="btn sm ghost danger" data-goal-act="remove">${T('Switch song', 'Trocar de música')}</button>
       </div>`;
@@ -1444,6 +1462,7 @@
         Player.stop(); playingString = -1;
         liveCheck = makeCheck({ k: 'tune' });
         liveKind = 'tune';
+        let okBefore = [false, false, false, false];
         try {
           listening = true; frameN = 0;
           render();
@@ -1451,6 +1470,13 @@
             if (!listening || liveKind !== 'tune' || !liveCheck) return;
             liveCheck.feed(frame);
             if (showLevel) showLevel(frame);
+            // A string just got in tune: chime + buzz, so a kid knows without reading.
+            const okNow = (liveCheck.ok || []).slice();
+            if (okNow.some((v, i) => v && !okBefore[i]) && !liveCheck.done) {
+              if (window.UI) UI.buzz([30]);
+              if (window.UkeProfile?.kid && chime) chime();
+            }
+            okBefore = okNow;
             if (liveCheck.done) {
               listening = false; liveKind = null;
               await Mic.stop();

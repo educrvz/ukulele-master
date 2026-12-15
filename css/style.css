@@ -1010,3 +1010,37 @@ details summary { cursor: pointer; font-weight: 800; }
 .fb-thumb input { position: absolute; opacity: 0; pointer-events: none; }
 .fb-thumb:has(input:checked) { border-color: var(--sea); background: var(--sea-soft); }
 .fb-thumb:has(input:focus-visible) { outline: 2px solid var(--sea); outline-offset: 2px; }
+
+/* ───────── Kid tuner: face + arrow instead of words */
+.kid-tune { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; }
+.kt-face { font-size: 3rem; line-height: 1; }
+.kid-tune.good .kt-face { animation: kt-pop .4s ease-out; }
+.kt-arrow { font-size: 2.2rem; line-height: 1; color: var(--coral); }
+.kt-arrow.big { font-size: 3.2rem; }
+.kt-arrow.up { animation: kt-up 1s ease-in-out infinite; }
+.kt-arrow.down { animation: kt-down 1s ease-in-out infinite; }
+@keyframes kt-up { 50% { transform: translateY(-6px); } }
+@keyframes kt-down { 50% { transform: translateY(6px); } }
+@keyframes kt-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.kid-gauge::before, .kid-gauge::after { content: none; }
+.kid-gauge .kg-end { position: absolute; top: 50%; transform: translateY(-50%); font-size: 1.3rem; z-index: 1; }
+.kid-gauge .kg-end.lo { left: 8px; } .kid-gauge .kg-end.hi { right: 8px; }
+.kid-gauge.good .needle { background: var(--leaf); }
+.kid-gauge.good { border-color: var(--leaf); }
+@media (prefers-reduced-motion: reduce) { .kt-arrow.up, .kt-arrow.down, .kid-tune.good .kt-face { animation: none; } }
+
+/* ───────── Session length: progress bar + hard-stop screen */
+#session-bar { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 50; background: transparent; pointer-events: none; }
+#session-bar i { display: block; height: 100%; background: var(--sea); transition: width 1s linear; }
+#session-bar.low i { background: var(--coral); }
+#session-end { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); }
+.se-card { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line-d); border-radius: 24px; padding: 28px 22px 16px; text-align: center; display: flex; flex-direction: column; gap: 14px; }
+.se-body { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.se-body h2 { margin: 0; font-family: var(--disp); }
+.se-big { font-size: 4rem; line-height: 1; margin: 0; }
+.se-task { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.se-task span { font-size: 1.8rem; display: block; margin-bottom: 4px; }
+.se-adult { position: relative; overflow: hidden; min-height: 44px; border: 1px dashed var(--line-d); border-radius: 12px; background: transparent; color: var(--soft); font-weight: 700; font-size: .82rem; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.se-adult i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--sea-soft); z-index: -1; }
+.se-adult.holding i { width: 100%; transition: width 2s linear; }
+.session-box .hint { margin: 6px 0 0; }
