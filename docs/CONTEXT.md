@@ -24,7 +24,7 @@ On 2026-12-07 Edu asked to restore **Theo** back to **One Love — Bob Marley** 
 
 ## Architecture
 
-Plain HTML, CSS and JavaScript served as static files from Vercel, with Vercel Functions for song suggestions and chord lookup. No build step, framework or analytics. Vercel deployment protection restricts access to invited team members. The former GitHub Pages URL redirects to Vercel and carries saved local progress in a URL fragment.
+Plain HTML, CSS and JavaScript served as static files from Vercel, with Vercel Functions for song suggestions, chord lookup and the event log. No build step, framework or third-party analytics. Since 2026-12-15 the production address is open to anyone with the link (previews stay behind Vercel sign-in), and learners can be added in the app or by invite link; each learner's events and errors go to a Notion database through `api/log.js` (ADR 0007). The former GitHub Pages URL redirects to Vercel and carries saved local progress in a URL fragment.
 
 - Scripts are classic `<script>` tags that attach to `window` (`UKE`, `DG`, `DSP`, `Snd`, `Player`, `Mic`, `RecStore`, `UI`, `PWA`, `SONG_CATALOG`, `V2`, `V2UI`, `SongGoal`). Load order in `index.html` matters.
 - Views are functions in `js/app.js`, `js/song-goal.js`, and `js/v2-ui.js` that return HTML strings; one delegated click handler dispatches `data-act`, `data-goal-act`, and `data-v2-act`.
@@ -47,5 +47,6 @@ Evidence levels: `mic` (verified by the microphone) and `self` (self-reported). 
 ## Known gaps
 
 - Microphone thresholds are untested on a real ukulele and phone.
-- No sync between devices or back to Notion (manual report / backup only).
+- No sync of progress between devices (manual backup only). Events and errors reach Notion once `NOTION_LOG_TOKEN` is set (see RUNBOOK); progress itself stays on each device.
+- Each device keeps its own learner list; an invite link recreates a learner on another device but carries no progress.
 - Automatic song search needs a network connection and a reliable source. The app shows a retry when analysis cannot find one; it does not accept pasted AI output.
