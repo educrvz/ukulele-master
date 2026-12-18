@@ -1117,10 +1117,14 @@ body.has-nav .stage-body { gap: 6px; }
 .fd-toggle { min-height: 34px; padding: 4px 10px; font-size: .78rem; }
 .fd-toggle.on { border-color: var(--sea); background: var(--sea-soft); color: var(--sea); }
 .fd-wrap { display: grid; place-items: center; padding: 2px 0; }
-.finger-demo { width: 100%; max-width: 340px; max-height: 112px; display: block; margin: 0 auto; }
+.finger-demo { width: 100%; max-width: 420px; max-height: 150px; display: block; margin: 0 auto; }
+@media (max-width: 560px) { .finger-demo { max-width: 340px; max-height: 118px; } }
+.finger-demo .dg-line { stroke: var(--string); stroke-width: 2.2; }
+.finger-demo .dg-line.fd-ring { stroke: var(--ink); stroke-width: 2.6; }
 .fd-fret-num { font: 800 10px var(--body); fill: var(--soft); text-anchor: middle; }
-.fd-str-lbl { font: 800 12px var(--disp); fill: var(--soft); text-anchor: middle; }
-.fd-str-lbl.on { fill: var(--ink); }
+.fd-str-lbl { font: 700 10.5px var(--body); fill: var(--soft); text-anchor: start; }
+.fd-str-lbl .b { font: 800 12.5px var(--disp); fill: var(--soft); }
+.fd-str-lbl.on, .fd-str-lbl.on .b { fill: var(--ink); }
 .fd-num { font: 800 12px var(--disp); fill: #fff; text-anchor: middle; }
 .fd-cap { font: 700 11px var(--body); fill: var(--soft); text-anchor: middle; }
 .fd-finger { transform-box: fill-box; transform-origin: center; }
@@ -1133,7 +1137,7 @@ body.has-nav .stage-body { gap: 6px; }
 .fd-seq .fd-ripple.fd-d0 { animation: fd-ring-1 4s ease-out infinite; }
 .fd-seq .fd-ripple.fd-d1 { animation: fd-ring-2 4s ease-out infinite; }
 @keyframes fd-press-one {
-  0%, 100% { transform: translateY(-16px) scale(.92); opacity: .75; }
+  0%, 100% { transform: translateY(-10px) scale(.92); opacity: .75; }
   30%, 75% { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes fd-ring-one {
@@ -1142,15 +1146,15 @@ body.has-nav .stage-body { gap: 6px; }
   75%, 100% { transform: scale(1.7); opacity: 0; }
 }
 @keyframes fd-step-1 {
-  0%, 94%, 100% { transform: translateY(-16px) scale(.9); opacity: .65; }
+  0%, 94%, 100% { transform: translateY(-10px) scale(.9); opacity: .65; }
   18%, 84% { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes fd-step-2 {
-  0%, 34%, 94%, 100% { transform: translateY(-18px) scale(.88); opacity: .4; }
+  0%, 34%, 94%, 100% { transform: translateY(-10px) scale(.88); opacity: .4; }
   52%, 84% { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes fd-step-3 {
-  0%, 50%, 94%, 100% { transform: translateY(-18px) scale(.88); opacity: .4; }
+  0%, 50%, 94%, 100% { transform: translateY(-10px) scale(.88); opacity: .4; }
   68%, 84% { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes fd-ring-1 {

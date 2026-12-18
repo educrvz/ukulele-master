@@ -591,30 +591,31 @@
     if (!steps.length) return '';
     const STR_NAMES = ['G', 'C', 'E', 'A'];
     const STICKER_HEX = { green: '#1ca858', red: '#e04f3e', blue: '#2e6ef5', yellow: '#e5a912' };
-    const STR_Y = [24, 42, 60, 78];
+    const STR_Y = [36, 55, 74, 93];
     const maxF = Math.max(3, ...steps.map((st) => Number(st.f) || 1));
-    const nutX = 48;
-    const fretW = Math.floor(244 / maxF);
+    const nutX = 72;
+    const fretW = Math.floor(252 / maxF);
+    const boardW = maxF * fretW + 10;
     const seqCls = steps.length > 1 ? 'fd-seq' : 'fd-single';
     const caption = spec.caption || (steps.length > 1
       ? steps.map((st, idx) => `${idx === 0 ? '①' : idx === 1 ? '②' : '③'} ${T(`F${st.finger || idx + 1}`, `D${st.finger || idx + 1}`)}·${STR_NAMES[st.s]}${st.f}`).join('  →  ')
       : T(`Finger ${steps[0].finger || 1} presses behind fret ${steps[0].f}`, `Dedo ${steps[0].finger || 1} aperta logo atrás do traste ${steps[0].f}`));
 
     const extraCls = spec && spec.cls ? ' ' + esc(spec.cls) : '';
-    let s = `<svg viewBox="0 0 320 112" class="dg finger-demo ${seqCls}${extraCls}" role="img" aria-label="${esc(caption)}">`;
+    let s = `<svg viewBox="0 0 344 134" class="dg finger-demo ${seqCls}${extraCls}" role="img" aria-label="${esc(caption)}">`;
     // Neck wood + nut + frets
-    s += `<rect x="${nutX}" y="14" width="${maxF * fretW + 10}" height="74" rx="5" class="dg-board"/>`;
-    s += `<rect x="${nutX - 4}" y="13" width="6" height="76" rx="2" class="dg-nut"/>`;
+    s += `<rect x="${nutX}" y="24" width="${boardW}" height="80" rx="5" class="dg-board"/>`;
+    s += `<rect x="${nutX - 4}" y="23" width="6" height="82" rx="2" class="dg-nut"/>`;
     for (let f = 1; f <= maxF; f++) {
       const fx = nutX + f * fretW;
-      s += `<line x1="${fx}" y1="14" x2="${fx}" y2="88" class="dg-fret"/>`;
-      s += `<text x="${fx - fretW / 2}" y="11" class="fd-fret-num">${f}</text>`;
+      s += `<line x1="${fx}" y1="24" x2="${fx}" y2="104" class="dg-fret"/>`;
+      s += `<text x="${fx - fretW / 2}" y="14" class="fd-fret-num">${f}</text>`;
     }
     // 4 strings (Face G top -> Floor A bottom)
     STR_Y.forEach((y, i) => {
       const hit = steps.some((st) => st.s === i);
-      s += `<text x="24" y="${y + 4}" class="fd-str-lbl${hit ? ' on' : ''}">${STR_NAMES[i]}</text>`;
-      s += `<line x1="${nutX}" y1="${y}" x2="${nutX + maxF * fretW + 10}" y2="${y}" class="dg-str${hit ? ' fd-ring' : ''}"/>`;
+      s += `<text x="4" y="${y + 4}" class="fd-str-lbl${hit ? ' on' : ''}"><tspan class="b">${U.STR[i]}</tspan> (${U.notePt(U.OPEN[i])})</text>`;
+      s += `<line x1="${nutX}" y1="${y}" x2="${nutX + boardW}" y2="${y}" class="dg-line${hit ? ' fd-ring' : ''}"/>`;
     });
     // Optional sticker ring on fretboard + animated numbered fingertip per step
     steps.forEach((st, idx) => {
@@ -629,11 +630,11 @@
       s += `<g transform="translate(${px},${py})">`;
       s += `<circle cx="0" cy="0" r="11" class="fd-ripple fd-d${idx}" fill="none" stroke="${fill}" stroke-width="2"/>`;
       s += `<g class="fd-finger fd-d${idx}">
-        <rect x="-11" y="-13" width="22" height="26" rx="11" fill="${fill}" stroke="#fff" stroke-width="2" class="fd-tip"/>
-        <text x="0" y="4.5" class="fd-num">${fNum}</text>
+        <rect x="-10.5" y="-11" width="21" height="22" rx="10.5" fill="${fill}" stroke="#fff" stroke-width="2" class="fd-tip"/>
+        <text x="0" y="4" class="fd-num">${fNum}</text>
       </g></g>`;
     });
-    s += `<text x="160" y="104" class="fd-cap">${esc(caption)}</text>`;
+    s += `<text x="172" y="124" class="fd-cap">${esc(caption)}</text>`;
     return s + '</svg>';
   }
 

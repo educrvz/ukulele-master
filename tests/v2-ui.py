@@ -212,6 +212,13 @@ with sync_playwright() as p:
     pg.click('#top-song')
     pg.locator('.ap-node[data-goal-act="jump-step"][data-step="bridge:F"]').click()
     check('1+1 Finger Bridge renders animated 2-finger sequence & 1-finger escape', 'Bridge' in pg.locator('.lesson-title').inner_text() and pg.locator('svg.finger-demo.fd-seq').count() == 1 and pg.locator('[data-goal-act="stay-onefinger"]').count() == 1)
+    check('fingerDemo renders 4 visible stroked ukulele strings', pg.evaluate("""(() => {
+      const lines = [...document.querySelectorAll('svg.finger-demo line.dg-line')];
+      return lines.length === 4 && lines.every(l => {
+        const cs = getComputedStyle(l);
+        return cs.stroke && cs.stroke !== 'none' && cs.stroke !== 'transparent' && parseFloat(cs.strokeWidth) >= 2;
+      });
+    })()"""))
     check_no_scroll(pg, 'Theo 1+1 Finger Bridge (F)')
     # Watch fingers toggle works on 1-finger chord C
     pg.click('#top-song')
