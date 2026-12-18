@@ -83,7 +83,13 @@
   }
 
   function songSteps(goal, opts) {
+    const isToddler = opts && typeof opts.toddler === 'boolean' ? opts.toddler : Boolean(window.UkeProfile?.toddler);
     const isKid = opts && typeof opts.kid === 'boolean' ? opts.kid : Boolean(window.UkeProfile?.kid);
+    if (isToddler) {
+      return [
+        { id: 'toddler-play', kind: 'toddler', milestone: 'start', en: 'Tap & Strum the 4 Magic Strings!', pt: 'Toque e Rasgue as 4 Cordas Mágicas!', cost: 2 },
+      ];
+    }
     if (isKid) {
       const steps = [
         { id: 'hold', kind: 'hold', milestone: 'start', en: 'Hold your ukulele', pt: 'Segure seu ukulele', cost: 2 },
@@ -103,7 +109,7 @@
       const oneF = unique.filter((c) => chordFingerCount(c) <= 1);
       const multiF = unique
         .filter((c) => chordFingerCount(c) >= 2)
-        .sort((a, b) => chordFingerCount(a) - chordFingerCount(b) || (U.chordStickers?.(b)?.length || 0) - (U.chordStickers?.(a)?.length || 0));
+        .sort((a, b) => chordFingerCount(a) - chordFingerCount(b) || (a === 'F' ? -1 : b === 'F' ? 1 : 0) || (U.chordStickers?.(b)?.length || 0) - (U.chordStickers?.(a)?.length || 0));
 
       oneF.forEach((c) => {
         steps.push({ id: `chord:${c}`, kind: 'chord', milestone: 'chords1', chord: c, en: `1-Finger Chord: ${CHORDS[c].label}`, pt: `Acorde de 1 Dedo: ${CHORDS[c].label}`, cost: 6 });
@@ -136,6 +142,9 @@
 
       const hasMulti = multiF.length > 0 || multiFTrans.length > 0;
       multiF.forEach((c) => {
+        if (chordFingerCount(c) === 2) {
+          steps.push({ id: `bridge:${c}`, kind: 'bridge', milestone: 'chords2', chord: c, en: `1+1 Finger Bridge: ${CHORDS[c].label}`, pt: `Ponte 1+1 Dedos: ${CHORDS[c].label}`, cost: 5 });
+        }
         steps.push({ id: `chord:${c}`, kind: 'chord', milestone: 'chords2', chord: c, en: `${CHORDS[c].label} clearly`, pt: `${CHORDS[c].label} com som limpo`, cost: 8 });
       });
       multiFTrans.forEach((pair) => {
@@ -267,6 +276,7 @@
     if (step.kind === 'note') return { notes: Array.from({ length: NOTE_REPS }, () => [step.string, step.fret]), bpm: 64, click: false };
     if (step.kind === 'melody') return { notes: step.notes || [[3, 0], [3, 2], [3, 3]], bpm: 62, click: false };
     if (step.kind === 'change') return { seq: step.chords, pat: beats === 3 ? 'D.D...' : 'D.D.....', bpm: Math.min(68, tempo), click: true };
+    if (step.kind === 'bridge') return { seq: [step.chord], pat: 'D...', bpm: 60, click: true };
     if (step.kind === 'chord') return { seq: [step.chord], pat: 'D.D.D.D.', bpm: Math.min(72, tempo), click: true };
     if (step.kind === 'downstrum') return { seq: [firstChord], pat: basePat, bpm: Math.min(76, tempo), click: true };
     if (step.kind === 'pulse') return { seq: [firstChord], pat: basePat, bpm: Math.min(82, tempo), click: true };
@@ -346,9 +356,12 @@
     let bonus = null;
     let playingString = -1;
 
+    let showChordDemo = false;
+    let toddlerRings = 0;
+
     const onlineLookup = (location.protocol === 'https:' && location.hostname !== 'educrvz.github.io') || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     const isTunedToday = (g) => Boolean(g && g.tunedOn === today());
-    const needsTuning = (g) => Boolean(g && (!isTunedToday(g) || forceTuner));
+    const needsTuning = (g) => Boolean(g && !window.UkeProfile?.toddler && (!isTunedToday(g) || forceTuner));
 
     function activeStep(g, p) {
       if (previewStepId) {
@@ -542,6 +555,7 @@
       const cur = c?.cur || null;
       const ok = c?.ok || [false, false, false, false];
       const cents = cur ? Math.max(-50, Math.min(50, cur.cents)) : 0;
+      const selectedIdx = playingString >= 0 ? playingString : undefined;
       const pads = U.OPEN.map((midi, i) => {
         const cls = [
           'tpad',
@@ -555,29 +569,21 @@
           <small>${U.notePt(midi)}</small>
         </button>`;
       }).join('');
-      const isKid = Boolean(window.UkeProfile?.kid);
-      if (isKid) {
-        // Kids cannot read "tighten/loosen": a face says how close, a big arrow says which way. Text stays for screen readers.
-        const off = cur ? Math.abs(cur.cents) : 0;
-        const face = !cur ? (listening ? '👂' : '🎵') : off <= 10 ? '😀' : off <= 25 ? '🙂' : '😬';
-        const arrow = !cur || off <= 10 ? '' : `<span class="kt-arrow ${cur.cents < 0 ? 'up' : 'down'}${off > 25 ? ' big' : ''}" aria-hidden="true">${cur.cents < 0 ? '⬆' : '⬇'}</span>`;
-        const said = !cur ? (listening ? T('Pluck one string', 'Toque uma corda') : T('Tap a string or the microphone', 'Toque uma corda ou o microfone'))
-          : off <= 10 ? T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe');
-        const kread = `<span class="kid-tune${cur && off <= 10 ? ' good' : ''}" role="status" aria-label="${said}"><span class="kt-face" aria-hidden="true">${face}</span>${arrow}</span>`;
-        return `<div class="tuner-pads">${pads}</div>
-        <div class="gauge kid-gauge${cur && off <= 10 ? ' good' : ''}" role="img" aria-label="${T('Pitch meter', 'Medidor de afinação')}"><span class="kg-end lo" aria-hidden="true">🐻</span><span class="kg-end hi" aria-hidden="true">🐦</span><i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i></div>
-        <p class="read tuner-read">${kread}</p>`;
-      }
+      const off = cur ? Math.abs(cur.cents) : 0;
+      const good = Boolean(cur && off <= 10);
+      const dirCls = !cur ? '' : good ? ' ok' : cur.cents < 0 ? ' up' : ' down';
       const readout = cur
-        ? (Math.abs(cur.cents) <= 10
-          ? `<span class="ok-txt">✓ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('In tune', 'Afinada')}</span>`
+        ? (good
+          ? `<span class="tune-dir ok">✓ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('In tune!', 'Afinada!')}</span>`
           : cur.cents < 0
-            ? `${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('Too low — tighten', 'Baixa — aperte')}`
-            : `${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('Too high — loosen', 'Alta — afrouxe')}`)
-        : (listening ? T('Pluck one string at a time…', 'Toque uma corda por vez…') : T('Tap a string to hear it, or start the mic', 'Toque uma corda para ouvir ou ligue o microfone'));
-      return `<div class="tuner-pads">${pads}</div>
-        <div class="gauge" role="img" aria-label="${T('Pitch meter', 'Medidor de afinação')}"><i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i></div>
-        <p class="read tuner-read">${readout}</p>`;
+            ? `<span class="tune-dir up">▲ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('Too low — TIGHTEN peg', 'Baixa — APERTE a tarraxa')}</span>`
+            : `<span class="tune-dir down">▼ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('Too high — LOOSEN peg', 'Alta — SOLTE a tarraxa')}</span>`)
+        : (listening ? T('Pluck one string at a time…', 'Toque uma corda por vez…') : T('Tap a peg string to hear it, or start the mic', 'Toque numa corda para ouvir ou ligue o microfone'));
+      const headstock = diagrams.tunerHeadstock ? diagrams.tunerHeadstock(cur, ok, selectedIdx) : '';
+      return `${headstock}
+        <div class="tuner-pads">${pads}</div>
+        <div class="gauge${good ? ' good' : ''}" role="img" aria-label="${T('Pitch meter', 'Medidor de afinação')}"><span class="kg-lbl lo">▼ ${T('LOW', 'GRAVE')}</span><i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i><span class="kg-lbl hi">${T('HIGH', 'AGUDO')} ▲</span></div>
+        <p class="read tuner-read${dirCls}">${readout}</p>`;
     }
 
     function tunerStage(g, p) {
@@ -619,7 +625,21 @@
       return '';
     }
 
-    function compactChordVisual(id, highlightable) {
+    function chordDemoSteps(id) {
+      const ch = CHORDS[id];
+      if (!ch) return [];
+      const sts = U.chordStickers ? (U.chordStickers(id) || []) : [];
+      const out = [];
+      ch.frets.forEach((f, s) => {
+        if (f > 0) {
+          const st = sts.find((x) => x.s === s);
+          out.push({ s, f, finger: ch.fingers[s] || 1, sticker: st ? st.id : undefined });
+        }
+      });
+      return out.sort((a, b) => a.finger - b.finger || a.s - b.s);
+    }
+
+    function compactChordVisual(id, highlightable, showDemoToggle) {
       const ch = CHORDS[id];
       const sts = window.UkeProfile?.kid && U.chordStickers ? U.chordStickers(id) : null;
       const stBadge = sts
@@ -627,22 +647,38 @@
           ? `<span class="st-inline">${sts.map((st) => `<span class="st-pill xs" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`).join('+')}</span>`
           : `<span class="st-pill xs open-pill">○ ${T('Open', 'Solta')}</span>`)
         : '';
+      const hasFrets = ch.frets.some((f) => f > 0);
+      const demoBtn = showDemoToggle && hasFrets && diagrams.fingerDemo
+        ? `<button type="button" class="btn sm ghost fd-toggle${showChordDemo ? ' on' : ''}" data-goal-act="toggle-demo" aria-pressed="${showChordDemo ? 'true' : 'false'}">👆 ${showChordDemo ? T('Diagrams', 'Diagramas') : T('Watch fingers', 'Ver dedos')}</button>`
+        : '';
+      const body = showDemoToggle && showChordDemo && hasFrets && diagrams.fingerDemo
+        ? `<div class="pair fd-wrap">${diagrams.fingerDemo({ steps: chordDemoSteps(id), chordId: id })}</div>`
+        : `<div class="pair compact-pair"><figure>${diagrams.chordChart(ch)}</figure><figure>${diagrams.chordNeck(ch)}</figure></div>`;
       return `<div class="goal-diagram compact" ${highlightable ? `data-chord="${id}"` : ''}>
         <div class="dg-head">
           <h4>${esc(ch.label)} ${stBadge}</h4>
-          <button type="button" class="hear-mini" data-act="hear" data-id="${id}" aria-label="${T('Hear', 'Ouvir')} ${esc(ch.label)}">${icon('vol')}</button>
+          <div class="dg-head-acts">${demoBtn}<button type="button" class="hear-mini" data-act="hear" data-id="${id}" aria-label="${T('Hear', 'Ouvir')} ${esc(ch.label)}">${icon('vol')}</button></div>
         </div>
-        <div class="pair compact-pair">
-          <figure>${diagrams.chordChart(ch)}</figure>
-          <figure>${diagrams.chordNeck(ch)}</figure>
-        </div>
+        ${body}
         <p class="sound compact-sound">${diagrams.soundLine(ch)}</p>
       </div>`;
     }
 
     function lessonCue(s, song) {
+      if (s.kind === 'toddler') return T('Tap any bright string — no wrong notes! Count your sparkles.', 'Toque qualquer corda colorida — não existe nota errada! Conte seus brilhos.');
       if (s.kind === 'hold') return T('Rest the body on your chest, support the neck lightly, shoulders relaxed.', 'Apoie o corpo no peito, segure o braço leve e relaxe os ombros.');
       if (s.kind === 'press') return T('Put your thumb behind the neck, curl 1 fingertip, and press right behind the metal fret bar.', 'Coloque o polegar atrás do braço, curve 1 pontinha de dedo e aperte logo atrás do ferro da casa.');
+      if (s.kind === 'bridge') {
+        const steps = chordDemoSteps(s.chord);
+        const first = steps[0], second = steps[1];
+        if (first && second) {
+          return T(
+            `Do NOT rush both fingers together! Put Finger ${first.finger} on ${U.STR[first.s]} fret ${first.f} first, let it ring, then add Finger ${second.finger} on ${U.STR[second.s]} fret ${second.f}.`,
+            `Sem pressa de pôr os 2 dedos juntos! Coloque o Dedo ${first.finger} em ${U.STR[first.s]} casa ${first.f}, deixe soar, e só depois adicione o Dedo ${second.finger} em ${U.STR[second.s]} casa ${second.f}.`
+          );
+        }
+        return T(`Place one finger first, let it ring, then add the second finger for ${name(s.chord)}.`, `Coloque 1 dedo primeiro, deixe soar, depois adicione o 2º dedo para ${name(s.chord)}.`);
+      }
       if (s.kind === 'note') {
         const midi = U.OPEN[s.string] + s.fret;
         if (s.fret === 0) return T(`No left hand needed! Pluck the ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}) string nearest the floor ${NOTE_REPS} clean times — let each note ring.`, `Sem mão esquerda! Toque a corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), a mais perto do chão, ${NOTE_REPS} vezes com som limpo — deixe cada nota soar.`);
@@ -743,6 +779,18 @@
 
     function lessonVisual(g, s) {
       const song = g.song;
+      if (s.kind === 'toddler') {
+        const colors = ['#1ca858', '#f59f00', '#2e6ef5', '#e04f3e'];
+        return `<div class="toddler-stage">
+          <div class="toddler-stars" aria-live="polite">✨ <b>${toddlerRings}</b> ${T('happy rings!', 'sons mágicos!')}</div>
+          <div class="toddler-strings">${U.OPEN.map((midi, i) => `
+            <button type="button" class="toddler-pad" style="--tp:${colors[i]}" data-goal-act="toddler-pluck" data-s="${i}">
+              <b>${U.STR[i]}</b>
+              <small>${U.notePt(midi)}</small>
+            </button>`).join('')}
+          </div>
+        </div>`;
+      }
       if (s.kind === 'hold') {
         return `<div class="posture-grid">
           <div class="posture-item"><b>1</b><span>${T('Body rests gently against your chest', 'Corpo apoiado com leveza no peito')}</span></div>
@@ -751,14 +799,33 @@
         </div>`;
       }
       if (s.kind === 'press') {
+        const demo = diagrams.fingerDemo
+          ? diagrams.fingerDemo({ steps: [{ s: 2, f: 1, finger: 1, sticker: 'green' }], cls: 'press-guide' })
+          : (diagrams.pressTipGuide ? diagrams.pressTipGuide() : '');
         return `<div class="goal-diagram compact strum-card">
-            ${diagrams.pressTipGuide ? diagrams.pressTipGuide() : ''}
+            ${demo}
           </div>
           <div class="posture-grid">
             <div class="posture-item"><b>1</b><span>${T('Thumb rests gently on the back of the neck', 'Polegar apoiado leve atrás do braço')}</span></div>
             <div class="posture-item"><b>2</b><span>${T('Curl 1 fingertip like a little bridge (not flat)', 'Curve 1 pontinha de dedo como uma ponte')}</span></div>
             <div class="posture-item"><b>3</b><span>${T('Press right behind the metal bar — clear bell sound!', 'Aperte logo atrás do ferro — som limpo de sino!')}</span></div>
           </div>`;
+      }
+      if (s.kind === 'bridge') {
+        const dSteps = chordDemoSteps(s.chord);
+        const sts = U.chordStickers ? (U.chordStickers(s.chord) || []) : [];
+        const stBadge = sts.length
+          ? `<span class="st-inline">${sts.map((st) => `<span class="st-pill xs" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`).join('+')}</span>`
+          : '';
+        return `<div class="goal-diagram compact bridge-card" data-chord="${s.chord}">
+          <div class="dg-head">
+            <h4>${esc(name(s.chord))} ${stBadge}</h4>
+            <button type="button" class="hear-mini" data-act="hear" data-id="${s.chord}" aria-label="${T('Hear', 'Ouvir')} ${esc(name(s.chord))}">${icon('vol')}</button>
+          </div>
+          <div class="fd-wrap">${diagrams.fingerDemo ? diagrams.fingerDemo({ steps: dSteps, chordId: s.chord }) : diagrams.chordNeck(CHORDS[s.chord])}</div>
+          <p class="sound compact-sound">${dSteps[0] ? T(`<b>Step 1:</b> Hold finger ${dSteps[0].finger} first · <b>Step 2:</b> Add finger ${dSteps[1]?.finger || 2} gently`, `<b>Passo 1:</b> Segure o dedo ${dSteps[0].finger} · <b>Passo 2:</b> Adicione o dedo ${dSteps[1]?.finger || 2}`) : ''}</p>
+        </div>
+        <div class="bridge-escape"><button type="button" class="link-btn" data-goal-act="stay-onefinger">${T('Not ready for 2 fingers? Stay with 1-finger songs →', 'Difícil com 2 dedos? Ficar só com 1 dedo por enquanto →')}</button></div>`;
       }
       if (s.kind === 'note') {
         const midi = U.OPEN[s.string] + s.fret;
@@ -770,11 +837,16 @@
         const stPill = st
           ? `<span class="st-pill xs" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`
           : `<span class="st-pill xs open-pill">○ ${T('Open', 'Solta')}</span>`;
-        const neckSvg = diagrams.neck({ frets: 5, dots: [dot], label: U.noteName(midi) });
+        const neckSvg = s.fret > 0 && showChordDemo && diagrams.fingerDemo
+          ? diagrams.fingerDemo({ steps: [{ s: s.string, f: s.fret, finger: s.finger || 1, sticker: s.sticker }] })
+          : diagrams.neck({ frets: 5, dots: [dot], label: U.noteName(midi) });
+        const demoBtn = s.fret > 0 && diagrams.fingerDemo
+          ? `<button type="button" class="btn sm ghost fd-toggle${showChordDemo ? ' on' : ''}" data-goal-act="toggle-demo">👆 ${showChordDemo ? T('Neck map', 'Mapa') : T('Watch finger', 'Ver dedo')}</button>`
+          : '';
         return `<div class="goal-diagram compact note-card">
           <div class="dg-head">
             <h4>${esc(U.noteName(midi))} ${stPill}</h4>
-            <button type="button" class="hear-mini" data-goal-act="hear-note" data-s="${s.string}" data-f="${s.fret}" aria-label="${T('Hear note', 'Ouvir nota')}">${icon('vol')}</button>
+            <div class="dg-head-acts">${demoBtn}<button type="button" class="hear-mini" data-goal-act="hear-note" data-s="${s.string}" data-f="${s.fret}" aria-label="${T('Hear note', 'Ouvir nota')}">${icon('vol')}</button></div>
           </div>
           <figure class="open-neck stepper">${neckSvg}</figure>
           <p class="sound compact-sound">${s.fret === 0
@@ -824,7 +896,10 @@
           </div>`;
       }
       if (s.kind === 'chord') {
-        return compactChordVisual(s.chord, true) + `<p class="legend compact-legend">${T('Dots = fingers: 1 index · 2 mid · 3 ring · 4 little', 'Bolinhas = dedos: 1 ind · 2 méd · 3 anel · 4 mín')}</p>`;
+        const showStay = window.UkeProfile?.kid && chordFingerCount(s.chord) >= 2 && window.V2?.arrangeSongForKid;
+        return compactChordVisual(s.chord, true, true)
+          + (showStay ? `<div class="bridge-escape"><button type="button" class="link-btn" data-goal-act="stay-onefinger">${T('Switch song to 1 finger →', 'Trocar para 1 dedo →')}</button></div>` : '')
+          + `<p class="legend compact-legend">${T('Dots = fingers: 1 index · 2 mid · 3 ring · 4 little', 'Bolinhas = dedos: 1 ind · 2 méd · 3 anel · 4 mín')}</p>`;
       }
       if (s.kind === 'change') {
         return `<div class="pair-stack">${s.chords.map((c) => compactChordVisual(c, true)).join('')}</div>`;
@@ -880,8 +955,8 @@
       const stepBadge = stepIdx >= 0
         ? (isKid ? `⭐ ${T('Lv', 'Nv')} ${stepIdx + 1}/${p.steps.length}` : `${T('Step', 'Passo')} ${stepIdx + 1}/${p.steps.length}`)
         : T('Rehearsal', 'Ensaio');
-      const canPlay = s.kind !== 'hold' && s.kind !== 'press';
-      const canMic = ['open', 'note', 'melody', 'chord', 'change', 'pulse'].includes(s.kind);
+      const canPlay = s.kind !== 'hold' && s.kind !== 'press' && s.kind !== 'toddler';
+      const canMic = ['open', 'note', 'melody', 'bridge', 'chord', 'change', 'pulse'].includes(s.kind);
       const micOn = listening && liveKind === 'lesson';
       const pendingChip = !g.song ? pendingBanner(g) : '';
       const isPeeking = Boolean(previewStepId && previewStepId !== p.next.id);
@@ -890,11 +965,13 @@
       const isMastered = (g.mastery[s.id] || 0) >= 2;
       const canSkip = canNext && !isMastered;
 
-      const kidActionBtn = s.kind === 'hold'
-        ? `<button type="button" class="btn big kid-go" data-goal-act="next-hold">⭐ ${T('I’m holding it! · Level Up!', 'Estou segurando! · Subir Nível!')}</button>`
-        : s.kind === 'press'
-          ? `<button type="button" class="btn big kid-go" data-goal-act="kid-complete">⭐ ${T('Got it! · Level Up!', 'Entendi! · Subir Nível!')}</button>`
-          : `<button type="button" class="btn big kid-go" data-goal-act="kid-complete">⭐ ${T('I did it! · Level Up!', 'Consegui! · Subir Nível!')}</button>`;
+      const kidActionBtn = s.kind === 'toddler'
+        ? `<button type="button" class="btn big kid-go" data-goal-act="toddler-strum">🎉 ${T('All 4 Strings!', 'Tocar Todas!')}</button>`
+        : s.kind === 'hold'
+          ? `<button type="button" class="btn big kid-go" data-goal-act="next-hold">⭐ ${T('I’m holding it! · Level Up!', 'Estou segurando! · Subir Nível!')}</button>`
+          : s.kind === 'press'
+            ? `<button type="button" class="btn big kid-go" data-goal-act="kid-complete">⭐ ${T('Got it! · Level Up!', 'Entendi! · Subir Nível!')}</button>`
+            : `<button type="button" class="btn big kid-go" data-goal-act="kid-complete">⭐ ${T('I did it! · Level Up!', 'Consegui! · Subir Nível!')}</button>`;
 
       return `<section class="stage stage-lesson">
         ${songMapStrip(g, p, s.id)}
@@ -1470,11 +1547,11 @@
             if (!listening || liveKind !== 'tune' || !liveCheck) return;
             liveCheck.feed(frame);
             if (showLevel) showLevel(frame);
-            // A string just got in tune: chime + buzz, so a kid knows without reading.
+            // One crisp high confirmation ding per string lock; full chime only when all 4 strings lock.
             const okNow = (liveCheck.ok || []).slice();
             if (okNow.some((v, i) => v && !okBefore[i]) && !liveCheck.done) {
-              if (window.UI) UI.buzz([30]);
-              if (window.UkeProfile?.kid && chime) chime();
+              if (window.UI) UI.buzz([18]);
+              if (window.Snd && Snd.pluck) Snd.pluck(84, 0.25);
             }
             okBefore = okNow;
             if (liveCheck.done) {
@@ -1583,8 +1660,9 @@
         const spec = s.kind === 'open' ? { k: 'notes', seq: [[0, 0], [1, 0], [2, 0], [3, 0]] }
           : s.kind === 'note' ? { k: 'notes', seq: Array.from({ length: NOTE_REPS }, () => [s.string, s.fret]) }
             : s.kind === 'melody' ? { k: 'notes', seq: s.notes || [[3, 0], [3, 2], [3, 3]] }
-              : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
-                : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
+              : s.kind === 'bridge' ? { k: 'strings', chord: s.chord }
+                : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
+                  : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
                   : { k: 'strum', n: 12, even: true, chords: songChordList(g) };
         liveCheck = makeCheck(spec);
         liveKind = 'lesson';
@@ -1862,6 +1940,48 @@
         save(); render();
         if (window.UI) UI.toast(g.grooveOverride ? T(`Groove set: ${g.grooveOverride}`, `Batida: ${g.grooveOverride}`) : T('Basic downstrum selected.', 'Batida básica para baixo.'));
         return;
+      }
+
+      if (act === 'toggle-demo') {
+        showChordDemo = !showChordDemo;
+        render(); return;
+      }
+
+      if (act === 'toddler-pluck') {
+        const sIdx = Math.max(0, Math.min(3, Number(b.dataset.s) || 0));
+        toddlerRings++;
+        if (window.Snd && Snd.string) Snd.string(sIdx);
+        b.classList.add('pop');
+        setTimeout(() => b.classList.remove('pop'), 260);
+        const stEl = document.querySelector('.toddler-stars b');
+        if (stEl) stEl.textContent = String(toddlerRings);
+        if (toddlerRings % 6 === 0 && window.UI) UI.confetti();
+        return;
+      }
+
+      if (act === 'toddler-strum') {
+        toddlerRings += 2;
+        if (window.Snd && Snd.chord) Snd.chord('C6');
+        const stEl = document.querySelector('.toddler-stars b');
+        if (stEl) stEl.textContent = String(toddlerRings);
+        if (window.UI) { UI.buzz(15); UI.confetti(); }
+        return;
+      }
+
+      if (act === 'stay-onefinger' && g.song && window.V2) {
+        stopAudioAndMic();
+        const baseSong = g.fullSong || g.song;
+        const adapted = V2.makeOneFingerArrangement(baseSong, 'kid-explorer');
+        if (adapted) {
+          g.fullSong = baseSong;
+          g.song = adapted;
+        } else {
+          const fallback = catalog.find((x) => x.title === 'O Sapo Não Lava o Pé') || catalog.find((x) => x.kidPack);
+          if (fallback) { g.song = parseSong(fallback); g.title = g.song.title; g.artist = g.song.artist; }
+        }
+        previewStepId = null; showChordDemo = false; sectionGroup = 0; sectionChord = null;
+        if (window.UI) UI.toast(T('1-finger mode on! Zero stress.', 'Modo 1 dedo ativado!'));
+        save(); render(); return;
       }
 
       if (act === 'toggle-onefinger' && g.song && window.V2) {

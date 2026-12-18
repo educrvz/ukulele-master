@@ -104,8 +104,33 @@
       const cat = window.SONG_CATALOG || [];
       const src = gSong || SongGoal.parseSong(cat[0]);
       const jam = V2.familyJamParts(src);
-      active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id };
+      active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id, simpleJam: true };
       render();
+    }
+
+    function jamNames() {
+      const mem = profile.familyMembers ? profile.familyMembers() : null;
+      if (!mem) {
+        return {
+          adult: T('Concert · Full Chords', 'Concert · Acordes'),
+          kid: T('Soprano · 1-Finger Stickers', 'Soprano · Adesivos 1 Dedo'),
+          pair: T('Concert + Soprano', 'Concert + Soprano'),
+          toddler: '',
+        };
+      }
+      const joinN = (arr) => arr.map((x) => x.name).join(' & ');
+      const kidsAll = [].concat(mem.kids || [], mem.toddlers || []);
+      const adult = mem.adults.length ? `${joinN(mem.adults)} · Concert` : T('Concert · Chords', 'Concert · Acordes');
+      const kid = mem.kids.length
+        ? `${joinN(mem.kids)} · Soprano (${T('1 Finger', '1 Dedo')})`
+        : (mem.toddlers.length ? `${joinN(mem.toddlers)} · ${T('Open Strings', 'Cordas Soltas')}` : T('Soprano · 1 Finger', 'Soprano · 1 Dedo'));
+      const pair = (mem.adults.length && kidsAll.length)
+        ? `${joinN(mem.adults)} + ${joinN(kidsAll)}`
+        : T('Concert + Soprano', 'Concert + Soprano');
+      const toddler = mem.toddlers.length
+        ? `🧸 ${joinN(mem.toddlers)}: ${T('Open strings / free rhythm', 'Cordas soltas / ritmo livre')}`
+        : '';
+      return { adult, kid, pair, toddler };
     }
 
     function stickerPillsHTML(chordId) {
@@ -125,7 +150,8 @@
       const totalAll = summaries.reduce((n, p) => n + p.total, 0);
 
       if (isKid) {
-        const kidGames = V2.KID_GAMES.filter((g) => g.ages.includes(profile.mode));
+        const gameMode = profile.mode === 'kid-toddler' ? 'kid-explorer' : profile.mode;
+        const kidGames = V2.KID_GAMES.filter((g) => g.ages.includes(gameMode));
         const kidSongs = (window.SONG_CATALOG || []).filter((sg) => sg.kidPack);
         const stars = v2.stickersEarned || 0;
         const doneIds = new Set((v2.history || []).map((h) => h.id));
@@ -143,8 +169,9 @@
             return { label: L(g.title), short: shortGame(g.id), badge: g.emoji, status: st, attrs: `data-v2-act="open-kidgame" data-id="${g.id}"` };
           }),
           { label: T('Note Hunt (0–3)', 'Caça-Notas (0–3)'), short: T('Note Hunt', 'Caça-Notas'), badge: '🔎', status: (v2.hunterBest || 0) > 0 ? 'done' : !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-hunter" data-max="3"' },
-          { label: T('Family Jam with Dad!', 'Tocar em Família!'), short: T('Family Jam', 'Família'), badge: '🎸', status: !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-jam"' },
+          { label: T('Family Jam!', 'Tocar em Família!'), short: T('Family Jam', 'Família'), badge: '🎸', status: !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-jam"' },
         ];
+        const jn = jamNames();
         const kidCurNode = kidNodes.find((x) => x.status === 'current') || kidNodes[kidNodes.length - 1];
         const kidDoneN = kidNodes.filter((x) => x.status === 'done').length;
         const kidPathHTML = diagrams.adventurePath ? diagrams.adventurePath({
@@ -156,7 +183,7 @@
           allDone: kidDoneN >= kidGames.length,
         }) : '';
         return `<div class="sheet-song-hero kid-hero">
-            <p class="eyebrow">${profile.mode === 'kid-explorer' ? T('Kid Explorer · 1 Finger Only', 'Explorador · Só 1 Dedo') : T('Kid Builder · 1 → 2 Fingers', 'Construtor · 1 → 2 Dedos')}</p>
+            <p class="eyebrow">${profile.mode === 'kid-toddler' ? T('Little Explorer · Open Strings', 'Pequeno Explorador · Cordas Soltas') : profile.mode === 'kid-explorer' ? T('Kid Explorer · 1 Finger Only', 'Explorador · Só 1 Dedo') : T('Kid Builder · 1 → 2 Fingers', 'Construtor · 1 → 2 Dedos')}</p>
             <h3>${profile.name}’s ${T('Ukulele Island', 'Ilha do Ukulele')} ⭐ ${stars}</h3>
             <p class="hint">${T('Tap a glowing stone on the map to play a game, or pick a 1-finger song!', 'Toque numa pedra brilhando no mapa para brincar, ou escolha uma música de 1 dedo!')}</p>
           </div>
@@ -167,7 +194,7 @@
           <article class="card compact-card">
             <h4>${T('Quick Launch', 'Começar agora')}</h4>
             <div class="lab-grid">
-              <button type="button" class="lab-tile jam-tile" data-v2-act="open-jam"><span>🎸</span><b>${T('Family Jam', 'Tocar Juntos')}</b><small>${T('Dad + Kids together', 'Papai + Filhos')}</small></button>
+              <button type="button" class="lab-tile jam-tile" data-v2-act="open-jam"><span>🎸</span><b>${T('Family Jam', 'Tocar Juntos')}</b><small>${esc(jn.pair)}</small></button>
               <button type="button" class="lab-tile" data-v2-act="open-hunter" data-max="3"><span>🔎</span><b>${T('Note Hunt (0–3)', 'Caça-Notas (0–3)')}</b><small>${T('Find notes with mic', 'Ache notas no mic')}</small></button>
             </div>
           </article>
@@ -275,7 +302,7 @@
             <button type="button" class="lab-tile" data-v2-act="open-drill" data-id="g-l4-island"><span>🌊</span><b>${T('Strum Gym', 'Academia de Batidas')}</b><small>${T('Muted-first · Island · Reggae · Xote', 'Abafado · Ilha · Reggae · Xote')}</small></button>
             <button type="button" class="lab-tile" data-v2-act="open-drill" data-id="h-l3-spider"><span>🕷️</span><b>${T('Spider & Pull-Off', 'Aranha e Pull-Off')}</b><small>${T('1-2-3-4 & legato', '1-2-3-4 e ligados')}</small></button>
             <button type="button" class="lab-tile" data-v2-act="open-hunter" data-max="12"><span>🧭</span><b>${T('Note Hunter', 'Caça-Notas (12 casas)')}</b><small>${T('Frets 5, 7, 12 landmarks', 'Marcos das casas 5, 7, 12')}</small></button>
-            <button type="button" class="lab-tile jam-tile" data-v2-act="open-jam"><span>🎸</span><b>${T('Family Jam', 'Tocar em Família')}</b><small>${T('Dad + Theo & Nino', 'Papai + Theo e Nino')}</small></button>
+            <button type="button" class="lab-tile jam-tile" data-v2-act="open-jam"><span>🎸</span><b>${T('Family Jam', 'Tocar em Família')}</b><small>${esc(jamNames().pair)}</small></button>
           </div>
         </article>
         ${summaries.map((p) => buildPillarBlock(p, false)).join('')}`;
@@ -492,7 +519,7 @@
       </section>`;
     }
 
-    /* ───────── Full-Screen Stage 4: Family Jam Co-Play (Dad Full Chords + Boys 1-Finger Stickers) */
+    /* ───────── Full-Screen Stage 4: Family Jam Co-Play (Concert Chords + Soprano 1-Finger Stickers) */
     function renderJamStage() {
       const jam = active.jam;
       const curBar = jam.bars[active.barIdx] || jam.bars[0];
@@ -500,6 +527,10 @@
       const kidCh = CHORDS[curBar.kid] || CHORDS.Fadd9;
       const catalogSongs = window.SONG_CATALOG || [];
       const curGroove = V2.GROOVES[active.grooveId || jam.groove.id] || V2.GROOVES.steady4;
+      const jn = jamNames();
+      const patTxt = active.simpleJam
+        ? T('1 strum / bar · Simple', '1 batida / compasso · Fácil')
+        : curGroove.pat.replace(/\./g, '·');
 
       // Show a rolling window of 6 bars centered around active.barIdx
       const winStart = Math.max(0, Math.min(jam.bars.length - 6, active.barIdx - 1));
@@ -517,15 +548,15 @@
             <span class="bpm sm-bpm"><button type="button" data-v2-act="jam-bpm" data-d="-4">−</button><b>${active.bpm}</b><small>BPM</small><button type="button" data-v2-act="jam-bpm" data-d="4">+</button></span>
           </div>
           <div class="jam-lane dad-lane">
-            <div class="lane-head"><span>👨 <b>${T('Dad · Full Chords', 'Papai · Acordes')}</b></span><small>${esc(L(curGroove.name))}</small></div>
+            <div class="lane-head"><span>🎸 <b>${esc(jn.adult)}</b></span><small>${active.simpleJam ? T('Simple mode', 'Modo fácil') : esc(L(curGroove.name))}</small></div>
             <div class="jam-bars">${winBars.map((b) => `<span class="jbar${b.bi === active.barIdx ? ' on' : ''}">${CHORDS[b.dad]?.sym || b.dad}</span>`).join('')}</div>
             <div class="jam-chord-mini">
               <div class="jam-svg-sm">${diagrams.chordChart(dadCh)}</div>
-              <div class="jam-meta"><b>${dadCh.label}</b><small>${curGroove.pat.replace(/\./g, '·')}</small></div>
+              <div class="jam-meta"><b>${dadCh.label}</b><small>${patTxt}</small></div>
             </div>
           </div>
           <div class="jam-lane kid-lane">
-            <div class="lane-head"><span>👦👦 <b>${T('Theo & Nino · 1-Finger Stickers', 'Theo e Nino · Adesivos 1 Dedo')}</b></span><small>${curBar.section}</small></div>
+            <div class="lane-head"><span>🌈 <b>${esc(jn.kid)}</b></span><small>${curBar.section}</small></div>
             <div class="jam-bars">${winBars.map((b) => {
               const sts = U.chordStickers(b.kid) || [];
               const bg = sts[0] ? sts[0].hex : 'var(--sea)';
@@ -533,14 +564,15 @@
             }).join('')}</div>
             <div class="jam-kid-cue">
               <div class="st-row-big">${stickerPillsHTML(kidCh.id)}</div>
-              <small>${kidCh.label}</small>
+              <small>${kidCh.label}${jn.toddler ? ' · ' + esc(jn.toddler) : ''}</small>
             </div>
           </div>
         </div>
         <footer class="stage-dock">
           <div class="dock-assist">
-            <button type="button" class="btn ghost sm" data-v2-act="jam-groove">🌊 ${esc(L(curGroove.name))}</button>
-            <button type="button" class="btn ghost sm" data-v2-act="jam-step">${T('Next bar →', 'Próx. compasso →')}</button>
+            <button type="button" class="btn sm ghost${active.simpleJam ? ' sea' : ''}" data-v2-act="jam-simple">✨ ${active.simpleJam ? T('Simple (1/bar)', 'Fácil (1/comp.)') : T('Full groove', 'Batida')}</button>
+            <button type="button" class="btn ghost sm" data-v2-act="jam-groove"${active.simpleJam ? ' disabled' : ''}>🌊 ${esc(L(curGroove.name))}</button>
+            <button type="button" class="btn ghost sm" data-v2-act="jam-step">${T('Next →', 'Próx. →')}</button>
           </div>
           <button type="button" class="btn big${Player.on ? ' sea' : ''}" data-v2-act="jam-play">${Player.on ? `${icon('stop')} ${T('Stop Jam', 'Parar Jam')}` : `${icon('play')} ${T('Play Family Jam!', 'Tocar em Família!')}`}</button>
         </footer>
@@ -596,7 +628,7 @@
         const cat = window.SONG_CATALOG || [];
         const src = gSong || SongGoal.parseSong(cat[0]);
         const jam = V2.familyJamParts(src);
-        active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id };
+        active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id, simpleJam: true };
         closeSheet();
         render();
         return;
@@ -939,8 +971,14 @@
           active.bpm = Math.max(48, Math.min(116, active.bpm + Number(b.dataset.d)));
           render(); return;
         }
+        if (act === 'jam-simple') {
+          Player.stop();
+          active.simpleJam = !active.simpleJam;
+          render(); return;
+        }
         if (act === 'jam-groove') {
           Player.stop();
+          active.simpleJam = false;
           const ids = ['steady4', 'island', 'reggae', 'chuck', 'xote', 'baiao', 'waltz'];
           const next = ids[(ids.indexOf(active.grooveId) + 1) % ids.length];
           active.grooveId = next;
@@ -954,8 +992,9 @@
         if (act === 'jam-play') {
           if (Player.on) { Player.stop(); render(); return; }
           const g = V2.GROOVES[active.grooveId] || jam.groove;
+          const pat = active.simpleJam ? (jam.beats === 3 ? 'D.....' : 'D.......') : g.pat;
           const seq = jam.bars.map((x) => x.dad);
-          await Player.start({ seq, pat: g.pat }, active.bpm, {
+          await Player.start({ seq, pat }, active.bpm, {
             click: true,
             onSlot: (slot, ci) => {
               if (active?.mode !== 'jam') return;
@@ -976,7 +1015,7 @@
       const raw = (window.SONG_CATALOG || []).find((s) => s.title === title);
       if (!raw) return;
       const jam = V2.familyJamParts(SongGoal.parseSong(raw));
-      active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id };
+      active = { mode: 'jam', jam, barIdx: 0, bpm: jam.tempo, grooveId: jam.groove.id, simpleJam: active.simpleJam !== false };
       render();
     }
 

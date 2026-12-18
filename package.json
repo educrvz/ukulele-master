@@ -1,0 +1,10 @@
+{
+  "name": "ukulele-master",
+  "version": "6.0.0",
+  "private": true,
+  "description": "Serverless API dependencies for Ukulele Master family sync & media feedback",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "@vercel/blob": "^2.9.0"
+  }
+}

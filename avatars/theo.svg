@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="theo">
+<defs><clipPath id="clip-theo"><circle cx="100" cy="100" r="94"/></clipPath></defs>
+<circle cx="100" cy="100" r="96" fill="#ebe4fb" stroke="#5c3cc4" stroke-width="6"/>
+<g clip-path="url(#clip-theo)">
+<circle cx="155" cy="48" r="24" fill="#ffffff" opacity="0.5"/>
+<circle cx="44" cy="158" r="28" fill="#ffffff" opacity="0.4"/>
+<path d="M36 202 Q40 152 100 152 Q160 152 164 202 Z" fill="#5c3cc4"/>
+<path d="M84 152 Q100 166 116 152" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.7" stroke-linecap="round"/>
+<rect x="87" y="130" width="26" height="28" rx="12" fill="#f5c799"/>
+<circle cx="56" cy="102" r="10" fill="#f5c799"/><circle cx="144" cy="102" r="10" fill="#f5c799"/>
+<ellipse cx="100" cy="96" rx="44" ry="48" fill="#f5c799"/>
+<circle cx="82" cy="94" r="4.8" fill="#1f1c1a"/><circle cx="118" cy="94" r="4.8" fill="#1f1c1a"/>
+<circle cx="83.6" cy="92.4" r="1.6" fill="#ffffff"/><circle cx="119.6" cy="92.4" r="1.6" fill="#ffffff"/>
+<path d="M72 82 Q82 78 90 82" fill="none" stroke="#2b2420" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M110 82 Q118 78 128 82" fill="none" stroke="#2b2420" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M97 104 Q100 109 103 104" fill="none" stroke="#c98b5b" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M84 117 Q100 132 116 117 Z" fill="#ffffff" stroke="#8a3c23" stroke-width="2"/>
+<circle cx="81" cy="94" r="13" fill="none" stroke="#2c2440" stroke-width="3"/>
+<circle cx="119" cy="94" r="13" fill="none" stroke="#2c2440" stroke-width="3"/>
+<line x1="94" y1="94" x2="106" y2="94" stroke="#2c2440" stroke-width="3"/>
+<path d="M54 88 Q54 40 100 42 Q146 40 146 88 L134 64 L118 72 L102 58 L84 72 L68 62 Z" fill="#2b2420"/>
+</g>
+<circle cx="164" cy="164" r="22" fill="#ffffff" stroke="#5c3cc4" stroke-width="3"/>
+<text x="164" y="172" text-anchor="middle" font-size="22">🦖</text>
+</svg>

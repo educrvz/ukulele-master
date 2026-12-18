@@ -340,8 +340,21 @@
       <circle cx="-5" cy="-41" r="3.2" fill="#6b3e1b"/><circle cx="2" cy="-40" r="3.2" fill="#593215"/>
     </g>`;
 
-    // Helper: cute cartoon learner avatar standing on current stone
+    // Helper: learner portrait avatar standing on current stone
     const avatar = (x, y, pid) => {
+      const prof = window.UkeProfile?.byId?.(pid);
+      const avUrl = opts.avatarUrl || (prof && prof.avatarUrl) || '';
+      if (avUrl && avUrl.startsWith('avatars/')) {
+        const clipId = `ap-av-${String(pid).replace(/[^a-z0-9]/gi, '')}`;
+        return `<g class="ap-avatar ap-portrait" transform="translate(${x},${y})">
+          <defs><clipPath id="${clipId}"><circle cx="0" cy="-24" r="19"/></clipPath></defs>
+          <ellipse cx="0" cy="1" rx="15" ry="5.5" fill="rgba(255,255,255,0.65)"/>
+          <path d="M-7 -6 L0 2 L7 -6 Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="0" cy="-24" r="21" fill="#fff"/>
+          <image href="${esc(avUrl)}" x="-19" y="-43" width="38" height="38" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice"/>
+          <circle cx="0" cy="-24" r="20" fill="none" stroke="#ff7a18" stroke-width="2.5"/>
+        </g>`;
+      }
       const shirt = pid === 'theo' ? '#5c3cc4' : pid === 'nino' ? '#e85334' : pid === 'amanda' ? '#d6336c' : pid === 'edu' ? '#0c8b86' : ['#2f9e44', '#e8590c', '#1971c2', '#ae3ec9', '#f08c00'][[...String(pid)].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
       const hair = pid === 'nino' || pid === 'amanda' ? '#4a2c17' : '#1b1d24';
       const glasses = pid === 'theo' || pid === 'edu'
@@ -514,5 +527,115 @@
     </div>`;
   }
 
-  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, tabTimeline, adventurePath };
+  /* Clear 2+2 headstock tuner diagram showing the exact string, peg, and turn direction. */
+  function tunerHeadstock(cur, ok, selectedIdx) {
+    const locked = Array.isArray(ok) ? ok : [false, false, false, false];
+    const nextUntuned = locked.findIndex((v) => !v);
+    const curStr = cur && typeof cur.s === 'number' ? cur.s : (cur && typeof cur.string === 'number' ? cur.string : null);
+    const activeIdx = curStr !== null ? curStr : (typeof selectedIdx === 'number' ? selectedIdx : (nextUntuned >= 0 ? nextUntuned : 0));
+    const tunedOnCur = Boolean(cur && curStr === activeIdx && Math.abs(cur.cents) <= 10);
+    const dir = (cur && curStr === activeIdx && !locked[activeIdx])
+      ? (tunedOnCur ? 'ok' : (cur.cents < -10 ? 'up' : 'down'))
+      : (locked[activeIdx] ? 'ok' : 'idle');
+
+    const pegs = [
+      { i: 0, s: 'G', pt: 'Sol', nutX: 162, px: 150, py: 72, kx: 118, side: 'L' },
+      { i: 1, s: 'C', pt: 'Dó',  nutX: 174, px: 150, py: 36, kx: 118, side: 'L' },
+      { i: 2, s: 'E', pt: 'Mi',  nutX: 186, px: 210, py: 36, kx: 242, side: 'R' },
+      { i: 3, s: 'A', pt: 'Lá',  nutX: 198, px: 210, py: 72, kx: 242, side: 'R' },
+    ];
+
+    let s = `<svg viewBox="0 0 360 112" class="dg tuner-headstock" data-active-str="${activeIdx}" data-tune-dir="${dir}" role="img" aria-label="${T('Ukulele headstock tuning guide showing G, C, E, A pegs', 'Guia da mão do ukulele mostrando as tarraxas G, C, E, A')}">`;
+    // Headstock silhouette + neck join + nut (centered at x=180)
+    s += `<path d="M146 110 L152 90 Q136 84 136 58 L134 22 Q134 10 180 10 Q226 10 226 22 L224 58 Q224 84 208 90 L214 110 Z" class="th-wood"/>`;
+    s += `<rect x="154" y="90" width="52" height="6" rx="2" class="th-nut"/>`;
+
+    pegs.forEach((p) => {
+      const isActive = p.i === activeIdx;
+      const isLocked = Boolean(locked[p.i]);
+      const stCls = isLocked ? ' ok' : (isActive ? ` active ${dir}` : '');
+      s += `<line x1="${p.nutX}" y1="110" x2="${p.nutX}" y2="93" class="th-str${stCls}"/>`;
+      s += `<line x1="${p.nutX}" y1="93" x2="${p.px}" y2="${p.py}" class="th-str${stCls}"/>`;
+      const x1 = p.side === 'L' ? p.kx + 10 : p.px + 6;
+      const x2 = p.side === 'L' ? p.px - 6 : p.kx - 10;
+      s += `<line x1="${x1}" y1="${p.py}" x2="${x2}" y2="${p.py}" class="th-shaft"/>`;
+      s += `<rect x="${p.kx - 13}" y="${p.py - 8}" width="26" height="16" rx="7" class="th-knob${stCls}"/>`;
+      s += `<circle cx="${p.px}" cy="${p.py}" r="7.5" class="th-post${stCls}"/>`;
+      s += `<text x="${p.kx}" y="${p.py + 3.5}" class="th-lbl${stCls}">${p.s}</text>`;
+
+      if (isActive) {
+        if (dir === 'up') {
+          const ax = p.side === 'L' ? 76 : 284;
+          s += `<g class="th-turn up"><path d="M${ax} ${p.py + 15} L${ax} ${p.py - 11} M${ax - 7} ${p.py - 3} L${ax} ${p.py - 13} L${ax + 7} ${p.py - 3}" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+          s += `<text x="${p.side === 'L' ? 62 : 298}" y="${p.py + 4}" class="th-hint up" text-anchor="${p.side === 'L' ? 'end' : 'start'}">${T('TIGHTEN', 'APERTE')}</text>`;
+        } else if (dir === 'down') {
+          const ax = p.side === 'L' ? 76 : 284;
+          s += `<g class="th-turn down"><path d="M${ax} ${p.py - 15} L${ax} ${p.py + 11} M${ax - 7} ${p.py + 3} L${ax} ${p.py + 13} L${ax + 7} ${p.py + 3}" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+          s += `<text x="${p.side === 'L' ? 62 : 298}" y="${p.py + 4}" class="th-hint down" text-anchor="${p.side === 'L' ? 'end' : 'start'}">${T('LOOSEN', 'SOLTE')}</text>`;
+        } else if (dir === 'ok') {
+          const cx = p.side === 'L' ? 78 : 282;
+          s += `<circle cx="${cx}" cy="${p.py}" r="11" class="th-ok-dot"/><path d="M${cx - 5} ${p.py} L${cx - 1.5} ${p.py + 4} L${cx + 5} ${p.py - 4}" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else {
+          s += `<text x="${p.side === 'L' ? 96 : 264}" y="${p.py + 4}" class="th-hint idle" text-anchor="${p.side === 'L' ? 'end' : 'start'}">${p.s} (${p.pt})</text>`;
+        }
+      }
+    });
+
+    return s + '</svg>';
+  }
+
+  /* Animated SVG finger placement demonstration: shows exact finger #1/2/3 dropping in sequence behind fret wire. */
+  function fingerDemo(spec) {
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const steps = (spec && Array.isArray(spec.steps) ? spec.steps : []).slice(0, 3);
+    if (!steps.length) return '';
+    const STR_NAMES = ['G', 'C', 'E', 'A'];
+    const STICKER_HEX = { green: '#1ca858', red: '#e04f3e', blue: '#2e6ef5', yellow: '#e5a912' };
+    const STR_Y = [24, 42, 60, 78];
+    const maxF = Math.max(3, ...steps.map((st) => Number(st.f) || 1));
+    const nutX = 48;
+    const fretW = Math.floor(244 / maxF);
+    const seqCls = steps.length > 1 ? 'fd-seq' : 'fd-single';
+    const caption = spec.caption || (steps.length > 1
+      ? steps.map((st, idx) => `${idx === 0 ? '①' : idx === 1 ? '②' : '③'} ${T(`F${st.finger || idx + 1}`, `D${st.finger || idx + 1}`)}·${STR_NAMES[st.s]}${st.f}`).join('  →  ')
+      : T(`Finger ${steps[0].finger || 1} presses behind fret ${steps[0].f}`, `Dedo ${steps[0].finger || 1} aperta logo atrás do traste ${steps[0].f}`));
+
+    const extraCls = spec && spec.cls ? ' ' + esc(spec.cls) : '';
+    let s = `<svg viewBox="0 0 320 112" class="dg finger-demo ${seqCls}${extraCls}" role="img" aria-label="${esc(caption)}">`;
+    // Neck wood + nut + frets
+    s += `<rect x="${nutX}" y="14" width="${maxF * fretW + 10}" height="74" rx="5" class="dg-board"/>`;
+    s += `<rect x="${nutX - 4}" y="13" width="6" height="76" rx="2" class="dg-nut"/>`;
+    for (let f = 1; f <= maxF; f++) {
+      const fx = nutX + f * fretW;
+      s += `<line x1="${fx}" y1="14" x2="${fx}" y2="88" class="dg-fret"/>`;
+      s += `<text x="${fx - fretW / 2}" y="11" class="fd-fret-num">${f}</text>`;
+    }
+    // 4 strings (Face G top -> Floor A bottom)
+    STR_Y.forEach((y, i) => {
+      const hit = steps.some((st) => st.s === i);
+      s += `<text x="24" y="${y + 4}" class="fd-str-lbl${hit ? ' on' : ''}">${STR_NAMES[i]}</text>`;
+      s += `<line x1="${nutX}" y1="${y}" x2="${nutX + maxF * fretW + 10}" y2="${y}" class="dg-str${hit ? ' fd-ring' : ''}"/>`;
+    });
+    // Optional sticker ring on fretboard + animated numbered fingertip per step
+    steps.forEach((st, idx) => {
+      const fret = Math.max(1, Number(st.f) || 1);
+      const px = nutX + fret * fretW - Math.round(fretW * 0.28);
+      const py = STR_Y[Math.max(0, Math.min(3, Number(st.s) || 0))];
+      const fNum = Number(st.finger) || (idx + 1);
+      const fill = FC[fNum] || FC[1];
+      if (st.sticker && STICKER_HEX[st.sticker]) {
+        s += `<circle cx="${px}" cy="${py}" r="12" fill="none" stroke="${STICKER_HEX[st.sticker]}" stroke-width="2.4" stroke-dasharray="3 2" opacity="0.85"/>`;
+      }
+      s += `<g transform="translate(${px},${py})">`;
+      s += `<circle cx="0" cy="0" r="11" class="fd-ripple fd-d${idx}" fill="none" stroke="${fill}" stroke-width="2"/>`;
+      s += `<g class="fd-finger fd-d${idx}">
+        <rect x="-11" y="-13" width="22" height="26" rx="11" fill="${fill}" stroke="#fff" stroke-width="2" class="fd-tip"/>
+        <text x="0" y="4.5" class="fd-num">${fNum}</text>
+      </g></g>`;
+    });
+    s += `<text x="160" y="104" class="fd-cap">${esc(caption)}</text>`;
+    return s + '</svg>';
+  }
+
+  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, tabTimeline, adventurePath, tunerHeadstock, fingerDemo };
 })();

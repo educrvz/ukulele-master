@@ -39,22 +39,24 @@ def mic_browser(p, wav):
 
 with sync_playwright() as p:
     errors = []
-    # 1. Kid (Theo) + flat A string: face and an UP arrow, no "tighten" words on screen.
+    # 1. Kid (Theo) + flat A string: clear 2+2 headstock peg visual + upward TIGHTEN guidance, zero bear/bird.
     b = mic_browser(p, flat)
     pg = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(base + '?profile=theo&date=2026-12-15')
     pg.wait_for_selector('[data-goal-act="tune-verify"]')
-    check(pg.locator('.kid-gauge .kg-end.lo').count() == 1, 'kid gauge shows bear/bird ends')
+    check(pg.locator('svg.tuner-headstock').count() == 1, 'headstock tuner visual is shown')
+    body_txt = pg.locator('body').inner_text()
+    check('🐻' not in body_txt and '🐦' not in body_txt, 'no confusing bear or bird icons')
     pg.click('[data-goal-act="tune-verify"]')
-    pg.wait_for_selector('.kt-arrow.up', timeout=15000)
+    pg.wait_for_selector('svg.tuner-headstock[data-tune-dir="up"]', timeout=15000)
     read = pg.locator('.tuner-read').inner_text()
-    check('tighten' not in read.lower() and 'aperte' not in read.lower(), 'kid readout has no words')
-    check('tighten' in (pg.locator('.kid-tune').get_attribute('aria-label') or '').lower() or 'aperte' in (pg.locator('.kid-tune').get_attribute('aria-label') or '').lower(), 'screen readers still get the instruction')
-    check(pg.locator('.kt-face').inner_text() in ('🙂', '😬'), 'off-pitch shows a worried or almost face')
+    check('tighten' in read.lower() or 'aperte' in read.lower(), 'tuner clearly says to tighten peg')
+    dims = pg.evaluate("({h: document.documentElement.scrollHeight, w: window.innerHeight})")
+    check(dims['h'] <= dims['w'] + 2, f'headstock tuner keeps zero vertical scroll on phone: {dims}')
     b.close()
 
-    # 2. Kid + in-tune A: happy face, A pad ticks.
+    # 2. Kid + in-tune A: headstock locks & A pad ticks.
     b = mic_browser(p, good)
     pg = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))
@@ -64,7 +66,7 @@ with sync_playwright() as p:
     check(pg.locator('.tpad.ok').count() >= 1, 'in-tune string gets its tick')
     b.close()
 
-    # 3. Adult (Edu) + flat: the classic text tuner is unchanged.
+    # 3. Adult (Edu) + flat: unified headstock tuner also gives clear tighten guidance.
     b = mic_browser(p, flat)
     pg = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
     pg.goto(base + '?date=2026-12-15')
@@ -72,8 +74,8 @@ with sync_playwright() as p:
     pg.click('[data-goal-act="pick-song"][data-title="Three Little Birds"]')
     pg.click('#goal-setup button[type="submit"]')
     pg.click('[data-goal-act="tune-verify"]')
-    pg.wait_for_function("document.querySelector('.tuner-read')?.innerText.includes('tighten')", timeout=15000)
-    check(pg.locator('.kid-tune').count() == 0, 'adults keep the text tuner')
+    pg.wait_for_function("document.querySelector('.tuner-read')?.innerText.toLowerCase().includes('tighten')", timeout=15000)
+    check(pg.locator('svg.tuner-headstock[data-tune-dir="up"]').count() == 1, 'adults get headstock turn direction too')
     b.close()
 
     # 4. Session length: picker, countdown bar, hard stop, off-screen prompt, survives reload, grown-up hold.

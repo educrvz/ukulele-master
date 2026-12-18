@@ -87,4 +87,4 @@ async function handler(req, res, fetchImpl = fetch) {
 }
 
 module.exports = handler;
-module.exports._test = { toRow, parseBatch, takeRows, usage, DAILY_ROWS };
+module.exports._test = { toRow, parseBatch, takeRows, usage, DAILY_ROWS, createPage };

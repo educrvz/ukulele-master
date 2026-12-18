@@ -2,15 +2,33 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '5.10.1';
+  const VERSION = '6.0.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
   const $$ = (q, el) => [...(el || document).querySelectorAll(q)];
 
+  function hydrateGoalSong(st) {
+    if (!st || !st.goal || !st.goal.title || st.goal.song || !window.SONG_CATALOG || !window.SongGoal) return;
+    const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const tgt = norm(st.goal.title);
+    const raw = window.SONG_CATALOG.find((x) => norm(x.title) === tgt);
+    if (!raw) return;
+    let song = SongGoal.parseSong(raw);
+    if ((st.goal.kidArrange === 'kid-builder' || st.goal.kidArrange === 'kid-explorer') && window.V2?.makeOneFingerArrangement) {
+      song = V2.makeOneFingerArrangement(song, st.goal.kidArrange) || song;
+    }
+    st.goal.song = song;
+  }
+
   let S = { lang: null, onboarded: false, doses: {}, log: [], xp: 0, newOn: null, changes: {}, theme: 'auto' };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  hydrateGoalSong(S);
+  const save = (skipStamp) => {
+    if (!skipStamp) S.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+    if (!skipStamp) window.UkeSync?.queuePush?.(profile.id, S);
+  };
   function migrateJourney() {
     if (S.journeyVersion === 3) return;
     if (S.onboarded || S.goal || S.log.length || Object.keys(S.doses).length) {
@@ -110,7 +128,11 @@
 
   const T = (en, pt) => (S.lang === 'pt' ? pt : en);
   const L = (o) => (o ? o[S.lang === 'pt' ? 'pt' : 'en'] : '');
-  const setLang = (l) => { S.lang = l; U.lang = l; document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en'; save(); };
+  const setLang = (l) => {
+    U.lang = l;
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
+    if (S.lang !== l) { S.lang = l; save(); }
+  };
   U.lang = S.lang || 'en';
   UI.theme(S.theme);
 
@@ -222,22 +244,26 @@
 
   function tunerHTML(c) {
     const cur = c.cur, cents = cur ? Math.max(-50, Math.min(50, cur.cents)) : 0;
-    const said = cur ? (Math.abs(cur.cents) <= 10 ? '✓ ' + T('In tune', 'Afinada') : cur.cents < 0 ? T('Too low — tighten', 'Baixa — aperte') : T('Too high — loosen', 'Alta — afrouxe')) : T('Pluck a string…', 'Toque uma corda…');
-    const off = cur ? Math.abs(cur.cents) : 0, good = cur && off <= 10;
-    // Kids get a face and an arrow instead of words (same as the daily tuner).
-    const read = profile.kid
-      ? `<span class="kid-tune${good ? ' good' : ''}" role="status" aria-label="${said}"><span class="kt-face" aria-hidden="true">${!cur ? '🎵' : good ? '😀' : off <= 25 ? '🙂' : '😬'}</span>${cur && !good ? `<span class="kt-arrow ${cur.cents < 0 ? 'up' : 'down'}${off > 25 ? ' big' : ''}" aria-hidden="true">${cur.cents < 0 ? '⬆' : '⬇'}</span>` : ''}</span>`
-      : said;
-    return `<div class="tuner"><div class="strs">${U.OPEN.map((m, i) => `<span class="${c.ok[i] ? 'ok' : ''}${cur && cur.s === i ? ' act' : ''}">${U.noteName(m)}${c.ok[i] ? ' ✓' : ''}</span>`).join('')}</div>
-      <div class="gauge${profile.kid ? ' kid-gauge' : ''}${profile.kid && good ? ' good' : ''}">${profile.kid ? '<span class="kg-end lo" aria-hidden="true">🐻</span><span class="kg-end hi" aria-hidden="true">🐦</span>' : ''}<i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i></div>
-      <p class="read">${read}</p></div>`;
+    const off = cur ? Math.abs(cur.cents) : 0, good = Boolean(cur && off <= 10);
+    const dirCls = !cur ? '' : good ? ' ok' : cur.cents < 0 ? ' up' : ' down';
+    const read = !cur
+      ? T('Pluck one string at a time…', 'Toque uma corda por vez…')
+      : good
+        ? `<span class="tune-dir ok">✓ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('In tune!', 'Afinada!')}</span>`
+        : cur.cents < 0
+          ? `<span class="tune-dir up">▲ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('Too low — TIGHTEN peg', 'Baixa — APERTE a tarraxa')}</span>`
+          : `<span class="tune-dir down">▼ ${U.STR[cur.s]} (${U.notePt(U.OPEN[cur.s])}) · ${T('Too high — LOOSEN peg', 'Alta — SOLTE a tarraxa')}</span>`;
+    return `<div class="tuner">${DG.tunerHeadstock ? DG.tunerHeadstock(cur, c.ok) : ''}<div class="strs">${U.OPEN.map((m, i) => `<span class="${c.ok[i] ? 'ok' : ''}${cur && cur.s === i ? ' act' : ''}">${U.noteName(m)}${c.ok[i] ? ' ✓' : ''}</span>`).join('')}</div>
+      <div class="gauge${good ? ' good' : ''}"><span class="kg-lbl lo">▼ ${T('LOW', 'GRAVE')}</span><i class="zone"></i><i class="needle${cur ? '' : ' idle'}" style="left:${50 + cents}%"></i><span class="kg-lbl hi">${T('HIGH', 'AGUDO')} ▲</span></div>
+      <p class="read tuner-read${dirCls}">${read}</p></div>`;
   }
 
   function learnerSub(x) {
     if (x.id === 'edu') return T('Mastery', 'Maestria');
+    if (x.mode === 'kid-toddler') return T('1–3 yrs · Open', '1–3 anos · Soltas');
     if (x.mode === 'kid-builder') return T('1→2 Fingers', '1→2 Dedos');
     if (x.mode === 'kid-explorer') return T('1 Finger', '1 Dedo');
-    return T('Beginner', 'Iniciante');
+    return T('Adult · Chords', 'Adulto · Acordes');
   }
 
   // The add-learner form lives in the shared dialog; the new learner opens in this tab and starts onboarding.
@@ -246,12 +272,13 @@
     const dlg = $('#peek');
     dlg.innerHTML = `<form id="learner-add" class="learner-add">
         <h3>${T('Add a learner', 'Novo aluno')}</h3>
-        <p class="hint">${T('Each learner has their own song, progress and recordings on this device.', 'Cada aluno tem sua música, progresso e gravações neste aparelho.')}</p>
+        <p class="hint">${profile.signedIn ? T('Saves to your family cloud account across all devices.', 'Salva na conta da família em todos os aparelhos.') : T('Each learner has their own song, progress and recordings on this device.', 'Cada aluno tem sua música, progresso e gravações neste aparelho.')}</p>
         <label class="fld"><span>${T('Name', 'Nome')}</span><input class="field" name="name" required maxlength="24" autocomplete="off"></label>
         <fieldset class="fld"><legend>${T('Who is learning?', 'Quem vai aprender?')}</legend>
           <label class="opt"><input type="radio" name="mode" value="mastery" checked> <span><b>${T('Adult or teen', 'Adulto ou adolescente')}</b><small>${T('Song path with full chords', 'Caminho da música com acordes completos')}</small></span></label>
-          <label class="opt"><input type="radio" name="mode" value="kid-explorer"> <span><b>${T('Young kid', 'Criança pequena')}</b><small>${T('1-finger chords and stickers', 'Acordes de 1 dedo e adesivos')}</small></span></label>
-          <label class="opt"><input type="radio" name="mode" value="kid-builder"> <span><b>${T('Older kid', 'Criança maior')}</b><small>${T('Starts with 1 finger, moves to 2', 'Começa com 1 dedo e passa para 2')}</small></span></label>
+          <label class="opt"><input type="radio" name="mode" value="kid-builder"> <span><b>${T('Older kid (6–9)', 'Criança maior (6–9)')}</b><small>${T('Starts with 1 finger, moves to 2', 'Começa com 1 dedo e passa para 2')}</small></span></label>
+          <label class="opt"><input type="radio" name="mode" value="kid-explorer"> <span><b>${T('Young kid (4–5)', 'Criança pequena (4–5)')}</b><small>${T('1-finger chords and stickers', 'Acordes de 1 dedo e adesivos')}</small></span></label>
+          <label class="opt"><input type="radio" name="mode" value="kid-toddler"> <span><b>${T('Toddler (1–3)', 'Bebê (1–3 anos)')}</b><small>${T('Big open strings & sparkles', 'Cordas gigantes e sons mágicos')}</small></span></label>
         </fieldset>
         <div class="row wrap">
           <button type="submit" class="btn big">${T('Add and start', 'Adicionar e começar')}</button>
@@ -262,18 +289,159 @@
     $('#learner-add input[name="name"]').focus();
   }
 
-  function submitLearner(form) {
+  async function submitLearner(form) {
     const name = form.elements.name.value.trim();
     if (!name) return;
+    const mode = form.elements.mode.value;
+    if (window.UkeSync?.isSignedIn()) {
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await UkeSync.addLearner(name, mode);
+        const lid = res?.learner?.id;
+        if (lid) {
+          profile.remember(lid);
+          if (window.UkeLog) UkeLog.log('learner-added', { id: lid, mode });
+          $('#peek').close();
+          location.assign(profile.url(lid));
+          return;
+        }
+      } catch (err) {
+        if (btn) btn.disabled = false;
+        toast(T('Could not add online. Check connection.', 'Sem conexão para salvar na nuvem.'));
+        return;
+      }
+    }
     let id = profile.slug(name);
     if (!id) { toast(T('Use letters or numbers in the name.', 'Use letras ou números no nome.')); return; }
     const taken = new Set(profile.list().map((x) => x.id));
     if (taken.has(id)) { let n = 2; while (taken.has(`${id}-${n}`)) n++; id = `${id}-${n}`; }
-    const p = profile.add({ id, name, mode: form.elements.mode.value });
+    const p = profile.add({ id, name, mode });
     if (!p) return;
     if (window.UkeLog) UkeLog.log('learner-added', { id: p.id, mode: p.mode });
     $('#peek').close();
     location.assign(profile.url(p.id));
+  }
+
+  let fbAudio = null, fbRec = null, fbChunks = [], fbTimer = null;
+  function stopFbRec(keepAudio) {
+    if (fbTimer) { clearInterval(fbTimer); fbTimer = null; }
+    if (fbRec && fbRec.state !== 'inactive') {
+      try { fbRec.stop(); } catch {}
+    }
+    fbRec = null;
+    if (!keepAudio) {
+      if (fbAudio?.url) { try { URL.revokeObjectURL(fbAudio.url); } catch {} }
+      fbAudio = null;
+    }
+  }
+
+  function syncBadgeText() {
+    if (!window.UkeSync?.isSignedIn()) return T('This device only · Log in to sync', 'Só neste aparelho · Entrar para sincronizar');
+    const st = UkeSync.status().sync;
+    if (st.state === 'syncing') return T('Syncing…', 'Sincronizando…');
+    if (st.state === 'offline') return T('Offline · Will sync automatically', 'Offline · Sincroniza ao voltar');
+    return T('Cloud synced ✓', 'Salvo na nuvem ✓');
+  }
+
+  function renderPickerBtn() {
+    const btn = $('#top-picker');
+    if (!btn) return;
+    const syncCls = window.UkeSync?.isSignedIn() ? ' online' : '';
+    btn.innerHTML = `${profile.avatarHTML(profile, 26)}<span class="top-av-dot${syncCls}" aria-hidden="true"></span>`;
+    btn.title = profile.family ? `${profile.family.name} · ${profile.name}` : profile.name;
+  }
+
+  function openPickerDialog() {
+    stopAll();
+    const dlg = $('#peek');
+    const members = profile.list();
+    const fam = profile.family;
+    dlg.innerHTML = `<div class="picker-dlg">
+      <div class="picker-head">
+        <h3>${fam ? `${escapeHTML(fam.name)} · ` : ''}${T('Who’s playing?', 'Quem vai tocar?')}</h3>
+        <p class="hint">${escapeHTML(syncBadgeText())}</p>
+      </div>
+      <div class="picker-grid">${members.map((x) => `
+        <button type="button" class="picker-card${x.id === profile.id ? ' on' : ''}" data-act="pick-learner" data-profile="${escapeHTML(x.id)}">
+          ${profile.avatarHTML(x, 56)}
+          <b>${escapeHTML(x.name)}</b>
+          <small>${escapeHTML(learnerSub(x))}</small>
+          ${x.id === profile.id ? '<span class="picker-cur">✓</span>' : ''}
+        </button>`).join('')}
+      </div>
+      <div class="row wrap" style="margin-top:12px">
+        <button type="button" class="btn sm ghost" data-act="add-learner">＋ ${T('Add player', 'Novo aluno')}</button>
+        <button type="button" class="btn sm ghost" data-act="open-account">☁️ ${fam ? T('Family Account', 'Conta da Família') : T('Log in / Sync', 'Entrar / Sincronizar')}</button>
+        <button type="button" class="btn sm ghost" data-act="closepeek">${T('Close', 'Fechar')}</button>
+      </div>
+    </div>`;
+    dlg.showModal();
+  }
+
+  function openAccountDialog() {
+    stopAll();
+    const dlg = $('#peek');
+    const st = window.UkeSync ? UkeSync.status() : { signedIn: false, emailOtpReady: false };
+    if (!st.signedIn) {
+      dlg.innerHTML = `<div class="account-dlg">
+        <h3>☁️ ${T('Log in & sync devices', 'Entrar e sincronizar')}</h3>
+        <p class="hint">${T('Keep every family member’s songs and progress synced between phones, tablets and computers.', 'Sincronize músicas e progresso da família entre celular, tablet e computador.')}</p>
+        <form id="acc-code-form" class="acc-box">
+          <h4>1. ${T('Family Code (from Christmas card)', 'Código da Família (do cartão)')}</h4>
+          <div class="acc-inline">
+            <input class="field" name="code" placeholder="${T('e.g. FE-UKE or DEIA-UKE', 'ex: FE-UKE ou DEIA-UKE')}" autocomplete="off" style="text-transform:uppercase" required>
+            <button type="submit" class="btn sm">${T('Enter', 'Entrar')}</button>
+          </div>
+          <p id="acc-code-msg" class="hint"></p>
+        </form>
+        <form id="acc-email-form" class="acc-box">
+          <h4>2. ${T('Or sign in with 6-digit email code', 'Ou entrar com código de 6 dígitos no e-mail')}</h4>
+          <div class="acc-inline">
+            <input class="field" type="email" name="email" placeholder="parent@email.com" required>
+            <button type="submit" class="btn sm ghost">${T('Send code', 'Enviar código')}</button>
+          </div>
+          <div id="acc-otp-step" hidden style="margin-top:8px">
+            <div class="acc-inline">
+              <input class="field" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
+              <input class="field" name="familyName" placeholder="${T('Family name (if new)', 'Nome da família (se nova)')}">
+              <button type="button" class="btn sm" data-act="acc-verify-otp">${T('Verify', 'Confirmar')}</button>
+            </div>
+          </div>
+          <p id="acc-email-msg" class="hint"></p>
+        </form>
+        <div class="row wrap" style="margin-top:10px">
+          <button type="button" class="btn sm ghost" data-act="closepeek">${T('Close', 'Fechar')}</button>
+        </div>
+      </div>`;
+      dlg.showModal();
+      return;
+    }
+    const fam = st.family;
+    const emails = [fam.email, ...(fam.extraEmails || [])].filter(Boolean);
+    dlg.innerHTML = `<div class="account-dlg">
+      <h3>☁️ ${escapeHTML(fam.name)}</h3>
+      <p class="hint">${T('Remembered on this device', 'Conectado neste aparelho')} · ${T('Family Code', 'Código')}: <b>${escapeHTML(fam.joinCode)}</b> · ${escapeHTML(syncBadgeText())}</p>
+      <div class="row wrap" style="margin:10px 0">
+        <button type="button" class="btn sm" data-act="open-picker">👥 ${T('Switch player', 'Trocar aluno')}</button>
+        <button type="button" class="btn sm ghost" data-act="sync-now">🔄 ${T('Sync now', 'Sincronizar')}</button>
+      </div>
+      <form id="acc-link-email-form" class="acc-box">
+        <h4>${T('Parent recovery email', 'E-mail dos pais (recuperação)')}</h4>
+        ${emails.length ? `<p class="hint">${T('Linked:', 'Vinculado:')} ${emails.map(escapeHTML).join(', ')}</p>` : ''}
+        <div class="acc-inline">
+          <input class="field" type="email" name="email" placeholder="email@exemplo.com" required>
+          <button type="submit" class="btn sm ghost">${T('Link email', 'Vincular')}</button>
+        </div>
+        <p id="acc-link-msg" class="hint"></p>
+      </form>
+      <div class="row wrap" style="margin-top:12px">
+        <button type="button" class="btn sm danger-ghost" data-act="logout">${T('Log out of this device', 'Sair deste aparelho')}</button>
+        <button type="button" class="btn sm ghost" data-act="closepeek">${T('Close', 'Fechar')}</button>
+      </div>
+      <p class="hint" style="margin-top:6px">${T('Logging out stays safe — all family progress remains in the cloud.', 'Ao sair, todo o progresso continua salvo na nuvem.')}</p>
+    </div>`;
+    dlg.showModal();
   }
 
   async function copyText(text) {
@@ -345,15 +513,22 @@
       <div class="nav-foot">
         <div class="nav-users" role="group" aria-label="${T('Switch learner', 'Trocar aluno')}">
           <span class="nav-users-lbl">${T('Learner', 'Aluno')}</span>
-          ${learners.map(([pid, em, name, sub]) => `
-            <button type="button" class="nav-user${profile.id === pid ? ' on' : ''}" data-act="switch-profile" data-profile="${pid}" aria-pressed="${profile.id === pid ? 'true' : 'false'}">
-              <span class="nav-u-av" aria-hidden="true">${em}</span>
+          ${learners.map(([pid, em, name, sub]) => {
+            const lObj = profile.byId(pid);
+            const av = profile.avatarHTML ? profile.avatarHTML(lObj, 24) : em;
+            return `<button type="button" class="nav-user${profile.id === pid ? ' on' : ''}" data-act="switch-profile" data-profile="${pid}" aria-pressed="${profile.id === pid ? 'true' : 'false'}">
+              <span class="nav-u-av" aria-hidden="true">${av}</span>
               <span class="nav-u-txt"><b>${name}</b><small>${sub}</small></span>
               ${profile.id === pid ? '<span class="nav-u-chk" aria-hidden="true">✓</span>' : ''}
-            </button>`).join('')}
+            </button>`;
+          }).join('')}
           <button type="button" class="nav-user nav-add" data-act="add-learner">
             <span class="nav-u-av" aria-hidden="true">＋</span>
             <span class="nav-u-txt"><b>${T('Add learner', 'Novo aluno')}</b></span>
+          </button>
+          <button type="button" class="nav-user nav-acct" data-act="open-account">
+            <span class="nav-u-av" aria-hidden="true">☁️</span>
+            <span class="nav-u-txt"><b>${profile.family ? escapeHTML(profile.family.name) : T('Log in / Sync', 'Entrar / Sincronizar')}</b><small>${profile.family ? escapeHTML(profile.family.joinCode) : T('Cross-device cloud', 'Salvar na nuvem')}</small></span>
           </button>
         </div>
         <button type="button" class="nav-sub${activeTab === 'plan' ? ' on' : ''}" data-act="nav" data-tab="plan">${icon('target')}<span>${T('Song Plan & Grooves', 'Plano e Batidas')}</span></button>
@@ -383,6 +558,7 @@
     sel.innerHTML = profile.list().map((x) => `<option value="${x.id}">${escapeHTML(x.name)}</option>`).join('')
       + `<option value="__add">＋ ${T('Add learner', 'Novo aluno')}</option>`;
     sel.value = profile.id;
+    renderPickerBtn();
     $('#profile').setAttribute('aria-label', T('Learner', 'Aluno'));
     $('#top-brand').href = profile.url(profile.id);
     const hasGoal = Boolean(S.onboarded && S.goal);
@@ -522,6 +698,20 @@
         <p class="hint">${T('Old progress is preserved on this device and included in your backup.', 'O progresso antigo fica guardado neste aparelho e na cópia.')}</p>
         ${archived.slice().reverse().map((a) => `<details><summary>${escapeHTML(a.goal?.title || T('Original lessons', 'Aulas originais'))} · ${escapeHTML(a.archivedAt.slice(0, 10))}</summary><ol>${(a.goal?.history || a.log || []).slice(-20).reverse().map((h) => `<li>${escapeHTML(h.date || h.d)} · ${escapeHTML(h.title || h.id)} · ${escapeHTML(h.evidence || h.level || 'self')}</li>`).join('') || `<li>${T('No entries', 'Sem registros')}</li>`}</ol></details>`).join('')}
         <div id="old-recs"></div></details>` : ''}
+      <article class="card compact-card account-card">
+        <div class="row between" style="align-items:center">
+          <div>
+            <h3>☁️ ${profile.family ? escapeHTML(profile.family.name) : T('Cloud Sync & Login', 'Conta e Sincronização')}</h3>
+            <p class="hint">${escapeHTML(syncBadgeText())}${profile.family ? ` · ${T('Code', 'Código')}: <b>${escapeHTML(profile.family.joinCode)}</b>` : ''}</p>
+          </div>
+          <div class="row wrap">
+            <button type="button" class="btn sm ghost" data-act="open-picker">${T('Switch player', 'Trocar aluno')}</button>
+            ${profile.signedIn
+              ? `<button type="button" class="btn sm ghost" data-act="sync-now">🔄 ${T('Sync', 'Sincronizar')}</button><button type="button" class="btn sm ghost" data-act="open-account">${T('Account', 'Conta')}</button>`
+              : `<button type="button" class="btn sm" data-act="open-account">${T('Log in', 'Entrar')}</button>`}
+          </div>
+        </div>
+      </article>
       <article class="card compact-card">
         <h3>${profile.name} · ${T('Back up & report', 'Cópia e relatório')}</h3>
         <p class="hint">${T('Progress and backups belong to the selected learner and stay in this browser. Export each learner’s backup to keep it or move devices.', 'O progresso e as cópias pertencem ao aluno selecionado e ficam neste navegador. Exporte a cópia de cada aluno para guardar ou trocar de aparelho.')}</p>
@@ -682,6 +872,7 @@
     },
     feedback() {
       stopAll();
+      stopFbRec(false);
       const dlg = $('#peek');
       dlg.innerHTML = `<form id="feedback-form" class="learner-add">
           <h3>${T('How is it going?', 'Como está indo?')}</h3>
@@ -690,13 +881,121 @@
             <label class="fb-thumb"><input type="radio" name="mood" value="up" required><span aria-hidden="true">👍</span><b>${T('Good', 'Bom')}</b></label>
             <label class="fb-thumb"><input type="radio" name="mood" value="down"><span aria-hidden="true">👎</span><b>${T('Problem', 'Problema')}</b></label>
           </div>
-          <label class="fld"><span>${T('Anything to add? (optional)', 'Quer contar mais? (opcional)')}</span><textarea class="field" name="note" rows="3" maxlength="280"></textarea></label>
+          <label class="fld"><span>${T('Anything to add? (optional)', 'Quer contar mais? (opcional)')}</span><textarea class="field" name="note" rows="2" maxlength="280"></textarea></label>
+          <div class="fb-voice">
+            <div class="fb-voice-row">
+              <button type="button" class="btn sm ghost" id="fb-rec-btn" data-act="fb-rec">🎙️ ${T('Record voice note (up to 30s)', 'Gravar áudio (até 30s)')}</button>
+              <span class="fb-rec-time" id="fb-rec-time"></span>
+            </div>
+            <div id="fb-voice-preview" class="fb-voice-preview" hidden></div>
+          </div>
           <div class="row wrap">
             <button type="submit" class="btn big">${T('Send', 'Enviar')}</button>
             <button type="button" class="btn big ghost" data-act="closepeek">${T('Cancel', 'Cancelar')}</button>
           </div>
         </form>`;
       dlg.showModal();
+    },
+    async 'fb-rec'() {
+      const btn = $('#fb-rec-btn'), tm = $('#fb-rec-time'), prev = $('#fb-voice-preview');
+      if (fbRec && fbRec.state === 'recording') {
+        stopFbRec(true);
+        if (btn) { btn.classList.remove('listening'); btn.textContent = '🎙️ ' + T('Re-record voice note', 'Regravar áudio'); }
+        return;
+      }
+      stopFbRec(false);
+      if (prev) { prev.hidden = true; prev.innerHTML = ''; }
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        if (tm) tm.textContent = T('Voice note unsupported here.', 'Gravação indisponível aqui.');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm';
+        fbChunks = [];
+        const mr = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+        fbRec = mr;
+        const started = Date.now();
+        if (btn) { btn.classList.add('listening'); btn.textContent = '⏹ ' + T('Stop recording', 'Parar gravação'); }
+        if (tm) tm.textContent = '0:00 / 0:30';
+        fbTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - started) / 1000);
+          if (tm) tm.textContent = `0:${String(Math.min(30, sec)).padStart(2, '0')} / 0:30`;
+          if (sec >= 30) {
+            stopFbRec(true);
+            if (btn) { btn.classList.remove('listening'); btn.textContent = '🎙️ ' + T('Re-record voice note', 'Regravar áudio'); }
+          }
+        }, 250);
+        mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) fbChunks.push(ev.data); };
+        mr.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          if (fbTimer) { clearInterval(fbTimer); fbTimer = null; }
+          const blob = new Blob(fbChunks, { type: mimeType });
+          const cleanMime = String(blob.type || mr.mimeType || mimeType).split(';')[0].trim().toLowerCase() || 'audio/webm';
+          const secs = Math.max(1, Math.min(30, Math.round((Date.now() - started) / 1000)));
+          const reader = new FileReader();
+          reader.onload = () => {
+            const url = URL.createObjectURL(blob);
+            fbAudio = { base64: String(reader.result || ''), mime: cleanMime, durationSec: secs, url };
+            if (tm) tm.textContent = `${secs}s`;
+            if (prev) {
+              prev.hidden = false;
+              prev.innerHTML = `<audio controls src="${url}"></audio><button type="button" class="link-btn" data-act="fb-rec-clear">🗑️ ${T('Remove', 'Apagar')}</button>`;
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        mr.start();
+      } catch {
+        if (tm) tm.textContent = T('Mic blocked — type a note instead.', 'Mic bloqueado — escreva acima.');
+      }
+    },
+    'fb-rec-clear'() {
+      stopFbRec(false);
+      const prev = $('#fb-voice-preview'), tm = $('#fb-rec-time'), btn = $('#fb-rec-btn');
+      if (prev) { prev.hidden = true; prev.innerHTML = ''; }
+      if (tm) tm.textContent = '';
+      if (btn) { btn.classList.remove('listening'); btn.textContent = '🎙️ ' + T('Record voice note (up to 30s)', 'Gravar áudio (até 30s)'); }
+    },
+    'open-picker': () => openPickerDialog(),
+    'open-account': () => openAccountDialog(),
+    'pick-learner'(b) {
+      const next = b.dataset.profile;
+      if (!next) return;
+      profile.remember?.(next);
+      stopAll();
+      $('#peek').close();
+      if (next === profile.id) return;
+      location.assign(profile.url(next));
+    },
+    async 'sync-now'() {
+      if (!window.UkeSync?.isSignedIn()) return;
+      const res = await UkeSync.pullAll({ quiet: true });
+      renderPickerBtn();
+      if (activeTab === 'diary') render();
+      toast(res.ok ? T('Cloud synced ✓', 'Sincronizado ✓') : T('Offline — will retry.', 'Sem conexão — tenta depois.'));
+    },
+    async 'acc-verify-otp'() {
+      const f = $('#acc-email-form');
+      if (!f) return;
+      const email = f.elements.email.value.trim();
+      const otp = f.elements.otp.value.trim();
+      const famName = f.elements.familyName.value.trim();
+      const msg = $('#acc-email-msg');
+      if (!email || !otp) { if (msg) msg.textContent = T('Enter email and 6-digit code.', 'Informe e-mail e código de 6 dígitos.'); return; }
+      try {
+        await UkeSync.verifyEmailOtp(email, otp, famName);
+        sessionStorage.setItem('uke-show-picker', '1');
+        location.assign('./');
+      } catch (err) {
+        if (msg) msg.textContent = err.message === 'wrong_code' ? T('Wrong code — try again.', 'Código incorreto — tente de novo.') : T('Expired or invalid code.', 'Código expirado ou inválido.');
+      }
+    },
+    async logout() {
+      stopAll();
+      if (window.UkeSync) await UkeSync.logout();
+      $('#peek').close();
+      location.assign('./');
     },
     async invite() {
       const link = profile.invite(profile.id);
@@ -706,6 +1005,7 @@
     'switch-profile'(b) {
       const next = b.dataset.profile;
       if (!next || next === profile.id) return;
+      profile.remember?.(next);
       stopAll();
       location.assign(profile.url(next));
     },
@@ -771,7 +1071,7 @@
       catch (e) { const el = $('#shmsg'); if (el) el.innerHTML = `<textarea rows="6" readonly>${escapeHTML(txt)}</textarea>`; }
     },
     async movemac() {
-      save();
+      save(true);
       const text = UkeTransfer.clip();
       let copied = false;
       try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {
@@ -840,18 +1140,89 @@
       } catch (err) { toast(T('That file is not a backup.', 'Esse arquivo não é uma cópia.')); }
     });
   });
-  document.addEventListener('submit', (e) => {
+  document.addEventListener('submit', async (e) => {
     if (e.target.id === 'goal-setup') { e.preventDefault(); goalAPI.submit(e.target); }
     if (e.target.id === 'goal-edit') { e.preventDefault(); goalAPI.edit(e.target); }
     if (e.target.id === 'learner-add') { e.preventDefault(); submitLearner(e.target); }
+    if (e.target.id === 'acc-code-form') {
+      e.preventDefault();
+      const code = e.target.elements.code.value.trim();
+      const msg = $('#acc-code-msg');
+      try {
+        await UkeSync.loginWithCode(code);
+        sessionStorage.setItem('uke-show-picker', '1');
+        location.assign('./');
+      } catch {
+        if (msg) msg.textContent = T('Family code not found. Check FE-UKE, DEIA-UKE or EDU-UKE.', 'Código não encontrado. Confira FE-UKE, DEIA-UKE ou EDU-UKE.');
+      }
+      return;
+    }
+    if (e.target.id === 'acc-email-form') {
+      e.preventDefault();
+      const email = e.target.elements.email.value.trim();
+      const msg = $('#acc-email-msg');
+      try {
+        await UkeSync.requestEmailOtp(email);
+        const step = $('#acc-otp-step');
+        if (step) step.hidden = false;
+        if (msg) msg.textContent = T('Code sent! Check your inbox.', 'Código enviado! Confira seu e-mail.');
+      } catch (err) {
+        if (msg) msg.textContent = err.message === 'email_not_configured'
+          ? T('Email login needs RESEND_API_KEY on Vercel. Use your Family Code or Christmas QR above!', 'O login por e-mail depende de RESEND_API_KEY. Use seu Código da Família ou QR de Natal acima!')
+          : T('Could not send code right now.', 'Não foi possível enviar o código agora.');
+      }
+      return;
+    }
+    if (e.target.id === 'acc-link-email-form') {
+      e.preventDefault();
+      const email = e.target.elements.email.value.trim();
+      const msg = $('#acc-link-msg');
+      try {
+        await UkeSync.linkEmail(email);
+        if (msg) msg.textContent = T('Email linked ✓', 'E-mail vinculado ✓');
+      } catch {
+        if (msg) msg.textContent = T('Valid email required.', 'Informe um e-mail válido.');
+      }
+      return;
+    }
     if (e.target.id === 'feedback-form') {
       e.preventDefault();
       const f = e.target.elements;
-      if (window.UkeLog) { UkeLog.log('feedback', { mood: f.mood.value, note: f.note.value.trim(), screen: v2API?.isOpen() ? 'v2:' + v2API.mode() : activeTab, song: S.goal?.title || '' }); UkeLog.flush(); }
-      $('#peek').close();
-      toast(T('Thanks! Edu will see it.', 'Obrigado! O Edu vai ver.'));
+      const mood = f.mood.value;
+      const note = f.note.value.trim();
+      const screen = v2API?.isOpen() ? 'v2:' + v2API.mode() : activeTab;
+      const song = S.goal?.title || '';
+      stopFbRec(true);
+      if (window.UkeLog) {
+        UkeLog.log('feedback', { mood, note, screen, song, ...(fbAudio ? { durationSec: fbAudio.durationSec, hasAudio: true } : {}) });
+        UkeLog.flush();
+      }
+      const payload = {
+        mood, note, screen, song,
+        learner: profile.name,
+        profile: profile.id,
+        familyId: profile.familyId,
+        device: /iPhone|iPad|Android/i.test(navigator.userAgent) ? 'phone' : 'desktop',
+        version: VERSION,
+        ...(fbAudio ? { audioBase64: fbAudio.base64, audioMime: fbAudio.mime, durationSec: fbAudio.durationSec } : {})
+      };
+      if (fbAudio) {
+        const btn = e.target.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = T('Sending…', 'Enviando…'); }
+        fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+          .finally(() => {
+            fbAudio = null;
+            if ($('#peek')?.open) $('#peek').close();
+            toast(T('Voice note & feedback sent! Edu will hear it.', 'Áudio e retorno enviados!'));
+          });
+      } else {
+        fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
+        $('#peek').close();
+        toast(T('Thanks! Edu will see it.', 'Obrigado! O Edu vai ver.'));
+      }
     }
   });
+  $('#peek')?.addEventListener('close', () => stopFbRec(false));
   $('#lang').addEventListener('click', () => { setLang(S.lang === 'pt' ? 'en' : 'pt'); stopAll(); render(); });
 
   const net = () => document.body.classList.toggle('is-offline', !navigator.onLine);
@@ -860,6 +1231,34 @@
 
   if (S.lang) setLang(S.lang);
   render();
+  if (sessionStorage.getItem('uke-show-picker') === '1') {
+    sessionStorage.removeItem('uke-show-picker');
+    openPickerDialog();
+  }
+  if (window.UkeSync) {
+    UkeSync.initSession().then((res) => {
+      if (res && res.joined) {
+        location.assign('./');
+        return;
+      }
+      renderPickerBtn();
+      if (activeTab === 'diary') render();
+    }).catch(() => {});
+    UkeSync.subscribe(() => renderPickerBtn());
+    window.addEventListener('uke-sync-updated', () => {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return;
+        const next = JSON.parse(raw);
+        if (next && typeof next === 'object') {
+          hydrateGoalSong(next);
+          S = next;
+          if (S.lang) document.documentElement.lang = S.lang === 'pt' ? 'pt-BR' : 'en';
+          render();
+        }
+      } catch {}
+    });
+  }
   const moved = sessionStorage.getItem('uke-transfer-done');
   if (moved) {
     sessionStorage.removeItem('uke-transfer-done');

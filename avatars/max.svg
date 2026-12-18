@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="max">
+<defs><clipPath id="clip-max"><circle cx="100" cy="100" r="94"/></clipPath></defs>
+<circle cx="100" cy="100" r="96" fill="#e2f0fb" stroke="#1971c2" stroke-width="6"/>
+<g clip-path="url(#clip-max)">
+<circle cx="155" cy="48" r="24" fill="#ffffff" opacity="0.5"/>
+<circle cx="44" cy="158" r="28" fill="#ffffff" opacity="0.4"/>
+<path d="M36 202 Q40 152 100 152 Q160 152 164 202 Z" fill="#1971c2"/>
+<path d="M84 152 Q100 166 116 152" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.7" stroke-linecap="round"/>
+<rect x="87" y="130" width="26" height="28" rx="12" fill="#f3c195"/>
+<circle cx="56" cy="102" r="10" fill="#f3c195"/><circle cx="144" cy="102" r="10" fill="#f3c195"/>
+<ellipse cx="100" cy="96" rx="44" ry="48" fill="#f3c195"/>
+<path d="M58 106 Q62 146 100 146 Q138 146 142 106 Q130 124 100 124 Q70 124 58 106 Z" fill="#5a3a24" opacity="0.28"/>
+<circle cx="82" cy="94" r="4.8" fill="#1f1c1a"/><circle cx="118" cy="94" r="4.8" fill="#1f1c1a"/>
+<circle cx="83.6" cy="92.4" r="1.6" fill="#ffffff"/><circle cx="119.6" cy="92.4" r="1.6" fill="#ffffff"/>
+<path d="M72 82 Q82 78 90 82" fill="none" stroke="#5a3a24" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M110 82 Q118 78 128 82" fill="none" stroke="#5a3a24" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M97 104 Q100 109 103 104" fill="none" stroke="#c98b5b" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M84 118 Q100 130 116 118" fill="none" stroke="#8a3c23" stroke-width="3" stroke-linecap="round"/>
+<path d="M54 88 Q52 40 100 40 Q148 40 146 88 Q134 62 110 58 Q88 54 70 68 Z" fill="#5a3a24"/>
+</g>
+<circle cx="164" cy="164" r="22" fill="#ffffff" stroke="#1971c2" stroke-width="3"/>
+<text x="164" y="172" text-anchor="middle" font-size="22">🎸</text>
+</svg>
