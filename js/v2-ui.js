@@ -920,9 +920,11 @@
                 return;
               }
               if (liveCheck.rejected > prevRej) {
-                const msg = liveCheck.heard
-                  ? T(`Heard ${kidChordLabel(liveCheck.heard)} — press the glowing sticker for ${kidChordLabel(targetChord)}!`, `Ouvi ${kidChordLabel(liveCheck.heard)} — aperte o adesivo brilhando para ${kidChordLabel(targetChord)}!`)
-                  : T(`Ignored ${liveCheck.rejected} other sound(s) — strum ${kidChordLabel(targetChord)} clearly.`, `Ignorei ${liveCheck.rejected} outro(s) som(ns) — toque ${kidChordLabel(targetChord)} firme.`);
+                const msg = liveCheck.heard === 'C6' && targetChord !== 'C6'
+                  ? T('Heard open strings — press the glowing sticker firmly!', 'Ouvi cordas soltas — aperte firme o adesivo brilhando!')
+                  : liveCheck.heard
+                    ? T(`Heard ${kidChordLabel(liveCheck.heard)} — press the glowing sticker for ${kidChordLabel(targetChord)}!`, `Ouvi ${kidChordLabel(liveCheck.heard)} — aperte o adesivo brilhando para ${kidChordLabel(targetChord)}!`)
+                    : T(`Ignored ${liveCheck.rejected} other sound(s) — strum ${kidChordLabel(targetChord)} clearly.`, `Ignorei ${liveCheck.rejected} outro(s) som(ns) — toque ${kidChordLabel(targetChord)} firme.`);
                 active.msg = msg;
                 const fb = document.querySelector('#v2-kid-fb');
                 if (fb) fb.textContent = msg;

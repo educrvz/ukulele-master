@@ -225,5 +225,80 @@ for (const [name, s] of [
   check('talking registers 0 hits on 4x single-note check', !rNoteTalk.pass && rNoteTalk.i === 0, `i=${rNoteTalk.i}`);
 }
 
+// ── real-ukulele acoustic imbalance & close-chord discrimination (2026-12-18)
+// On a real soprano/concert ukulele, open C4 resonates louder (~1.8x) while a fretted fret-1 string decays faster,
+// sits quieter (~0.45x), and can pull +20c sharp. Close chords (C7 vs C, Fadd9 vs C6, F vs Am) must still pass,
+// while open strings (C6) and wrong close chords must still be rejected.
+{
+  function weightedChord(sec, events, gains, detuneCents, decays) {
+    const out = H.silence(sec);
+    for (const ev of events) {
+      const ch = H.UKE.CHORDS[ev.chord];
+      const cut = Math.round(ev.at * H.SR);
+      out.fill(0, cut);
+      ch.midi.forEach((m, i) => {
+        const g = gains ? gains[i] : 1;
+        if (!g) return;
+        const det = detuneCents ? detuneCents[i] : 0;
+        const dec = decays ? decays[i] : 1;
+        const f = H.DSP.midiToFreq(m + det / 100);
+        const start = Math.round((ev.at + i * 0.015) * H.SR);
+        const n = Math.min(out.length - start, Math.round(1.1 * H.SR));
+        for (let j = 0; j < n; j++) {
+          const t = j / H.SR;
+          let v = 0;
+          for (let h = 1; h <= 5; h++) v += (Math.sin(2 * Math.PI * f * h * t) / (h * h)) * Math.exp(-t * (1.5 + 0.9 * h) * dec);
+          out[start + j] += v * 0.14 * g * Math.min(1, j / 96);
+        }
+      });
+    }
+    return H.mix(out, H.noise(sec, 0.004));
+  }
+
+  const dist = ['Fadd9', 'C7', 'Am', 'C', 'G'];
+  const c7Natural = weightedChord(5.5, [{ at: 1.2, chord: 'C7' }, { at: 2.6, chord: 'C7' }, { at: 4.0, chord: 'C7' }], [1.0, 1.8, 1.05, 0.45], [0, 0, 0, 20], [1, 1, 1, 1.8]);
+  const rC7 = run({ k: 'kid-chord', chord: 'C7', distractors: dist }, c7Natural);
+  check('real-uke imbalanced C7 (loud C4, soft/sharp/decaying A1) passes kid-chord', rC7.pass && rC7.heard === 'C7', `heard=${rC7.heard} rej=${rC7.rejected}`);
+
+  const f9Natural = weightedChord(5.5, [{ at: 1.2, chord: 'Fadd9' }, { at: 2.6, chord: 'Fadd9' }, { at: 4.0, chord: 'Fadd9' }], [1.0, 1.8, 0.45, 0.9], [0, 0, 18, 0], [1, 1, 1.8, 1]);
+  const rF9 = run({ k: 'kid-chord', chord: 'Fadd9', distractors: dist }, f9Natural);
+  check('real-uke imbalanced Fadd9 passes kid-chord', rF9.pass && rF9.heard === 'Fadd9', `heard=${rF9.heard} rej=${rF9.rejected}`);
+
+  const fNatural = weightedChord(5.5, [{ at: 1.2, chord: 'F' }, { at: 2.6, chord: 'F' }, { at: 4.0, chord: 'F' }], [0.55, 1.8, 0.55, 0.9], [15, 0, 15, 0], [1.6, 1, 1.6, 1]);
+  const rF = run({ k: 'kid-chord', chord: 'F', distractors: dist }, fNatural);
+  check('real-uke imbalanced F (2 fretted strings) passes kid-chord', rF.pass && rF.heard === 'F', `heard=${rF.heard} rej=${rF.rejected}`);
+
+  const cc7Seq = ['C', 'C', 'C7', 'C7', 'C', 'C', 'C7', 'C7'].map((chord, i) => ({ at: 1.0 + i * 0.9, chord }));
+  const rCC7 = run({ k: 'chords', seq: ['C', 'C7', 'C', 'C7'], per: 2 }, weightedChord(9.5, cc7Seq, [1.0, 1.8, 1.05, 0.55], [0, 0, 0, 15], [1, 1, 1, 1.6]));
+  check('real-uke C / C7 chord-change sequence (per:2) passes', rCC7.pass && rCC7.done, `i=${rCC7.i} hits=${JSON.stringify(rCC7.hits)}`);
+
+  // Single-note fretted pluck accepted for 1-finger chords; wrong open strings rejected
+  const rBb4 = run({ k: 'kid-chord', chord: 'C7', distractors: dist }, H.mix(H.pluckedNotes(4, [{ at: 1.2, midi: 70, ring: 1.2 }]), H.noise(4, 0.003)));
+  check('single fretted Bb4 pluck passes kid-chord(C7)', rBb4.pass && rBb4.heard === 'C7', `heard=${rBb4.heard}`);
+  const rF4 = run({ k: 'kid-chord', chord: 'Fadd9', distractors: dist }, H.mix(H.pluckedNotes(4, [{ at: 1.2, midi: 65, ring: 1.2 }]), H.noise(4, 0.003)));
+  check('single fretted F4 pluck passes kid-chord(Fadd9)', rF4.pass && rF4.heard === 'Fadd9', `heard=${rF4.heard}`);
+  const rOpenA = run({ k: 'kid-chord', chord: 'C7', distractors: dist }, H.mix(H.pluckedNotes(4, [{ at: 1.2, midi: 69, ring: 1.2 }]), H.noise(4, 0.003)));
+  check('single open A4 pluck is rejected by kid-chord(C7)', !rOpenA.pass, `heard=${rOpenA.heard}`);
+  const rOpenE = run({ k: 'kid-chord', chord: 'Fadd9', distractors: dist }, H.mix(H.pluckedNotes(4, [{ at: 1.2, midi: 64, ring: 1.2 }]), H.noise(4, 0.003)));
+  check('single open E4 pluck is rejected by kid-chord(Fadd9)', !rOpenE.pass, `heard=${rOpenE.heard}`);
+
+  // Close wrong chords & open strings (C6) must be strictly rejected
+  const cPlain = weightedChord(5.0, [{ at: 1.2, chord: 'C' }, { at: 2.6, chord: 'C' }]);
+  const rWrongC = run({ k: 'kid-chord', chord: 'C7', distractors: dist }, cPlain);
+  check('wrong chord C is rejected by kid-chord(C7) as C', !rWrongC.pass && rWrongC.heard === 'C', `heard=${rWrongC.heard}`);
+  const c7Plain = weightedChord(5.0, [{ at: 1.2, chord: 'C7' }, { at: 2.6, chord: 'C7' }]);
+  const rWrongC7 = run({ k: 'kid-chord', chord: 'C', distractors: dist }, c7Plain);
+  check('wrong chord C7 is rejected by kid-chord(C) as C7', !rWrongC7.pass && rWrongC7.heard === 'C7', `heard=${rWrongC7.heard}`);
+  const c6Open = weightedChord(5.0, [{ at: 1.2, chord: 'C6' }, { at: 2.6, chord: 'C6' }]);
+  for (const tgt of ['C7', 'Fadd9', 'Am', 'C', 'F']) {
+    const rOpen = run({ k: 'kid-chord', chord: tgt, distractors: dist }, c6Open);
+    check(`open strings C6 rejected by kid-chord(${tgt})`, !rOpen.pass && rOpen.heard === 'C6', `heard=${rOpen.heard}`);
+  }
+  const rAmOnF = run({ k: 'kid-chord', chord: 'F', distractors: dist }, weightedChord(5.0, [{ at: 1.2, chord: 'Am' }, { at: 2.6, chord: 'Am' }]));
+  check('wrong chord Am rejected by kid-chord(F)', !rAmOnF.pass, `heard=${rAmOnF.heard}`);
+  const rF9OnF = run({ k: 'kid-chord', chord: 'F', distractors: dist }, weightedChord(5.0, [{ at: 1.2, chord: 'Fadd9' }, { at: 2.6, chord: 'Fadd9' }]));
+  check('wrong chord Fadd9 rejected by kid-chord(F)', !rF9OnF.pass, `heard=${rF9OnF.heard}`);
+}
+
 console.log(fails ? `\n${fails} failure(s)` : '\nAll listening checks passed.');
 process.exit(fails ? 1 : 0);

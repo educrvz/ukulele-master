@@ -47,15 +47,22 @@
     return { freq: sr / (lag + shift), clarity: b, rms };
   };
 
-  /* 12-bin chroma from a linear magnitude spectrum. */
+  /* 12-bin chroma from a linear magnitude spectrum. Focuses on ukulele chord fundamentals + 2nd harmonics
+     (220–1150 Hz) so 3rd/5th non-chord overtones above 1150 Hz do not pollute close chords (e.g. C7 vs C, Fadd9 vs C6). */
   DSP.chroma = function (mag, sr, fftSize) {
     const c = new Float32Array(12);
     const binHz = sr / fftSize;
-    const k0 = Math.ceil(190 / binHz), k1 = Math.min(mag.length - 1, Math.floor(2200 / binHz));
+    const k0 = Math.ceil(220 / binHz), k1 = Math.min(mag.length - 1, Math.floor(1150 / binHz));
     for (let k = k0; k <= k1; k++) {
-      const midi = DSP.freqToMidi(k * binHz);
+      const hz = k * binHz;
+      const midi = DSP.freqToMidi(hz);
       const r = Math.round(midi);
-      if (Math.abs(midi - r) < 0.38) c[((r % 12) + 12) % 12] += mag[k];
+      const d = Math.abs(midi - r);
+      if (d < 0.42) {
+        const wHz = hz <= 980 ? 1 : Math.max(0.2, 1 - (hz - 980) / 210);
+        const wTone = d < 0.25 ? 1 : 1 - (d - 0.25) / 0.25;
+        c[((r % 12) + 12) % 12] += mag[k] * wHz * wTone;
+      }
     }
     let sum = 0;
     for (let i = 0; i < 12; i++) sum += c[i];
@@ -63,16 +70,28 @@
     return c;
   };
 
-  /* Expected chroma for a set of sounding MIDI notes (fundamental + 2nd, 3rd, 5th harmonics). */
+  /* Log-compressed chroma (MIR standard): lifts quieter fretted strings (e.g. B♭4 in C7, F4 in Fadd9/F)
+     so natural ukulele C4 body resonance cannot drown them out in cosine matching. */
+  DSP.compressChroma = function (acc, gamma) {
+    const g = gamma || 16;
+    let sum = 0;
+    for (let i = 0; i < 12; i++) sum += acc[i];
+    const out = new Float32Array(12);
+    if (!sum) return out;
+    for (let i = 0; i < 12; i++) out[i] = Math.log1p(g * (acc[i] / sum));
+    return out;
+  };
+
+  /* Expected compressed chroma for a chord's unique pitch classes (+ light fifth overtone). */
   DSP.chordTemplate = function (midis) {
     const t = new Float32Array(12);
+    const seen = {};
     for (const m of midis) {
       const pc = ((m % 12) + 12) % 12;
-      t[pc] += 1;
-      t[(pc + 7) % 12] += 0.22;
-      t[(pc + 4) % 12] += 0.08;
+      if (!seen[pc]) { seen[pc] = 1; t[pc] = 1.0; }
+      t[(pc + 7) % 12] += 0.05;
     }
-    return t;
+    return DSP.compressChroma(t, 16);
   };
 
   DSP.cosine = function (a, b) {

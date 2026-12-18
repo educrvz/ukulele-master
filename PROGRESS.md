@@ -11,6 +11,26 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-18 — Fix chord & kid-game sound recognition on real ukuleles (C7, Fadd9, F, C, G) (Antigravity / Gemini)
+- **Bug report (Scrawl `scrawl-1797626651445-e3a-10`):** On Theo's `Wake-Up Caterpillar Finger` (`C7`), real strums on both ukuleles were rejected (`Ignored 67 other sound(s) — strum C7 clearly.`).
+- **Root causes (reproduced in Node & Headless Chromium on real CC0 ukulele samples):**
+  1. Linear cosine + duplicate pitch-class templates (`js/dsp.js`): `C` counted `C` twice while `C7` counted it once, so louder open `C4` body resonance made `C` beat or tie `C7` within `< 0.04` margin, rejecting every strum with `heard = null`.
+  2. Unweighted FFT chroma up to `2200 Hz` flooded bins with 3rd/5th non-chord overtones, masking distinguishing fretted notes (`B♭4` on `C7`, `F4` on `Fadd9`/`F`).
+  3. Late `150–300 ms` sampling window discarded the early window where thin fretted fret-1 strings still ring clearly.
+  4. `KidChordCheck` required `energy >= 0.54` + `diff >= 0.04` on 4-note chords and rejected clean single-string plucks of the highlighted 1-finger sticker note (`B♭4` on `C7`, `F4` on `Fadd9`).
+- **Changed:**
+  - `js/dsp.js`: narrowed `DSP.chroma()` to ukulele fundamentals + 2nd harmonics (`220–1150 Hz` with smooth rolloff above `980 Hz` and tone-center weighting), added `DSP.compressChroma(acc, gamma=16)` (`log1p`), and updated `DSP.chordTemplate()` to unique pitch classes + light fifth overtone in compressed space.
+  - `js/mic.js`: updated `matchChord()` to compare compressed chroma while keeping linear `DSP.chordEnergy()` (speech/noise rejection); added `STRUM_CHORD_MIN = 0.72` (single-chord `StrumCheck` tolerance with `minEnergy = 0.41`) and `CHORD4_ENERGY_MIN = 0.50`; moved `ChordsCheck` to `90 ms / 4 frames` (`p.n >= 4`, `diff >= 0.012`, `after` `0.16–2.8`), `ChangesCheck` `diff >= 0.015`, and `KidChordCheck` to `75 ms / 4 frames` (`p.n >= 3`, `diff >= 0.006`), adding `C6` open-strings distractor for fretted targets and clean single-note acceptance for 1-finger chords (`singleMidi`).
+  - `js/v2-ui.js`: added bilingual open-strings feedback (`Heard open strings — press the glowing sticker firmly!`) when `liveCheck.heard === 'C6'` on a fretted target.
+  - `tests/listening.test.js`: added real-ukulele acoustic imbalance regression tests (`C7`, `Fadd9`, `F`, `C/C7`), single-note fretted/open checks, close wrong chords (`C`/`C7`/`Am`/`Fadd9`), and `C6` open-strings rejections across all 5 kid chords (using nylon `1/h²` harmonic rolloff matching `audio/ukulele/C4.mp3`).
+- **Checks:**
+  - `node --check js/dsp.js js/mic.js js/v2-ui.js` passed.
+  - `node tests/listening.test.js`: `All listening checks passed.`
+  - Real CC0 sample matrix (`audio/ukulele/*.mp3`): `19/19` positives, `41/41` negatives rejected (incl. local read-only Edu speech WAV `scrawl-1797626651445-e3a-10.scrawl/audio.wav`), `20/20` natural-ukulele `StrumCheck`, `13/13` `ChordsCheck` pairs.
+  - Real Headless Chromium E2E on `Wake-Up Caterpillar Finger` (`/?profile=theo`, `--use-file-for-fake-audio-capture`): `6/6` passed (`c7-natural.wav`, `c7-extreme.wav`, `c7-single-bb4.wav` earned star; `c6-open.wav`, `wrong-c.wav`, and real speech WAV rejected with exact expected feedback).
+  - Full Node/Playwright suites (`v2.test.js`, `smoke.py`, `v2-ui.py`, `kids-session.py`, `profiles.py` on port `18765`).
+- **Next:** Edu reloads the app and tests Theo's `Wake-Up Caterpillar Finger` (`C7`) with both ukuleles.
+
 ## 2026-12-18 — Fix missing strings in fingerDemo diagram (Antigravity / Gemini)
 - **Root cause:** In `js/diagrams.js`, `DG.fingerDemo()` applied `class="dg-str"` (a text-fill class with no `stroke`) instead of `class="dg-line"` to its 4 horizontal ukulele string `<line>` elements, making all 4 strings invisible across `bridge:*`, `press-how`, `chord`, and fretted `note` demos (caught by Edu via Scrawl on Theo's `1+1 Finger Bridge: F`). Additionally, Finger `2` on the top `G` string clipped near fret number `2` during its hover animation, and the string labels lacked Portuguese names.
 - **Changed:**

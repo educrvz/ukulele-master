@@ -59,21 +59,28 @@
   /* A frame counts as "a note is sounding" only if it has a clear pitch and stands out from the room's background. */
   const loud = (fr) => fr.rms > Math.max(0.006, 2.5 * (fr.floor || 0));
   const voiced = (fr) => fr.midi && fr.clarity > 0.8 && loud(fr);
-  const CHORD_MIN = 0.72; // how closely the sound must match a chord's notes (1 = perfectly) to count as that chord
-  const CHORD_ENERGY_MIN = 0.45; // minimum share of chroma energy inside the chord's pitch classes (rejects broadband speech)
+  const CHORD_MIN = 0.78; // compressed-chroma cosine fit minimum for multi-chord identification
+  const STRUM_CHORD_MIN = 0.72; // single-chord strum counter tolerance (e.g. strumming while counting softly)
+  const CHORD_ENERGY_MIN = 0.45; // minimum linear chroma share inside a 3-note chord (rejects broadband speech)
+  const CHORD4_ENERGY_MIN = 0.50; // minimum linear chroma share inside a 4-note chord (4/12 bins = 0.33 uniform)
 
-  /* Shared chord matcher for StrumCheck, ChordsCheck, and ChangesCheck: requires both template cosine fit
-     and harmonic energy concentration in the chord's actual pitch classes. */
-  function matchChord(acc, cands) {
+  /* Shared chord matcher for StrumCheck, ChordsCheck, ChangesCheck, and KidChordCheck:
+     uses log-compressed chroma so a quieter fretted string (like B♭4 on C7 or F4 on Fadd9/F) is not drowned out
+     by open C4 body resonance, while linear chordEnergy still rejects broadband speech and room noise. */
+  function matchChord(acc, cands, opts) {
+    const comp = DSP.compressChroma(acc);
     let best = null, bs = -1, second = -1;
     for (const c of cands) {
-      const s = DSP.cosine(acc, c.t);
+      const s = DSP.cosine(comp, c.t);
       if (s > bs) { second = bs; bs = s; best = c; }
       else if (s > second) second = s;
     }
     if (!best) return null;
     const energy = DSP.chordEnergy(acc, best.midi);
-    return { id: best.id, fit: bs, energy, diff: second >= 0 ? bs - second : 1, ok: bs >= CHORD_MIN && energy >= CHORD_ENERGY_MIN };
+    const pcs = new Set(best.midi.map(U.pc)).size;
+    const minFit = (opts && opts.minFit) || CHORD_MIN;
+    const minEnergy = (opts && opts.minEnergy) || (pcs >= 4 ? CHORD4_ENERGY_MIN : CHORD_ENERGY_MIN);
+    return { id: best.id, fit: bs, energy, diff: second >= 0 ? bs - second : 1, ok: bs >= minFit && energy >= minEnergy };
   }
 
   /* Tuner: every open string must sit within ±10 cents for about a quarter of a second.
@@ -223,7 +230,7 @@
     // Strings keep ringing after the attack. A tap or a click vanishes at once; a long swell is not a strum either.
     const after = p.rms / p.n / p.peak, rings = after >= 0.25 && after <= 2.5;
     // With named chords: must match both chord shape (cosine) and chord pitch-class energy (rejects speech formants).
-    const m = this.cands.length ? matchChord(p.acc, this.cands) : null;
+    const m = this.cands.length ? matchChord(p.acc, this.cands, this.cands.length === 1 ? { minFit: STRUM_CHORD_MIN, minEnergy: 0.41 } : null) : null;
     const match = m === null ? p.flat / p.n < 0.75 : m.ok;
     this.trace.push({ t: Math.round(p.t), fit: m === null ? null : +m.fit.toFixed(2), energy: m === null ? null : +m.energy.toFixed(2), after: +after.toFixed(2), ok: rings && match });
     if (this.trace.length > 80) this.trace.shift();
@@ -257,10 +264,10 @@
   }
   ChordsCheck.prototype.classify = function () {
     const p = this.pending; this.pending = null;
-    if (!p || p.n < 2) return;
-    const after = p.rms / p.n / p.peak, rings = after >= 0.2 && after <= 2.5;
+    if (!p || p.n < 4) return;
+    const after = p.rms / p.n / p.peak, rings = after >= 0.16 && after <= 2.8;
     const m = matchChord(p.acc, this.cands);
-    if (!rings || !m || !m.ok || (this.cands.length > 1 && m.diff < 0.04)) { this.rejected++; return; }
+    if (!rings || !m || !m.ok || (this.cands.length > 1 && m.diff < 0.012)) { this.rejected++; return; }
     const best = m.id;
     this.last = best;
     if (best === this.seq[this.i]) this.hits[this.i]++;
@@ -273,12 +280,12 @@
     if (fr.onset) { this.classify(); if (!this.done) this.pending = { t: fr.t, peak: fr.rms, acc: new Float32Array(12), n: 0, rms: 0 }; return; }
     const p = this.pending;
     if (!p) return;
-    if (fr.t - p.t < 150) { p.peak = Math.max(p.peak, fr.rms); return; }
+    if (fr.t - p.t < 90) { p.peak = Math.max(p.peak, fr.rms); return; }
     if (!loud(fr)) return;
     const c = fr.chroma();
     for (let i = 0; i < 12; i++) p.acc[i] += c[i];
     p.rms += fr.rms;
-    if (++p.n >= 5) this.classify();
+    if (++p.n >= 4) this.classify();
   };
   ChordsCheck.prototype.progress = function () {
     const done = this.hits.reduce((sum, h) => sum + Math.min(this.per, h), 0);
@@ -299,7 +306,7 @@
     if (!p || p.n < 2) return;
     const after = p.rms / p.n / p.peak, rings = after >= 0.2 && after <= 2.5;
     const m = matchChord(p.acc, this.cands);
-    if (!rings || !m || !m.ok || m.diff < 0.04) { this.rejected++; return; }
+    if (!rings || !m || !m.ok || m.diff < 0.015) { this.rejected++; return; }
     const best = m.id;
     this.heard = best;
     if (this.last === null) {
@@ -335,18 +342,21 @@
   }
   KidChordCheck.prototype.reset = function (chord, distractors) {
     this.target = chord;
+    const ch = U.CHORDS[chord];
     const pool = [chord, ...(distractors || ['Fadd9', 'C7', 'Am', 'C', 'G']).filter((id) => id !== chord && U.CHORDS[id])];
+    if (ch && ch.frets.some((f) => f > 0) && U.CHORDS.C6 && !pool.includes('C6')) pool.push('C6');
     this.cands = [...new Set(pool)].filter((id) => U.CHORDS[id]).map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
+    const fretted = ch ? ch.frets.map((f, i) => (f > 0 ? i : -1)).filter((i) => i >= 0) : [];
+    this.singleMidi = fretted.length === 1 ? ch.midi[fretted[0]] : null;
+    this.noteRecent = [];
     this.hits = 0; this.heard = null; this.rejected = 0; this.pending = null; this.done = false; this.pass = false;
   };
   KidChordCheck.prototype.classify = function () {
     const p = this.pending; this.pending = null;
     if (!p || p.n < 3) return;
-    const after = p.rms / p.n / p.peak, rings = after >= 0.2 && after <= 2.5;
+    const after = p.rms / p.n / p.peak, rings = after >= 0.16 && after <= 2.8;
     const m = matchChord(p.acc, this.cands);
-    const pcs = m ? new Set(U.CHORDS[m.id].midi.map(U.pc)).size : 3;
-    const energyOk = m && m.energy >= (pcs >= 4 ? 0.54 : CHORD_ENERGY_MIN);
-    const clear = m && m.ok && energyOk && (this.cands.length <= 1 || m.diff >= 0.04);
+    const clear = m && m.ok && (this.cands.length <= 1 || m.diff >= 0.006);
     if (!rings || !clear) { this.heard = null; this.rejected++; return; }
     this.heard = m.id;
     if (m.id === this.target) {
@@ -358,15 +368,27 @@
   };
   KidChordCheck.prototype.feed = function (fr) {
     if (this.done) return;
+    if (this.singleMidi && fr.midi && fr.clarity >= NOTE_CLARITY_MIN && loud(fr) && (fr.flat || 0) < NOTE_FLAT_MAX && Math.abs(fr.midi - this.singleMidi) <= 0.42) {
+      this.noteRecent.push(fr.midi);
+      if (this.noteRecent.length > NOTE_STABLE_FRAMES) this.noteRecent.shift();
+      if (this.noteRecent.length >= NOTE_STABLE_FRAMES && (Math.max(...this.noteRecent) - Math.min(...this.noteRecent)) <= NOTE_SPREAD_MAX) {
+        this.heard = this.target;
+        this.hits++;
+        this.done = this.pass = true;
+        return;
+      }
+    } else if (!loud(fr) || (fr.midi && this.singleMidi && Math.abs(fr.midi - this.singleMidi) > 0.45)) {
+      this.noteRecent = [];
+    }
     if (fr.onset) { this.classify(); if (!this.done) this.pending = { t: fr.t, peak: fr.rms, acc: new Float32Array(12), n: 0, rms: 0 }; return; }
     const p = this.pending;
     if (!p) return;
-    if (fr.t - p.t < 150) { p.peak = Math.max(p.peak, fr.rms); return; }
+    if (fr.t - p.t < 75) { p.peak = Math.max(p.peak, fr.rms); return; }
     if (!loud(fr)) return;
     const c = fr.chroma();
     for (let i = 0; i < 12; i++) p.acc[i] += c[i];
     p.rms += fr.rms;
-    if (++p.n >= 5) this.classify();
+    if (++p.n >= 4) this.classify();
   };
   KidChordCheck.prototype.progress = function () { return this.done ? 1 : 0; };
 
