@@ -79,7 +79,7 @@ Run `./macos/build-macos-app.sh` to compile and install `/Applications/Ukulele M
 
 ## Force every device to drop its cached files
 
-Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v12`) and deploy. New sound assets, avatar SVGs, or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
+Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v13`) and deploy. New sound assets, avatar SVGs, or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
 
 ## Change the app icon
 
