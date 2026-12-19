@@ -85,6 +85,7 @@
   function songSteps(goal, opts) {
     const isToddler = opts && typeof opts.toddler === 'boolean' ? opts.toddler : Boolean(window.UkeProfile?.toddler);
     const isKid = opts && typeof opts.kid === 'boolean' ? opts.kid : Boolean(window.UkeProfile?.kid);
+    if (!isToddler && window.Garden?.matches(goal)) return Garden.steps;
     if (isToddler) {
       return [
         { id: 'toddler-play', kind: 'toddler', milestone: 'start', en: 'Tap & Strum the 4 Magic Strings!', pt: 'Toque e Rasgue as 4 Cordas Mágicas!', cost: 2 },
@@ -358,6 +359,8 @@
 
     let showChordDemo = false;
     let toddlerRings = 0;
+    const garden = window.Garden?.create(ctx);
+    const inGarden = () => !window.UkeProfile?.toddler && window.Garden?.matches(goal());
 
     const onlineLookup = (location.protocol === 'https:' && location.hostname !== 'educrvz.github.io') || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
     const isTunedToday = (g) => Boolean(g && g.tunedOn === today());
@@ -390,6 +393,8 @@
     }
 
     function stopAudioAndMic() {
+      garden?.stop();
+      stopVoice();
       if (listening) { listening = false; Mic.stop(); }
       liveCheck = null;
       liveKind = null;
@@ -465,6 +470,15 @@
           <p class="eyebrow">${T('Song goal', 'Meta musical')}</p>
           <h1>${T('Pick one song & a date', 'Escolha uma música e uma data')}</h1>
         </div>
+        ${window.UkeProfile?.toddler ? '' : `<section class="g-library">
+          <h2>${T('One finger, five songs','Um dedo, cinco cantigas')}</h2>
+          <p>${T('Six lessons each · Sing and play','Seis aulas por música · Cante e toque')}</p>
+          <div>${window.SongBook.map((s,i)=>{
+            const past=state().previousJourneys?.findLast(j=>j.goal?.song?.title===s.title && Garden.matches(j.goal));
+            const done=past ? Garden.steps.filter(step=>past.goal.mastery[step.id]>=2).length : 0;
+            return `<button type="button" class="course-tile ${i===0?'g-feature':''}" data-goal-act="start-garden" data-course="${s.id}" style="--cover:url(../art/${s.art}.webp)">
+              <span><b>${s.title}</b><small>${done ? T('Resume','Continuar')+' · '+done+'/6' : s.meter+'/4 · '+s.tempo[1]+' BPM'}</small></span></button>`;
+          }).join('')}</div></section>`}
         <form id="goal-setup" class="card goal-form">
           <label>${T('Song or artist', 'Música ou artista')}
             <input name="query" id="song-search" maxlength="120" placeholder="${T('Search song or artist…', 'Busque música ou artista…')}" autocomplete="off">
@@ -551,6 +565,25 @@
     }
 
     /* ───────── State 1: Real Visual Daily Tuner (Zero Scroll) */
+    let voice = null, speaking = null, quietUntil = 0, lastCue = 0;
+    function stopVoice() {
+      if (speaking) { speaking = null; speechSynthesis.cancel(); }
+      quietUntil = 0;
+    }
+    function tuneCue(c, locked) {
+      const now = performance.now();
+      if (!voice || !c.cur || c.done || speaking || (!locked && (now-lastCue < 3100 || c.recent.length < 5 || Math.abs(c.cur.cents) <= 10))) return;
+      const words = locked ? 'Afinou!' : c.cur.cents < 0 ? 'Aperte um pouco' : 'Solte um pouco';
+      const cue = new SpeechSynthesisUtterance(words);
+      cue.voice = voice; cue.lang = 'pt-BR';
+      lastCue = now; speaking = cue;
+      cue.onend = cue.onerror = () => {
+        if (speaking === cue) { speaking = null; quietUntil = performance.now() + 350; }
+      };
+      c.recent = []; c.hold = 0;
+      speechSynthesis.speak(cue);
+    }
+
     function tunerLiveMarkup(c) {
       const cur = c?.cur || null;
       const ok = c?.ok || [false, false, false, false];
@@ -589,7 +622,8 @@
     function tunerStage(g, p) {
       const pendingChip = !g.song ? pendingBanner(g) : '';
       const activeMic = listening && liveKind === 'tune';
-      return `<section class="stage stage-tune">
+      if (inGarden()) window.speechSynthesis?.getVoices();
+      return `<section class="stage stage-tune${inGarden() ? ' garden-tuning' : ''}">
         ${songMapStrip(g, p, 'tuning')}
         ${pendingChip}
         <div class="stage-body center-stage">
@@ -598,6 +632,7 @@
             <h1>${T('Tune G · C · E · A', 'Afine G · C · E · A')}</h1>
             <p class="cue">${T('Face to floor: G (Sol) · C (Dó) · E (Mi) · A (Lá)', 'Do rosto ao chão: G (Sol) · C (Dó) · E (Mi) · A (Lá)')}</p>
           </div>
+          ${inGarden() && window.speechSynthesis ? `<button class="garden-voice" data-goal-act="tune-voice" aria-pressed="${!!voice}">${icon('play')} ${T('Portuguese voice tips','Dicas de voz em português')} · ${voice ? T('On','Sim') : T('Off','Não')}</button>` : ''}
           <div id="tuner-live" class="tuner-live">${tunerLiveMarkup(liveKind === 'tune' ? liveCheck : null)}</div>
           <div class="lvl-wrap${activeMic ? ' on' : ''}">
             <div class="lvl" aria-hidden="true"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('microphone level', 'nível do microfone')}</span></div>
@@ -1073,7 +1108,7 @@
               <small>${T('Next quick level', 'Próximo nível rápido')}</small>
               <b>${esc(T(p.next.en, p.next.pt))}</b>
             </div>
-            ${window.V2 ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="kid-echo">🔔 ${T('Mini-Games', 'Mini-Jogos')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button></div>` : ''}
+            ${window.V2 ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="resume-games">🔔 ${T('Mini-Games', 'Mini-Jogos')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button></div>` : ''}
           </div>
           <footer class="stage-dock">
             <div class="kid-reward-dock">
@@ -1264,7 +1299,7 @@
         }).join('')}</div>
       </article>` : '';
 
-      return `<div class="sheet-song-hero${isKid ? ' kid-hero' : ''}">
+      return `${inGarden() ? garden.map(g, true) : `<div class="sheet-song-hero${isKid ? ' kid-hero' : ''}">
         <p class="eyebrow">${isKid ? '🌟 ' + T('North Star Song (Ultimate Goal)', 'Música Estrela-Guia (Meta Final)') : T('Active song goal', 'Meta musical ativa')}</p>
         <h3>${esc(g.song?.title || g.title)}</h3>
         ${g.song?.artist || g.artist ? `<p class="hint">${esc(g.song?.artist || g.artist)}</p>` : ''}
@@ -1292,12 +1327,12 @@
             return `<li><button type="button" class="roadmap-btn${m >= 2 ? ' done' : ''}${s.id === curStep.id ? ' cur' : ''}" data-goal-act="jump-step" data-step="${esc(s.id)}"><i>${badge}</i><span>${isKid ? `<small class="rm-lv">${T('Lv', 'Nv')} ${idx + 1}</small> ` : ''}${esc(T(s.en, s.pt))}${skipped ? ` <small class="rm-skip">(${T('skipped', 'pulado')})</small>` : ''}</span></button></li>`;
           }).join('')}</ol>
         </details>
-      </article>
+      </article>`}
       ${g.song ? `<article class="card compact-card">
         <div class="goal-facts">
           <span>${src}</span>
           <span>${T('Key', 'Tom')}: ${esc(g.song.key || '—')}${g.song.originalKey && g.song.originalKey !== g.song.key ? ` (${T('from', 'de')} ${esc(g.song.originalKey)})` : ''}</span>
-          <span>${g.song.beats}/4 · ${g.song.tempo} BPM</span>
+          <span>${inGarden() ? Garden.course(g).meter+'/4 · '+Garden.course(g).tempo.join(' / ')+' BPM' : `${g.song.beats}/4 · ${g.song.tempo} BPM`}</span>
           ${g.song.strum ? `<span>${esc(g.song.strum)}</span>` : ''}
         </div>
         ${g.song.coverage !== 'full' ? `<p class="goal-alert">${T('Sourced beginner excerpt. Full recording may have more sections.', 'Trecho iniciante com fonte. A gravação completa pode ter mais partes.')}</p>` : ''}
@@ -1337,8 +1372,8 @@
       const p = plan(g, today());
       const isKid = Boolean(window.UkeProfile?.kid);
       return {
-        title: isKid ? `🌟 ${g.song?.title || g.title}` : (g.song?.title || g.title),
-        days: isKid ? `${T('Lv', 'Nv')} ${p.level}/${p.steps.length}` : `${p.days}${T('d', 'd')}`,
+        title: isKid && !inGarden() ? `🌟 ${g.song?.title || g.title}` : (g.song?.title || g.title),
+        days: inGarden() ? `${p.doneCount}/${p.steps.length}` : isKid ? `${T('Lv', 'Nv')} ${p.level}/${p.steps.length}` : `${p.days}${T('d', 'd')}`,
         tuned: isTunedToday(g),
         showTuneBtn: !needsTuning(g),
       };
@@ -1349,6 +1384,7 @@
       if (!g) return setup();
       const p = plan(g, today());
       if (needsTuning(g)) return tunerStage(g, p);
+      if (inGarden()) return garden.view(g);
       if (bonus) return bonusStage(g, p);
       if (rewardState) return rewardStage(g, p);
       if (restMode) return restStage(g, p);
@@ -1472,9 +1508,28 @@
 
     async function action(b) {
       const act = b.dataset.goalAct;
+      if (act === 'start-garden') {
+        const course=window.SongBook.find(s=>s.id===b.dataset.course);
+        const song = catalog.find(s => s.title === course?.title && s.kidPack);
+        if (song && !goal()) {
+          const previous=state().previousJourneys || [];
+          const i=previous.findLastIndex(j=>j.goal?.song?.title===song.title && Garden.matches(j.goal));
+          if(i>=0) {
+            state().goal=previous.splice(i,1)[0].goal;
+            state().onboarded=true;
+            save(); render(); return;
+          }
+          const form = document.querySelector('#goal-setup');
+          form.elements.title.value = song.title;
+          form.elements.artist.value = song.artist;
+          submit(form);
+        }
+        return;
+      }
       if (act === 'pick-song') { selectSong(b.dataset.title, b.dataset.artist || '', b); return; }
       const g = goal(); if (!g) return;
 
+      if (act === 'garden' && inGarden()) { garden.action(b, g); return; }
       if (act === 'open-tuner') {
         stopAudioAndMic();
         forceTuner = true; rewardState = null; restMode = false; bonus = null; checkinOpen = false;
@@ -1482,7 +1537,16 @@
         return;
       }
 
+      if (act === 'tune-voice') {
+        const voices = window.speechSynthesis?.getVoices() || [];
+        const local = voices.find(v => v.localService && /^pt[-_]BR/i.test(v.lang));
+        if (!local && !voice) { UI.toast(T('Install a Brazilian Portuguese voice on this device first.', 'Instale uma voz em português do Brasil neste aparelho.')); return; }
+        voice = voice ? null : local;
+        stopVoice();
+        render(); return;
+      }
       if (act === 'tune-string') {
+        stopVoice();
         const sIdx = Number(b.dataset.s);
         if (listening) { listening = false; await Mic.stop(); liveCheck = null; liveKind = null; }
         Player.stop();
@@ -1498,6 +1562,7 @@
       }
 
       if (act === 'tune-play') {
+        stopVoice();
         if (listening) { listening = false; await Mic.stop(); liveCheck = null; liveKind = null; }
         if (Player.on) {
           Player.stop(); playingString = -1;
@@ -1531,6 +1596,7 @@
       }
 
       if (act === 'tune-verify') {
+        stopVoice();
         const msg = document.querySelector('#goal-audio-msg');
         if (listening && liveKind === 'tune') {
           listening = false; liveCheck = null; liveKind = null;
@@ -1544,7 +1610,7 @@
           listening = true; frameN = 0;
           render();
           await Mic.start(async (frame) => {
-            if (!listening || liveKind !== 'tune' || !liveCheck) return;
+            if (!listening || liveKind !== 'tune' || !liveCheck || speaking || performance.now() < quietUntil) return;
             liveCheck.feed(frame);
             if (showLevel) showLevel(frame);
             // One crisp high confirmation ding per string lock; full chime only when all 4 strings lock.
@@ -1553,6 +1619,7 @@
               if (window.UI) UI.buzz([18]);
               if (window.Snd && Snd.pluck) Snd.pluck(84, 0.25);
             }
+            tuneCue(liveCheck, okNow.some((v, i) => v && !okBefore[i]));
             okBefore = okNow;
             if (liveCheck.done) {
               listening = false; liveKind = null;
@@ -1663,7 +1730,7 @@
               : s.kind === 'bridge' ? { k: 'strings', chord: s.chord }
                 : s.kind === 'chord' ? { k: 'strings', chord: s.chord }
                   : s.kind === 'change' ? { k: 'chords', seq: [...s.chords, ...s.chords], per: 2 }
-                  : { k: 'strum', n: 12, even: true, chords: songChordList(g) };
+                  : { k: 'strum', n: 12, even: true, chords: songChordList(g), target: songChordList(g)[0] || 'C' };
         liveCheck = makeCheck(spec);
         liveKind = 'lesson';
         micMuteUntil = 0;

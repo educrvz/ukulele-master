@@ -264,6 +264,11 @@ for (const [name, s] of [
   const rF9 = run({ k: 'kid-chord', chord: 'Fadd9', distractors: dist }, f9Natural);
   check('real-uke imbalanced Fadd9 passes kid-chord', rF9.pass && rF9.heard === 'Fadd9', `heard=${rF9.heard} rej=${rF9.rejected}`);
 
+  for (const [chord, samples] of [['C7', c7Natural], ['Fadd9', f9Natural]]) {
+    const c = run({ k: 'journey', events: Array(3).fill({ chord }) }, samples);
+    check(`journey hears all three imbalanced ${chord} strums`, c.pass && c.i === 3, `counted ${c.i}`);
+  }
+
   const fNatural = weightedChord(5.5, [{ at: 1.2, chord: 'F' }, { at: 2.6, chord: 'F' }, { at: 4.0, chord: 'F' }], [0.55, 1.8, 0.55, 0.9], [15, 0, 15, 0], [1.6, 1, 1.6, 1]);
   const rF = run({ k: 'kid-chord', chord: 'F', distractors: dist }, fNatural);
   check('real-uke imbalanced F (2 fretted strings) passes kid-chord', rF.pass && rF.heard === 'F', `heard=${rF.heard} rej=${rF.rejected}`);
@@ -300,5 +305,84 @@ for (const [name, s] of [
   check('wrong chord Fadd9 rejected by kid-chord(F)', !rF9OnF.pass, `heard=${rF9OnF.heard}`);
 }
 
-console.log(fails ? `\n${fails} failure(s)` : '\nAll listening checks passed.');
-process.exit(fails ? 1 : 0);
+// ── Borboletinha: one event per new attack, with truthful note vs chord evidence
+{
+  const score = (events, samples, even = false) => run({ k: 'journey', events, even }, samples);
+  const chordEvents = (ids) => ids.map((chord) => ({ chord }));
+  const strums = (ids) => H.strums(3 + ids.length, ids.map((chord, i) => ({ at: 1 + i, chord })));
+  const pair = ['Fadd9', 'C7'];
+  const shapes = ['C6', ...pair];
+  for (const played of shapes) {
+    H.reseed(4242);
+    const samples = strums(Array(4).fill(played));
+    for (const target of shapes) {
+      const c = score(chordEvents(Array(4).fill(target)), samples, true);
+      check(`journey ${target} correctly scores ${played}`, played === target
+        ? c.pass && c.i === 4 && c.progress() === 1 && c.stats.cv < 0.1
+        : !c.done && c.i === 0 && c.rejected === 4 && c.last === played, `counted ${c.i} last ${c.last}`);
+    }
+    const pulse = run({ k: 'strum', n: 4, chords: pair, target: 'Fadd9' }, samples);
+    check(`pulse locks to Fadd9 when hearing ${played}`, pulse.times.length === (played === 'Fadd9' ? 4 : 0));
+  }
+  for (const [target, played] of [['Fadd9', 'F'], ['C6', 'Am']]) {
+    H.reseed(4242);
+    const c = score([{ chord: target }], strums(Array(8).fill(played)));
+    check(`G5 overtone of ${played} does not substitute for open G4 in ${target}`, c.i === 0);
+  }
+  for (const chord of pair) {
+    const shape = H.UKE.CHORDS[chord];
+    const plucks = shape.frets.map((fret, s) => ({ note: [s, fret] }));
+    const events = [{ chord }, { chord }, ...plucks, { chord }, { chord }];
+    const notes = H.pluckedNotes(9, shape.midi.map((midi, i) => ({ at: 2.5 + i * 0.75, midi })));
+    const brushes = H.strums(9, [1, 1.75, 5.5, 6.25].map((at) => ({ at, chord })));
+    const c = score(events, H.mix(brushes, notes, H.noise(9, 0.002)));
+    check(`journey ${chord} two strums, four plucks, two strums`, c.pass && c.i === 8 && c.times.length === 8, `counted ${c.i}`);
+    check(`journey ${chord} individual strings never satisfy the strum`, score(events, notes).i === 0);
+    check(`journey ${chord} strums cannot substitute for the plucks`, score(events, brushes).i === 2);
+    const alone = H.pluckedNotes(4, [{ at: 1, midi: shape.midi[0], ring: 2 }]);
+    check('one long pluck cannot double count', score([plucks[0], plucks[0]], alone).i === 1);
+  }
+
+  for (const target of ['F', 'Am', 'Chi']) {
+    H.reseed(4242);
+    const c = run({ k: 'strum', target, chords: shapes, n: 4 }, strums(Array(4).fill(target)));
+    check(`targeted pulse can still identify ${target}`, c.pass);
+  }
+  const withRest = score([{ chord: 'Fadd9' }, { rest: true }, { chord: 'C7' }], strums(pair));
+  check('switch cues do not generate phantom attack targets', withRest.pass && withRest.i === 2);
+
+  const seq = ['Fadd9', 'Fadd9', 'C7'];
+  const bars = strums(seq.flatMap((id) => [id, id]));
+  const repeated = run({ k: 'chords', seq, per: 2 }, bars);
+  check('adjacent identical boxes advance only after two fresh attacks each', repeated.pass && repeated.hits.join() === '2,2,2');
+  const short = run({ k: 'chords', seq, per: 2 }, strums(['Fadd9', 'Fadd9', 'Fadd9', 'C7', 'C7']));
+  check('repeated boxes cannot be skipped by an early switch', !short.done);
+  const repair = score(chordEvents(seq), strums(['Fadd9', 'C7', 'Fadd9', 'C7']));
+  check('wrong chord retries the current event without deleting earlier progress', repair.pass && repair.rejected === 1);
+  const uneven = H.strums(7, [1, 1.55, 3.4, 4].map((at) => ({ at, chord: 'C6' })));
+  const attempt = score(Array(4).fill({ chord: 'C6' }), uneven, true);
+  check('uneven open strums finish without passing the rhythm requirement', attempt.done && !attempt.pass);
+  const room = H.concat(H.silence(1), H.taps(4, [1, 2, 3]), H.voice(6, 0.04));
+  for (const chord of shapes) check(`room, taps and speech earn no ${chord} credit`, score([{ chord }], room).i === 0);
+}
+
+// Simulate Back while the permission prompt is unanswered.
+// A late grant must close its tracks without attaching a source or a recorder.
+async function latePermission() {
+  let grant, stopped = 0;
+  globalThis.Snd = { ensure: () => ({}) };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+    mediaDevices: { getUserMedia: () => new Promise((resolve) => { grant = resolve; }) },
+  } });
+  const started = Mic.start(() => {}, false);
+  check('pending mic request is visible to navigation guards', Mic.on);
+  await Mic.stop();
+  grant({ getTracks: () => [{ stop: () => stopped++ }] });
+  await started;
+  check('late mic grant closes tracks and never starts listening', stopped === 1 && !Mic.on && !Mic.stream && !Mic.rec);
+}
+
+latePermission().then(() => {
+  console.log(fails ? `\n${fails} failure(s)` : '\nAll listening checks passed.');
+  process.exitCode = fails ? 1 : 0;
+}).catch((err) => { console.error(err); process.exitCode = 1; });

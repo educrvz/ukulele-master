@@ -57,8 +57,11 @@
       if (cur) strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
     }
 
-    function kidChordLabel(id) {
-      return id === 'Fadd9' ? 'F9' : (CHORDS[id]?.sym || id);
+    function clearGameRest() {
+      if (!active?.restTimer) return;
+      clearTimeout(active.restTimer);
+      active.restTimer = null;
+      active.resting = false;
     }
 
     function makeKidCheck(g, curChord, idx) {
@@ -69,12 +72,18 @@
       }
       const dist = g.id === 'kid-bluegreen' ? ['Am', 'F', 'C', 'G']
         : ['Fadd9', 'C7', 'Am', 'C', 'G'];
-      return makeCheck({ k: 'kid-chord', chord: curChord, distractors: dist });
+      const check = makeCheck({ k: 'kid-chord', chord: curChord, distractors: dist });
+      // Caterpillar accepts a single highlighted note. The other games ask for a chord.
+      if (g.id !== 'kid-wakeup') check.singleMidi = null;
+      return check;
     }
 
     function muteMic(ms) {
       muteUntil = Math.max(muteUntil, performance.now() + ms);
       if (liveCheck && 'pending' in liveCheck) liveCheck.pending = null;
+      if (liveCheck?.noteRecent) liveCheck.noteRecent.length = 0;
+      if (liveCheck?.recent) liveCheck.recent.length = 0;
+      if (liveCheck?.wrongRecent) liveCheck.wrongRecent.length = 0;
     }
 
     function v2State() {
@@ -84,10 +93,10 @@
     }
 
     function stop() {
+      clearGameRest();
       if (active?.timer) { clearInterval(active.timer); active.timer = null; }
       if (listening) { listening = false; Mic.stop(); }
       liveCheck = null;
-      muteUntil = 0;
       Player.stop();
     }
 
@@ -150,8 +159,7 @@
       const totalAll = summaries.reduce((n, p) => n + p.total, 0);
 
       if (isKid) {
-        const gameMode = profile.mode === 'kid-toddler' ? 'kid-explorer' : profile.mode;
-        const kidGames = V2.KID_GAMES.filter((g) => g.ages.includes(gameMode));
+        const kidGames = gamesForLearner();
         const kidSongs = (window.SONG_CATALOG || []).filter((sg) => sg.kidPack);
         const stars = v2.stickersEarned || 0;
         const doneIds = new Set((v2.history || []).map((h) => h.id));
@@ -161,41 +169,27 @@
           'kid-echo': T('Echo Bells', 'Sinos'),
           'kid-bluegreen': T('Blue+Green', 'Azul+Verde'),
         }[id] || id);
-        let pickedCur = false;
-        const kidNodes = [
-          ...kidGames.map((g) => {
-            const ok = doneIds.has(g.id);
-            const st = ok ? 'done' : !pickedCur ? ((pickedCur = true), 'current') : 'todo';
-            return { label: L(g.title), short: shortGame(g.id), badge: g.emoji, status: st, attrs: `data-v2-act="open-kidgame" data-id="${g.id}"` };
-          }),
-          { label: T('Note Hunt (0–3)', 'Caça-Notas (0–3)'), short: T('Note Hunt', 'Caça-Notas'), badge: '🔎', status: (v2.hunterBest || 0) > 0 ? 'done' : !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-hunter" data-max="3"' },
-          { label: T('Family Jam!', 'Tocar em Família!'), short: T('Family Jam', 'Família'), badge: '🎸', status: !pickedCur ? ((pickedCur = true), 'current') : 'todo', attrs: 'data-v2-act="open-jam"' },
-        ];
-        const jn = jamNames();
-        const kidCurNode = kidNodes.find((x) => x.status === 'current') || kidNodes[kidNodes.length - 1];
-        const kidDoneN = kidNodes.filter((x) => x.status === 'done').length;
-        const kidPathHTML = diagrams.adventurePath ? diagrams.adventurePath({
-          theme: 'island',
-          profileId: profile.id,
-          goalText: '🏝️ ' + kidCurNode.label,
-          progressText: `⭐ ${stars}`,
-          nodes: kidNodes,
-          allDone: kidDoneN >= kidGames.length,
-        }) : '';
-        return `<div class="sheet-song-hero kid-hero">
-            <p class="eyebrow">${profile.mode === 'kid-toddler' ? T('Little Explorer · Open Strings', 'Pequeno Explorador · Cordas Soltas') : profile.mode === 'kid-explorer' ? T('Kid Explorer · 1 Finger Only', 'Explorador · Só 1 Dedo') : T('Kid Builder · 1 → 2 Fingers', 'Construtor · 1 → 2 Dedos')}</p>
-            <h3>${profile.name}’s ${T('Ukulele Island', 'Ilha do Ukulele')} ⭐ ${stars}</h3>
-            <p class="hint">${T('Tap a glowing stone on the map to play a game, or pick a 1-finger song!', 'Toque numa pedra brilhando no mapa para brincar, ou escolha uma música de 1 dedo!')}</p>
-          </div>
-          <article class="card compact-card">
-            <h4>🗺️ ${T('Adventure Path', 'Trilha de Aventuras')} <small>${T('tap any stone to play', 'toque na pedra para jogar')}</small></h4>
-            ${kidPathHTML}
-          </article>
-          <article class="card compact-card">
-            <h4>${T('Quick Launch', 'Começar agora')}</h4>
-            <div class="lab-grid">
-              <button type="button" class="lab-tile jam-tile" data-v2-act="open-jam"><span>🎸</span><b>${T('Family Jam', 'Tocar Juntos')}</b><small>${esc(jn.pair)}</small></button>
-              <button type="button" class="lab-tile" data-v2-act="open-hunter" data-max="3"><span>🔎</span><b>${T('Note Hunt (0–3)', 'Caça-Notas (0–3)')}</b><small>${T('Find notes with mic', 'Ache notas no mic')}</small></button>
+        const next = kidGames.find(g => !doneIds.has(g.id));
+        const count = kidGames.filter(g => doneIds.has(g.id)).length;
+        return `<article class="ap-card game-island">
+            <div class="game-island-title">
+              <div><p class="eyebrow">${esc(profile.name)} · ${T('Mini-games','Mini-jogos')}</p>
+                <h2>${T('Ukulele Island', 'Ilha do Ukulele')}</h2></div>
+              <span class="game-total">⭐ ${stars}</span>
+            </div>
+            <div class="game-trail">
+              <svg viewBox="0 0 400 180" preserveAspectRatio="none" aria-hidden="true">
+                <path d="${kidGames.length === 4 ? 'M50 64 C95 64 105 116 150 116 S205 64 250 64 S305 116 350 116' : 'M66 64 C132 64 134 116 200 116 S268 64 334 64'}"/>
+              </svg>
+              ${kidGames.map(g => `<button type="button" class="ap-node game-stop ${doneIds.has(g.id) ? 'done' : next === g ? 'current' : ''}"
+                  data-v2-act="open-kidgame" data-id="${g.id}" aria-label="${esc(L(g.title))}${doneIds.has(g.id) ? ' ✓' : ''}" ${next === g ? 'aria-current="step"' : ''}>
+                <span>${g.emoji}${doneIds.has(g.id) ? '<i>✓</i>' : ''}</span><b>${shortGame(g.id)}</b>
+              </button>`).join('')}
+            </div>
+            <button type="button" class="btn sea games-resume" data-v2-act="resume-games">${!next ? T('My collection', 'Minha coleção') : count ? T('Continue games', 'Continuar jogos') : T('Play mini-games', 'Jogar mini-jogos')} · ${count}/${kidGames.length} →</button>
+            <div class="game-extras">
+              <button type="button" class="ap-node link-btn" data-v2-act="open-hunter" data-max="3">🔎 ${T('Note Hunt', 'Caça-Notas')}</button>
+              <button type="button" class="ap-node link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button>
             </div>
           </article>
           <article class="card compact-card">
@@ -204,7 +198,7 @@
               <button type="button" class="drill-row" data-v2-act="open-kidgame" data-id="${g.id}">
                 <span class="drill-ic">${g.emoji}</span>
                 <span class="drill-txt"><b>${esc(L(g.title))}</b><small>${esc(L(g.cue))}</small></span>
-                <span class="drill-go">▶</span>
+                <span class="drill-go">${doneIds.has(g.id) ? '✓' : '▶'}</span>
               </button>`).join('')}
             </div>
           </article>
@@ -461,60 +455,193 @@
     }
 
     /* ───────── Full-Screen Stage 3: Kid Mini-Games (Nino 4–5 & Theo 6–7) */
-    function renderKidGameStage() {
-      const g = active.game;
-      const seq = g.sequence || [];
-      const curChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
-      const isTraffic = g.id === 'kid-traffic';
-      const isEcho = g.id === 'kid-echo';
+    function gamesForLearner() {
+      const mode = profile.mode === 'kid-builder' ? 'kid-builder' : 'kid-explorer';
+      return V2.KID_GAMES.filter(g => g.ages.includes(mode));
+    }
 
-      let bodyHTML = '';
-      if (isTraffic) {
-        const green = active.light !== 'red';
-        bodyHTML = `<div class="traffic-orb ${green ? 'go' : 'stop'}">${green ? '🟢 ' + T('STRUM!', 'TOCA!') : '🔴 ' + T('FREEZE!', 'ESTÁTUA!')}</div>
-          ${diagrams.stickerBoard(curChord, false)}
-          <div class="st-row-big">${stickerPillsHTML(curChord)}</div>`;
-      } else if (isEcho) {
-        const sIdx = active.idx % 4;
-        bodyHTML = `<div class="echo-pads">${U.OPEN.map((m, i) => `
-          <button type="button" class="echo-pad${i === sIdx ? ' glow' : ''}${active.doneCount > i ? ' ok' : ''}" data-v2-act="kid-echo-pad" data-s="${i}">
-            <b>${U.STR[i]}</b><span>${U.notePt(m)}</span>
+    function gameProgress() {
+      const games = gamesForLearner(), v = v2State();
+      const done = new Set((v.history || []).map(h => h.id));
+      return { games, done, next: games.find(g => !done.has(g.id)), total: v.stickersEarned || 0 };
+    }
+
+    function startGame(game) {
+      stop();
+      active = { mode: 'kidgame', game, idx: 0, micHits: 0, summary: !game };
+      closeSheet();
+      render();
+    }
+
+    const gameChord = (g, i) => g.chord || g.sequence?.[i] || 'Fadd9';
+
+    function gameHeader(title, total) {
+      return `<div class="game-header">
+        <button type="button" class="link-btn" data-v2-act="close">← ${T('Back','Voltar')}</button>
+        <span>${title}</span>
+        <span class="game-total" aria-label="${T('Total stars','Total de estrelas')} ${total}">⭐ ${total}</span>
+      </div>`;
+    }
+
+    function renderGameSummary() {
+      const { games, next, done, total } = gameProgress();
+      const won = active.game, count = games.filter(g => done.has(g.id)).length;
+      return `<section class="stage stage-v2 stage-kidgame game-summary">
+        ${gameHeader(T('My collection', 'Minha coleção'), total)}
+        <div class="stage-body">
+          <div class="game-trophy">
+            <div class="game-banner"><div class="game-medal" aria-hidden="true">⭐${won ? '<b>+1</b>' : ''}</div></div>
+            <h2 role="status">${next ? T('Star collected!', 'Estrela conquistada!') : T('All games complete!', 'Todos os jogos concluídos!')}</h2>
+            <p>${T('Games completed', 'Jogos concluídos')} · ${count}/${games.length}</p>
+            ${won ? `<span class="ev">4/4 · ${active.micHits === 4 ? icon('mic') + T('Verified by mic', 'Verificado pelo microfone') : T('Self-reported', 'Autoavaliação')}</span>` : ''}
+          </div>
+          <div class="game-list">${games.map(g => `<button type="button" data-v2-act="open-kidgame" data-id="${g.id}" class="${g === won ? 'just-won' : ''}">
+            <span aria-hidden="true">${g.emoji}</span><b>${esc(L(g.title))}</b>
+            <span aria-label="${done.has(g.id) ? T('Completed','Concluído') : T('Play','Jogar')}">${done.has(g.id) ? '✓' : '→'}</span>
           </button>`).join('')}</div>
-          <p class="cue">${T(`Pluck string ${U.STR[sIdx]} (${U.notePt(U.OPEN[sIdx])})!`, `Toque a corda ${U.STR[sIdx]} (${U.notePt(U.OPEN[sIdx])})!`)}</p>`;
-      } else {
-        const asleep = active.asleep;
-        bodyHTML = `<div class="kid-status-pill${asleep ? ' sleep' : ' awake'}">${asleep ? '🌙 ' + T('Nighttime — Rest hands!', 'Noite — Mãos descansam!') : '☀️ ' + T('Morning — Press the glowing dot & strum!', 'Dia — Aperte a bolinha brilhando e toque!')}</div>
-          ${diagrams.stickerBoard(asleep ? null : curChord, false)}
-          <div class="st-row-big">${asleep ? '' : `${stickerPillsHTML(curChord)} · <b>${CHORDS[curChord]?.sym === 'Fadd9' ? 'F9' : CHORDS[curChord]?.sym}</b>`}</div>`;
-      }
-
-      const kidGames = V2.KID_GAMES.filter((x) => x.ages.includes(profile.mode));
-      const gIdx = kidGames.findIndex((x) => x.id === g.id);
-      const prevG = gIdx > 0 ? kidGames[gIdx - 1] : null;
-      const nextG = gIdx >= 0 && gIdx + 1 < kidGames.length ? kidGames[gIdx + 1] : null;
-
-      return `<section class="stage stage-v2 stage-kidgame">
-        <div class="v2-bar">
-          <button type="button" class="link-btn" data-v2-act="close">← ${T('Back', 'Voltar')}</button>
-          <span class="eyebrow" style="margin:0">${g.emoji} ${esc(L(g.title))}</span>
-          <span class="v2-steppers">
-            <button type="button" class="step-ctrl-btn sm" ${prevG ? `data-v2-act="open-kidgame" data-id="${prevG.id}"` : 'disabled'} aria-label="${T('Easier game', 'Jogo mais fácil')}">‹</button>
-            <span class="v2-tag">⭐ ${active.stars || 0}/4</span>
-            <button type="button" class="step-ctrl-btn sm" ${nextG ? `data-v2-act="open-kidgame" data-id="${nextG.id}"` : 'disabled'} aria-label="${T('Harder game', 'Jogo mais difícil')}">›</button>
-          </span>
-        </div>
-        <div class="stage-body center-stage">
-          <p class="cue">${esc(L(g.cue))}</p>
-          ${bodyHTML}
-          ${listening ? `<div class="lvl"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('listening for ukulele…', 'ouvindo o ukulele…')}</span></div>` : ''}
-          <p class="hint" id="v2-kid-fb" style="text-align:center;min-height:1.1em;margin:2px 0 0">${esc(active.msg || '')}</p>
         </div>
         <footer class="stage-dock">
-          <div class="dock-assist">
-            <button type="button" class="btn ghost sm" data-v2-act="kid-hear">${icon('play')} ${T('Hear sound', 'Ouvir som')}</button>
-            <button type="button" class="btn ghost sm${listening ? ' listening' : ''}" data-v2-act="kid-mic">${listening ? `${icon('stop')} ${T('Listening…', 'Ouvindo…')}` : `${icon('mic')} ${T('Mic listen', 'Ouvir no mic')}`}</button>
+          ${next ? `<button type="button" class="btn big sea" data-v2-act="resume-games">${T('Next game', 'Próximo jogo')} · ${next.emoji} →</button>` :
+            `<button type="button" class="btn big sea" data-act="nav" data-tab="skills">${T('Back to the island', 'Voltar à ilha')} →</button>`}
+          <div class="game-links">
+            <button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="${(won || games[0]).id}">↻ ${T('Play again', 'Jogar de novo')}</button>
+            <button type="button" class="link-btn" data-act="nav" data-tab="song">${T('Back to song', 'Voltar à música')}</button>
           </div>
-          <button type="button" class="btn big sea" data-v2-act="kid-step">${active.stars >= 4 ? '🎉 ' + T('Finish & Collect Star!', 'Terminar e Ganhar Estrela!') : isTraffic ? (active.light === 'red' ? '🟢 ' + T('Green Light!', 'Sinal Verde!') : '🔴 ' + T('Red Light — Freeze!', 'Sinal Vermelho — Estátua!')) : '⭐ ' + T('Next round!', 'Próxima rodada!')}</button>
+        </footer>
+      </section>`;
+    }
+
+    function flyStar() {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const medal = document.querySelector('.game-medal'), total = document.querySelector('.game-total');
+      if (!medal?.animate || !total) return;
+      const from = medal.getBoundingClientRect(), to = total.getBoundingClientRect();
+      const dx = to.x + to.width / 2 - from.x - from.width / 2;
+      const dy = to.y + to.height / 2 - from.y - from.height / 2;
+      const star = document.createElement('span');
+      star.className = 'game-flight'; star.textContent = '⭐';
+      medal.append(star);
+      star.animate([
+        { transform: 'scale(.7)', opacity: 0 },
+        { transform: 'translateY(-20px) scale(1.15)', opacity: 1, offset: .25 },
+        { transform: `translate(${dx}px,${dy}px) scale(.34)`, opacity: 1 }
+      ], { duration: 780, easing: 'ease-in-out' }).onfinish = () => {
+        star.remove();
+        total.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], 290);
+      };
+    }
+
+    function completeGameAction(byMic) {
+      const round = active, g = round.game;
+      if (round.summary || round.resting || round.idx >= 4) return;
+      round.idx++;
+      if (byMic) round.micHits++;
+      if (round.idx === 4) {
+        round.summary = true;
+        stop();
+        const v = v2State();
+        v.stickersEarned = (v.stickersEarned || 0) + 1;
+        v.history ||= [];
+        v.history.push({ date: today(), id: g.id, title: g.title.en, evidence: round.micHits === 4 ? 'mic' : 'self' });
+        save();
+        render();
+        flyStar();
+        if (chime) chime();
+        if (window.UI) UI.buzz(20);
+        return;
+      }
+      round.msg = byMic ? T('✓ Heard it!', '✓ Ouvi!') : '';
+      if (listening) {
+        muteMic(650);
+        liveCheck = makeKidCheck(g, gameChord(g, round.idx), round.idx);
+      }
+      if (g.id === 'kid-traffic' || g.id === 'kid-wakeup') {
+        round.resting = true;
+        round.restTimer = setTimeout(() => {
+          if (active !== round) return;
+          round.restTimer = null;
+          round.resting = false;
+          round.msg = '';
+          render();
+        }, 1350);
+      }
+      if (window.UI) UI.buzz(15);
+      render();
+    }
+
+    function echoBoard(index) {
+      const locations = T(['Closest to your face', 'Second from your face', 'Second from the floor', 'Closest to the floor'],
+        ['Mais perto do rosto', 'Segunda a partir do rosto', 'Segunda a partir do chão', 'Mais perto do chão']);
+      return `<div class="echo-pads">${U.OPEN.map((m, i) => `
+        <button type="button" class="echo-pad${i === index ? ' glow' : i < index ? ' ok' : ''}" data-v2-act="kid-echo-pad" data-s="${i}"
+          aria-label="${T('Hear', 'Ouvir')} ${U.noteName(m)}" ${i === index ? 'aria-current="step"' : ''}>
+          <svg viewBox="0 0 52 48" aria-hidden="true">
+            <circle cx="26" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="3"/>
+            <path d="M12 25a14 14 0 0 1 28 0c0 10 5 9 5 13H7c0-4 5-3 5-13Z M21 40a5 5 0 0 0 10 0Z" fill="currentColor"/>
+            <path d="M21 17Q16 20 17 27" fill="none" stroke="var(--card)" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <b>${T(U.STR[i], U.notePt(m))}</b><span>${T(U.notePt(m), U.STR[i])}</span>
+        </button>`).join('')}</div>
+        <div class="game-locator">
+          <svg viewBox="0 0 112 52" aria-hidden="true">${U.OPEN.map((m, i) =>
+            `<path d="M6 ${8 + 12 * i}h100" class="${i === index ? 'current' : ''}"/>`).join('')}</svg>
+          <div><b>${locations[index]}</b><small>${T('No fingers on the frets', 'Sem apertar as casas')}</small></div>
+        </div>`;
+    }
+
+    function renderKidGameStage() {
+      if (active.summary) return renderGameSummary();
+      const { game: g, idx, resting } = active;
+      const { games, done, total } = gameProgress();
+      const chord = gameChord(g, idx), echo = g.id === 'kid-echo';
+      const traffic = g.id === 'kid-traffic', blue = g.id === 'kid-bluegreen';
+      const target = echo ? U.noteName(U.OPEN[idx]) : CHORDS[chord].label;
+      let cue = echo ? T('Pluck the open string', 'Toque a corda solta')
+        : traffic ? T('Green! Strum once', 'Verde! Uma batida')
+          : blue ? (idx % 2 ? T('Keep blue down. Add green.', 'Segure o azul e junte o verde.') :
+            idx ? T('Lift only green. Keep blue down.', 'Solte só o verde. Segure o azul.') : T('Press blue and strum', 'Aperte o azul e toque'))
+          : T('Morning! Pluck the marked string or strum', 'Amanheceu! Toque a corda marcada ou dê uma batida');
+      if (resting) cue = traffic ? T('Red! Freeze your hands.', 'Vermelho! Estátua!') : T('Nighttime. Rest your hands.', 'Anoiteceu. Descanse as mãos.');
+      const upcoming = idx < 3 ? (echo ? U.noteName(U.OPEN[idx + 1]) : CHORDS[gameChord(g, idx + 1)].label) : '';
+      return `<section class="stage stage-v2 stage-kidgame ${resting ? 'is-resting' : ''}">
+        ${gameHeader(T('Game', 'Jogo') + ' ' + (games.indexOf(g) + 1) + '/' + games.length + (done.has(g.id) ? ' ✓' : ''), total)}
+        <div class="stage-body">
+          <div class="game-scene">
+            <div class="v2-bar game-title">
+              <div class="v2-steppers">
+                ${games.indexOf(g) > 0 ? `<button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="${games[games.indexOf(g)-1].id}" aria-label="${T('Previous game', 'Jogo anterior')}">‹</button>` : ''}
+                <h2>${esc(L(g.title))}</h2>
+                ${games.indexOf(g) < games.length-1 ? `<button type="button" class="link-btn" data-v2-act="open-kidgame" data-id="${games[games.indexOf(g)+1].id}" aria-label="${T('Next game', 'Próximo jogo')}">›</button>` : ''}
+              </div>
+            </div>
+            <div class="game-meter" role="progressbar" aria-valuemin="0" aria-valuemax="4" aria-valuenow="${idx}" aria-label="${T('Round progress', 'Progresso da rodada')}">
+              ${[0,1,2,3].map(i => `<i class="${i < idx ? 'done' : i === idx ? 'current' : ''}"></i>`).join('')}
+            </div>
+            <b class="game-count">${idx}/4 · ${idx === 3 ? T('One more!', 'Só mais uma!') : echo ? T('Open strings', 'Cordas soltas') :
+              g.id === 'kid-wakeup' ? T('Stickers', 'Adesivos') : T('Strums', 'Batidas')}</b>
+            <div class="game-panel">
+              <div class="game-target" aria-live="polite">
+                <span>${cue}</span>
+                <strong>${resting ? T('Get ready', 'Prepare-se') + ' · ' : ''}${esc(target)}</strong>
+              </div>
+              ${echo ? echoBoard(idx) : `<div class="game-neck">${diagrams.stickerBoard(chord, false)}</div>
+                <div class="st-row-big">${stickerPillsHTML(chord)}</div>`}
+            </div>
+            <div class="game-next">${resting ? T('Wait for the signal', 'Espere o sinal') :
+              upcoming ? T('Up next', 'A seguir') + ' · ' + esc(upcoming) : T('Finish this round for a star', 'Complete a rodada para ganhar uma estrela')}</div>
+            ${listening ? `<div class="lvl"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('Listening…', 'Ouvindo…')}</span></div>` : ''}
+            <p class="hint" id="v2-kid-fb" role="status">${esc(active.msg || '')}</p>
+          </div>
+        </div>
+        <footer class="stage-dock">
+          <div class="game-actions">
+            <button type="button" class="btn ghost" data-v2-act="kid-hear" ${resting ? 'disabled' : ''}>${icon('play')} ${T('Hear it', 'Ouvir')}</button>
+            <button type="button" class="btn sea${listening ? ' listening' : ''}" data-v2-act="kid-mic">${listening ? icon('stop') + T('Stop mic', 'Parar microfone') : icon('mic') + T('Your turn', 'Sua vez')}</button>
+          </div>
+          <div class="game-links">
+            <button type="button" class="link-btn" data-v2-act="kid-step" ${resting || listening ? 'disabled' : ''}>${T('I played it without mic', 'Toquei sem microfone')}</button>
+            <button type="button" class="link-btn" data-v2-act="game-skip">${T('Skip game', 'Pular jogo')} →</button>
+          </div>
         </footer>
       </section>`;
     }
@@ -613,12 +740,9 @@
         return;
       }
 
-      if (act === 'open-kidgame') {
-        const g = V2.KID_GAMES.find((x) => x.id === b.dataset.id) || V2.KID_GAMES[0];
-        stop();
-        active = { mode: 'kidgame', game: g, idx: 0, stars: 0, doneCount: 0, light: 'green', asleep: false };
-        closeSheet();
-        render();
+      if (act === 'open-kidgame' || act === 'resume-games') {
+        const { games, next } = gameProgress();
+        startGame(act === 'resume-games' ? next : games.find(g => g.id === b.dataset.id) || games[0]);
         return;
       }
 
@@ -823,145 +947,70 @@
       }
 
       // ── Kid Mini-Game actions
-      if (active?.mode === 'kidgame') {
-        const g = active.game;
-        const seq = g.sequence || [];
-        const curChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
-        if (act === 'kid-hear') {
-          if (listening) muteMic(1200);
-          if (g.id === 'kid-echo') Snd.string(active.idx % 4);
-          else Snd.chord(curChord);
-          return;
-        }
-        if (act === 'kid-echo-pad') {
-          if (listening) muteMic(1100);
-          const sIdx = Number(b.dataset.s);
-          Snd.string(sIdx);
-          if (sIdx === active.idx % 4) {
-            active.idx++; active.doneCount++; active.stars = Math.min(4, active.stars + 1);
-            if (listening) liveCheck = makeKidCheck(g, curChord, active.idx);
-            if (window.UI) UI.buzz(15);
-            render();
-          }
-          return;
-        }
-        if (act === 'kid-mic') {
-          if (listening) { listening = false; liveCheck = null; await Mic.stop(); render(); return; }
-          if ((active.stars || 0) >= 4) { active.stars = 0; active.doneCount = 0; active.idx = 0; active.asleep = false; active.light = 'green'; }
-          const startChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
-          liveCheck = makeKidCheck(g, startChord, active.idx);
-          active.msg = g.id === 'kid-echo'
-            ? T(`Pluck open ${U.STR[active.idx % 4]} (${U.notePt(U.OPEN[active.idx % 4])})…`, `Toque a corda solta ${U.STR[active.idx % 4]} (${U.notePt(U.OPEN[active.idx % 4])})…`)
-            : T(`Strum ${kidChordLabel(startChord)} on your ukulele…`, `Toque ${kidChordLabel(startChord)} no ukulele…`);
-          try {
-            listening = true; render();
-            await Mic.start(async (fr) => {
-              if (!listening || active?.mode !== 'kidgame' || !liveCheck) return;
-              if (showLevel) showLevel(fr);
-              if (performance.now() < muteUntil) {
-                if ('pending' in liveCheck) liveCheck.pending = null;
-                return;
-              }
-              if ((active.stars || 0) >= 4) {
-                listening = false; liveCheck = null;
-                await Mic.stop();
-                render(); return;
-              }
-              // Respect Nighttime (rest hands) and Red Light (freeze!)
-              if ((g.id === 'kid-wakeup' && active.asleep) || (g.id === 'kid-traffic' && active.light === 'red')) {
-                if ('pending' in liveCheck) liveCheck.pending = null;
-                if (fr.onset && fr.rms > Math.max(0.012, 3 * (fr.floor || 0))) {
-                  const warn = active.asleep
-                    ? T('🌙 Nighttime — rest your hands!', '🌙 Noite — mãos descansando!')
-                    : T('🔴 Red Light — freeze hands off the strings!', '🔴 Sinal Vermelho — estátua sem tocar!');
-                  active.msg = warn;
-                  const fb = document.querySelector('#v2-kid-fb');
-                  if (fb) fb.textContent = warn;
-                }
-                return;
-              }
-              const targetChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
-              const awardStar = async (msg) => {
-                active.stars = Math.min(4, (active.stars || 0) + 1);
-                active.idx++; active.usedMic = true;
-                active.msg = msg;
-                muteMic(1200);
-                if (active.stars >= 4) {
-                  listening = false; liveCheck = null;
-                  await Mic.stop();
-                  if (chime) chime();
-                  if (window.UI) { UI.buzz(15); UI.confetti(); }
-                } else {
-                  const nextChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
-                  if (g.id !== 'kid-echo' || liveCheck.done) liveCheck = makeKidCheck(g, nextChord, active.idx);
-                  if (chime) chime();
-                  if (window.UI) UI.buzz(15);
-                }
-                render();
-              };
-              if (g.id === 'kid-echo') {
-                const prevI = liveCheck.i;
-                liveCheck.feed(fr);
-                if (liveCheck.i > prevI) {
-                  const sIdx = active.idx % 4;
-                  active.doneCount++;
-                  await awardStar(T(`✓ Nice ${U.STR[sIdx]} (${U.notePt(U.OPEN[sIdx])})!`, `✓ Mandou bem no ${U.STR[sIdx]} (${U.notePt(U.OPEN[sIdx])})!`));
-                }
-                return;
-              }
-              const prevRej = liveCheck.rejected;
-              liveCheck.feed(fr);
-              if (liveCheck.done) {
-                const nextChord = g.chord || seq[(active.idx + 1) % Math.max(1, seq.length)] || 'Fadd9';
-                const doneMsg = (active.stars || 0) + 1 >= 4
-                  ? T(`🎉 Great ${kidChordLabel(targetChord)}! Collect your star!`, `🎉 Ótimo ${kidChordLabel(targetChord)}! Pegue sua estrela!`)
-                  : T(`✓ Nice ${kidChordLabel(targetChord)}! Next: ${kidChordLabel(nextChord)}`, `✓ Ótimo ${kidChordLabel(targetChord)}! Próximo: ${kidChordLabel(nextChord)}`);
-                await awardStar(doneMsg);
-                return;
-              }
-              if (liveCheck.rejected > prevRej) {
-                const msg = liveCheck.heard === 'C6' && targetChord !== 'C6'
-                  ? T('Heard open strings — press the glowing sticker firmly!', 'Ouvi cordas soltas — aperte firme o adesivo brilhando!')
-                  : liveCheck.heard
-                    ? T(`Heard ${kidChordLabel(liveCheck.heard)} — press the glowing sticker for ${kidChordLabel(targetChord)}!`, `Ouvi ${kidChordLabel(liveCheck.heard)} — aperte o adesivo brilhando para ${kidChordLabel(targetChord)}!`)
-                    : T(`Ignored ${liveCheck.rejected} other sound(s) — strum ${kidChordLabel(targetChord)} clearly.`, `Ignorei ${liveCheck.rejected} outro(s) som(ns) — toque ${kidChordLabel(targetChord)} firme.`);
-                active.msg = msg;
-                const fb = document.querySelector('#v2-kid-fb');
-                if (fb) fb.textContent = msg;
-              }
-            }, false);
-          } catch {
-            listening = false; liveCheck = null; render();
-          }
+      if (active?.mode === 'kidgame' && !active.summary) {
+        const round = active, g = round.game;
+        if (act === 'game-skip') {
+          const games = gamesForLearner();
+          const next = games[games.indexOf(g) + 1];
+          if (next) startGame(next);
+          else closeStage();
           return;
         }
         if (act === 'kid-step') {
-          if (active.stars >= 4) {
-            const v2 = v2State();
-            v2.stickersEarned = (v2.stickersEarned || 0) + 1;
-            v2.history.push({ date: today(), id: g.id, title: g.title.en, evidence: active.usedMic ? 'mic' : 'self' });
-            save();
-            if (chime) chime();
-            if (window.UI) { UI.confetti(); UI.toast(T('⭐ Awesome job! Star collected!', '⭐ Mandou bem! Estrela garantida!')); }
-            closeStage();
-            return;
-          }
-          if (g.id === 'kid-traffic') {
-            active.light = active.light === 'red' ? 'green' : 'red';
-            if (active.light === 'green') active.stars = Math.min(4, active.stars + 1);
-          } else if (g.id === 'kid-wakeup') {
-            active.asleep = !active.asleep;
-            if (!active.asleep) { active.idx++; active.stars = Math.min(4, active.stars + 1); }
-          } else {
-            active.idx++;
-            active.stars = Math.min(4, active.stars + 1);
-          }
-          active.msg = '';
+          if (!listening) completeGameAction(false);
+          return;
+        }
+        if (act === 'kid-hear' || act === 'kid-echo-pad') {
+          if (round.resting) return;
+          // Preview sounds are never evidence, even when tapping the highlighted pad.
+          const step = round.idx;
+          const idx = act === 'kid-hear' ? step : Number(b.dataset.s);
+          const ctx = Snd.ensure();
+          await Snd.load();
+          if (active !== round || round.idx !== step || round.resting || round.summary) return;
+          // Start the guard once samples are ready. Avoid a trailing arpeggio.
+          const echo = g.id === 'kid-echo';
+          muteMic(echo ? 1200 : 1600);
+          if (echo) Snd.pluck(U.OPEN[idx], ctx.currentTime + .02, .34, .95);
+          else Snd.strum(U.CHORDS[gameChord(g, step)].midi, ctx.currentTime + .02, 'D');
+          return;
+        }
+        if (act === 'kid-mic') {
           if (listening) {
-            const nextChord = g.chord || seq[active.idx % Math.max(1, seq.length)] || 'Fadd9';
-            liveCheck = makeKidCheck(g, nextChord, active.idx);
+            listening = false; liveCheck = null; round.msg = '';
+            await Mic.stop(); render(); return;
           }
-          render(); return;
+          liveCheck = makeKidCheck(g, gameChord(g, round.idx), round.idx);
+          round.msg = '';
+          try {
+            listening = true; render();
+            await Mic.start(fr => {
+              if (!listening || active !== round || round.summary || !liveCheck) return;
+              if (showLevel) showLevel(fr);
+              if (performance.now() < muteUntil || round.resting) return;
+              const prevI = liveCheck.i, prevRej = liveCheck.rejected;
+              liveCheck.feed(fr);
+              if (g.id === 'kid-echo' ? liveCheck.i > prevI : liveCheck.done && liveCheck.pass) {
+                completeGameAction(true);
+                return;
+              }
+              if (liveCheck.rejected > prevRej) {
+                const target = g.id === 'kid-echo' ? U.noteName(U.OPEN[round.idx]) : CHORDS[gameChord(g, round.idx)].label;
+                round.msg = liveCheck.heard === 'C6'
+                  ? T('Heard open strings. Press the glowing sticker firmly!', 'Ouvi cordas soltas. Aperte firme o adesivo brilhando!')
+                  : T(`Try ${target} again. Let it ring.`, `Tente ${target} de novo. Deixe soar.`);
+                const fb = document.querySelector('#v2-kid-fb');
+                if (fb) fb.textContent = round.msg;
+              }
+            }, false);
+            if (active !== round || !listening) await Mic.stop();
+          } catch {
+            if (active !== round) return;
+            listening = false; liveCheck = null;
+            round.msg = T('Microphone unavailable. You can still practise without it.', 'Microfone indisponível. Você pode praticar sem ele.');
+            render();
+          }
+          return;
         }
       }
 

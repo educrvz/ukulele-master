@@ -1,0 +1,142 @@
+/* Garden lesson instruments. The wood, ivory and skin stay stable under both themes. */
+.gn {
+  --gn-wood: color-mix(in srgb, var(--string) 35%, #45231d);
+  --gn-bone: color-mix(in srgb, var(--sun-soft) 13%, #fff8da);
+  --gn-maple: color-mix(in srgb, var(--sun) 40%, #d27640);
+  --gn-skin: #f1b17e;
+  --gn-outline: #8c4028;
+  --gn-shadow: #261715;
+  --gn-paper: #fff;
+  --gn-gilt: color-mix(in srgb, var(--sun) 36%, var(--gn-bone));
+  --gn-forest: color-mix(in srgb, var(--sea-d) 72%, var(--gn-shadow));
+  display: block;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 740px;
+  margin-inline: auto;
+  color: var(--ink);
+  font: 750 1rem/1.15 var(--body);
+  text-align: center;
+}
+.gn-layout {
+  display: grid;
+  grid-template-columns: 19% 1fr;
+  align-items: center;
+  column-gap: 3%;
+  padding-block: clamp(24px, 4.5cqi, 32px);
+}
+.gn-chart, .gn-board { display: block; width: 100%; }
+.gn-aside { align-self: center; }
+.gn-chart { height: auto; max-height: 175px; margin-inline: auto; text-anchor: middle; }
+.gn-primary { fill: var(--ink); font-size: 15px; font-weight: 900; }
+.gn-secondary { fill: var(--soft); font-size: 13px; }
+.gn-open, .gn-chart-grid, .gn-chart-wire, .gn-chart-nut { fill: none; stroke: var(--string); stroke-width: 1.8; }
+.gn-chart-grid { stroke: var(--fretwire); stroke-width: 1.4; }
+.gn-chart-nut { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.gn-dot { fill: var(--gn-sticker); }
+.gn-rim { fill: var(--card); }
+.gn-dot text { fill: var(--gn-paper); font-weight: 900; }
+.gn[data-chord="C7"] .gn-dot text { fill: var(--gn-shadow); }
+
+.gn-view {
+  --left: clamp(48px, 12cqi, 86px);
+  --right: clamp(63px, 16cqi, 106px);
+  display: grid;
+  position: relative;
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+  grid-template-rows: clamp(110px, 30cqi, 177px);
+  font-size: clamp(11px, 2.65cqi, 17px);
+  white-space: nowrap;
+}
+.gn-top, .gn-bottom, .gn-numbers {
+  position: absolute;
+  font-size: clamp(10px, 2.2cqi, 14px);
+  font-weight: 800;
+  color: var(--soft);
+}
+.gn-top { bottom: 100%; }
+.gn-bottom, .gn-numbers { top: 100%; }
+.gn-top, .gn-bottom { grid-column: 1 / 2; justify-self: center; }
+.gn-notes { grid-column: 3 / 4; }
+.gn-numbers { grid-column: 2 / 3; inset-inline: 5% 4%; display: grid; grid-template-columns: 35% 34% 31%; }
+.gn-labels { display: grid; grid-template-rows: repeat(4, 1fr); place-items: center; height: 80%; align-self: center; }
+.gn-sounds { padding-inline-start: 5%; }
+.gn-sounds span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  border-radius: 99px;
+  background: var(--gn-note);
+  color: var(--gn-paper);
+  font-weight: 850;
+  line-height: 1;
+  height: 84%;
+  max-height: 32px;
+}
+.gn-board { height: 100%; overflow: hidden; border-radius: 10px; }
+.gn-wood { fill: var(--gn-wood); }
+.gn-binding, .gn-grain, .gn-frets, .gn-shine, .gn-string, .gn-nut { fill: none; stroke: var(--gn-bone); }
+.gn-binding { opacity: .35; stroke-width: 1.4; }
+.gn-grain { opacity: .10; }
+.gn-nut { stroke-width: 9; }
+.gn-frets { stroke: var(--gn-gilt); stroke-width: 4; opacity: .67; }
+.gn-shine { stroke-width: 1.5; }
+.gn-inlay { fill: var(--gn-bone); opacity: .85; }
+.gn-string { stroke-width: 2.6; filter: drop-shadow(0 1.7px 1px var(--gn-shadow)); }
+.gn-line[data-string="1"] .gn-string { stroke-width: 3.3; }
+.gn-held {
+  position: absolute;
+  grid-column: 2 / 3;
+  left: 29%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(19px, 5.25cqi, 31px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--gn-paper);
+  font-weight: 900;
+  background: var(--gn-sticker);
+  box-shadow: 0 0 0 2px var(--gn-bone), 0 2px 6px var(--gn-shadow);
+}
+.gn[data-chord="C7"] .gn-held { color: var(--gn-shadow); }
+.gn[data-hand="true"] { max-width: 642px; }
+.gn-soundboard { fill: var(--gn-maple); stroke: var(--gn-wood); stroke-width: 6; }
+.gn-rosette { fill: none; stroke: var(--gn-bone); stroke-width: 2; }
+.gn-hole { fill: var(--gn-shadow); stroke: var(--gn-wood); stroke-width: 7; }
+.gn-guide { fill: none; stroke: var(--sun); stroke-width: 29; opacity: .24; }
+.gn-down { fill: none; stroke: var(--sun); stroke-linecap: round; stroke-linejoin: round; stroke-width: 8; }
+.gn-wrist { transform-origin: 183px 0; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / .25)); }
+.gn-skin { fill: var(--gn-skin); stroke: var(--gn-outline); stroke-width: 2; }
+.gn-crease { fill: none; opacity: .62; }
+.gn-shade { fill: color-mix(in srgb, var(--gn-outline) 42%, var(--gn-skin)); }
+.gn-nail { fill: color-mix(in srgb, var(--gn-bone) 64%, var(--gn-skin)); stroke-width: 1; }
+.gn-cuff { fill: var(--sea); stroke: var(--gn-forest); }
+.gn-sleeve { fill: var(--sea-d); stroke: var(--gn-forest); }
+.gn-stitch { stroke: var(--sea); opacity: .65; }
+
+.gn .gn-target .gn-vibe {stroke:var(--sun);stroke-width:4}
+.gn .gn-sounds .gn-target {box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--garden-clay)}
+.gn-lit .gn-chart-wire, .gn-lit .gn-vibe { animation: gn-ring .48s ease-out; }
+.gn-sounds .gn-lit { animation: gn-answer .48s ease-out; }
+.gn-brush .gn-wrist { animation: gn-brush .52s ease-in-out; }
+.gn-brush .gn-line[data-string="1"] { --gn-delay: 14ms; }
+.gn-brush .gn-line[data-string="2"] { --gn-delay: 28ms; }
+.gn-brush .gn-line[data-string="3"] { --gn-delay: 42ms; }
+.gn-brush .gn-lit .gn-vibe, .gn-brush .gn-sounds .gn-lit { animation-delay: var(--gn-delay, 0ms); }
+@keyframes gn-ring {
+  0%, 55% { stroke: var(--sun); stroke-width: 6; }
+}
+@keyframes gn-answer {
+  0%, 44% { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--sun); }
+}
+@keyframes gn-brush {
+  0% { transform: translateY(-4px) rotate(3deg); }
+  18% { transform: translateY(102px) rotate(-13deg); }
+  43% { transform: translateY(103px) rotate(-15deg); }
+  78% { transform: translate(13px, 37px) rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gn .gn-lit .gn-vibe, .gn .gn-lit .gn-chart-wire { stroke: var(--sun); stroke-width: 5; }
+  .gn .gn-sounds .gn-lit { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--sun); }
+}

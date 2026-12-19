@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '6.0.0';
+  const VERSION = '6.1.0';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -216,7 +216,7 @@
     diagrams: DG,
     showLevel,
     chime,
-    closeSheet: () => {},
+    closeSheet: () => { goalAPI.stop(); stopTools(); },
     onCloseStage: () => { if (activeTab === 'jam') activeTab = 'song'; },
     selectCatalogSong,
   }) : null;
@@ -604,7 +604,7 @@
 
   function onboardingLang() {
     return `<section class="onb">
-      <img class="logo" src="icons/icon.svg" alt="">
+      <div class="g-welcome" aria-hidden="true"><img class="logo" src="icons/icon.svg" alt=""></div>
       <h1>Ukulele Master</h1>
       <p class="lead">Choose your language · Escolha o idioma</p>
       <div class="col">

@@ -1,0 +1,88 @@
+/* The four island games share one round meter and a persistent star wallet. */
+.games-resume { margin-top: 12px; width: 100%; }
+.game-island.ap-card { padding: 14px 12px 2px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.game-island-title, .game-extras { display: flex; align-items: center; justify-content: space-between; padding-inline: 4px; }
+.game-island-title .eyebrow { margin-bottom: 3px; }
+.game-island-title h2 { font-size: clamp(1.35rem, 4vw, 1.85rem); }
+.game-island .ap-node:focus-visible { outline: 3px solid var(--sun); outline-offset: -3px; }
+.game-trail { margin-top: 14px; display: flex; align-items: center; position: relative; height: clamp(200px, 34vw, 300px); background: var(--leaf-soft) url(../art/garden.webp) center/cover; border-radius: 16px; }
+.game-trail svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--raised); stroke-dasharray: 5 7; stroke-linecap: round; stroke-width: 3; }
+.game-stop { flex: 1; min-width: 0; min-height: 54px; background: none; padding: 0; border: none; display: grid; justify-items: center; gap: 7px; position: relative; top: -9%; }
+.game-stop:nth-of-type(even) { top: 19%; }
+.game-stop span { position: relative; display: grid; place-items: center; width: clamp(46px, 9vw, 68px); aspect-ratio: 1; font-size: clamp(1.4rem, 4vw, 2rem); border-radius: 50%; background: var(--raised); border: 3px solid var(--board); box-shadow: 0 4px var(--line-d); }
+.game-stop.current span { background: var(--sun-soft); border-color: var(--sun); box-shadow: 0 4px var(--sun), 0 0 0 4px var(--card); }
+.game-stop.done i { font: 900 14px/1.4 var(--body); background: var(--leaf-soft); border: 1px solid var(--leaf); padding-inline: 4px; position: absolute; top: -5px; right: -6px; border-radius: 50%; }
+.game-stop b { padding: 3px 5px; border-radius: 10px; background: var(--raised); line-height: 1.15; font-size: clamp(.7rem, 2.9vw, .86rem); max-width: 98%; overflow-wrap: anywhere; }
+.game-extras .link-btn { min-height: 44px; }
+.game-title.v2-bar { border: 0; padding: 0; }
+.game-title .v2-steppers { display: grid; grid-template-columns: 44px 1fr 44px; width: 100%; }
+.game-title h2 { grid-column: 2; grid-row: 1; }
+.game-title .link-btn { font-size: 1.7rem; border-radius: 50%; background: var(--card); padding: 0; align-items: center; justify-content: center; line-height: 1; }
+.game-title h2 + .link-btn { grid-column: 3; grid-row: 1; }
+.stage-kidgame { width: 100%; max-width: 690px; margin-inline: auto; }
+.game-header, .game-links { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.game-header { font-size: .84rem; font-weight: 850; border-bottom: 1px solid var(--line); }
+.game-total { background: var(--sun-soft); padding: 6px 15px; border-radius: 99px; font-variant-numeric: tabular-nums; }
+.stage-kidgame .link-btn { min-height: 44px; min-width: 44px; }
+.stage-kidgame .stage-body { padding: 6px 2px; text-align: center; }
+.game-scene { margin: auto 0; width: 100%; }
+.game-scene h2, .game-trophy h2 { font-size: clamp(1.45rem, 3.4vw, 2.15rem); }
+.game-meter { width: min(75%, 310px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 16px auto 4px; }
+.game-meter i { height: 9px; background: var(--line); border-radius: 20px; }
+.game-meter .done { background: var(--leaf); }
+.game-meter .current { background: var(--sun); }
+.game-count { color: var(--soft); font-size: .88rem; }
+.game-panel { margin: 14px 2px 12px; padding: clamp(12px, 2.4dvh, 26px) clamp(12px, 4vw, 38px); border: 1px solid var(--line); border-radius: 28px; background: var(--card); box-shadow: var(--shadow); }
+.game-target { display: grid; gap: 4px; font-weight: 800; line-height: 1.22; text-wrap: balance; }
+.game-target strong { font: 800 clamp(1.2rem, 2.5vw, 1.65rem)/1.16 var(--disp); }
+.game-neck .sticker-board { height: clamp(125px, 23dvh, 245px); max-height: none; max-width: 100%; }
+.game-neck .st-dot { animation: none; }
+.is-resting .game-panel { background: var(--coral-soft); border-color: var(--coral); }
+.is-resting .game-neck { opacity: .5; }
+.game-next { font-size: .89rem; font-weight: 750; color: var(--soft); }
+.stage-kidgame .lvl { margin: 12px auto 0; max-width: 390px; }
+#v2-kid-fb { min-height: 1.3em; margin: 5px auto 0; font-weight: 750; }
+.game-actions { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
+.game-actions .btn { padding-inline: 6px; min-height: 50px; }
+.stage-kidgame button:disabled { opacity: .45; cursor: default; }
+.game-links .link-btn { font-size: .84rem; padding-inline: 3px; }
+.stage-kidgame .echo-pads { padding: 5px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(8px, 2dvh, 22px) 0; }
+.stage-kidgame .echo-pad { min-width: 0; padding: 10px 2px; gap: 4px; min-height: clamp(88px, 16dvh, 154px); border-width: 1px; box-shadow: 0 4px var(--line); background: var(--raised); }
+.stage-kidgame .echo-pad.glow { transform: none; background: var(--sun-soft); box-shadow: 0 4px var(--sun); border: 2px solid var(--sun); }
+.stage-kidgame .echo-pad.ok { background: var(--leaf-soft); box-shadow: 0 4px var(--leaf); }
+.stage-kidgame .echo-pad b { font-size: clamp(1.3rem, 4vw, 2rem); }
+.stage-kidgame .echo-pad span { font-weight: 800; font-size: .9rem; }
+.echo-pad svg { width: clamp(26px, 5dvh, 48px); color: var(--line-d); transform-origin: 50% 18%; }
+.echo-pad.glow svg { color: var(--coral); }
+.echo-pad.ok svg { color: var(--leaf); }
+.echo-pad:active { translate: 0 3px; }
+.game-locator { display: flex; gap: 14px; align-items: center; justify-content: center; text-align: left; line-height: 1.35; font-size: .9rem; }
+.game-locator small { color: var(--soft); display: block; }
+.game-locator svg { width: 26%; max-width: 108px; stroke: var(--line-d); stroke-width: 2; stroke-linecap: round; }
+.game-locator .current { stroke: var(--coral); stroke-width: 6; }
+.game-trophy { margin: auto 0 12px; display: grid; justify-items: center; gap: 6px; }
+.game-banner { width: 100%; display: grid; place-items: center; border-radius: 24px; background: var(--sun-soft) url(../art/garden.webp) center / cover; padding: clamp(10px, 2dvh, 26px); margin-bottom: 8px; }
+.game-trophy p { margin: 0; color: var(--soft); }
+.game-medal { position: relative; display: grid; place-items: center; font-size: clamp(36px, 7dvh, 64px); line-height: 1; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--sun-soft); border: 2px dashed var(--sun); margin-bottom: 6px; }
+.game-medal b { font: 800 1rem var(--body); background: var(--sea-soft); border: 2px solid var(--card); border-radius: 100px; padding: 4px 8px; position: absolute; right: -8px; bottom: 0; }
+.game-flight { position: fixed; pointer-events: none; z-index: 2; }
+.game-list { display: grid; gap: 7px; margin: 0 auto auto; width: min(100%, 440px); }
+.game-list button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 16px; text-align: left; font-size: .94rem; background: var(--card); border: 1px solid var(--line-d); border-radius: 16px; min-height: 48px; }
+.game-list span { font-weight: 900; font-size: 1.2rem; }
+.game-list .just-won { background: var(--leaf-soft); border-color: var(--leaf); }
+@media (prefers-reduced-motion: no-preference) {
+  .echo-pad.glow svg { animation: game-bell .7s ease-out; }
+  @keyframes game-bell { 20% { transform: rotate(18deg); } 50% { transform: rotate(-16deg); } 72% { transform: rotate(7deg); } }
+}
+@media (max-height: 745px) {
+  .game-banner { margin-bottom: 0; padding: 5px; }
+  .game-scene h2, .game-trophy h2 { font-size: 1.25rem; }
+  .game-meter { margin-top: 7px; }
+  .game-panel { padding: 9px; margin: 6px 2px; }
+  .game-neck .sticker-board { height: 19dvh; }
+  .stage-kidgame .echo-pad { min-height: 78px; padding: 4px 0; gap: 0; }
+  .game-trophy { gap: 3px; margin-bottom: 4px; }
+  .game-medal { font-size: 32px; }
+  .game-list { gap: 4px; }
+  .game-list button { padding: 4px 9px; min-height: 44px; }
+}

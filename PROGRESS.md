@@ -11,6 +11,63 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-19 — Release 6.1.0 for Edu’s solo run (Codex)
+- Package five illustrated six-lesson paths, both offline vocal tempos, synchronized lyrics, microphone fixes and mini-game progression for production via main. Previous production and remote main matched 1fafdfe.
+- All 17 release suites passed locally including Chromium offline, WebKit, listening, smoke, profile isolation and family sync. Reviewed phone, desktop and dark screenshots. Staged diff and JavaScript syntax checks passed.
+- Verify the production commit and all 29 changed browser assets after push. [Solo testing](https://app.notion.com/p/43beeae1044a8161abeaec4d0be6e098) still needs Edu’s real ukulele, singing and device checks.
+
+## 2026-12-19 — Style A across all five songs (Codex)
+- Replaced the ten converted guides with direct Eleven Music vocals in Edu’s preferred style. Sapo opens with A. The other performances vary in singer and melody. Aligned both tempos from each take and exported full mixes to ~/Music/Ukulele Master/Cantigas - A. See [production notes](docs/cantigas.md).
+- Passed smoke, Chromium offline and WebKit playback tests, independent transcription review and mix peak checks. Earlier takes with incorrect openings were discarded. Some pronunciation and melody differences still need Edu’s ear.
+- Local only. Used 7,436 of 7,500 approved credits cumulatively. No further generation. Revoke the temporary key and review the preview before release.
+
+## 2026-12-19 — Three Sapo Cururu voice auditions (Codex)
+- Generated three direct Eleven Music v2.5 performances of the same opening words after the converted vocals sounded artificial. Local files in `~/Music/Ukulele Master/Sapo Cururu - Voice auditions/`. No course audio replaced.
+- Verified 5.000 seconds and −17.1 LUFS for each. Checked pitch and Portuguese transcription. Phrasing and melody vary. Await Edu’s A/B/C preference before matching the course melody and testing consistency across songs.
+
+## 2026-12-19 — ElevenLabs singing guides for all five songs (Codex)
+- Converted ten generated vocals using Jessica in ElevenLabs singing mode. Kept both tempos offline, normalized levels and moved future source builds to a temporary directory. Used 4,261 of 7,500 authorized credits including one rejected high take. No learner recordings or deployment.
+- Passed Chromium offline, WebKit, smoke, staged score rebuild, lint and diff checks. All ten mixes stayed below clipping. Timing matched and both tempos used the same register per song.
+- [Solo review](https://app.notion.com/p/43beeae1044a8161abeaec4d0be6e098) awaits Edu’s listening check for Portuguese articulation, especially “ô maninha”. Revoke the temporary ElevenLabs key after the run.
+
+## 2026-12-19 — Four more illustrated sing-alongs (Codex)
+- Added Sapo Cururu, Pombinha Branca, Marcha Soldado and Samba Lelê to the six-lesson garden. Each has artwork, practice excerpts, full Portuguese lyrics, two offline sung guides and resumable progress. [Sources and rebuild steps](docs/cantigas.md).
+- Passed Chromium offline and WebKit course tests, pilot, mini-games, smoke, profile, sync, session, API and listening suites. Checked phone screenshots, pitches, mix peaks and local transcription.
+- Local only. [Edu’s solo review](https://app.notion.com/p/43beeae1044a8161abeaec4d0be6e098) still needs real playing and a listening check for pronunciation, melody and timing, especially “ô maninha”.
+
+## 2026-12-19 — Sing Borboletinha together (Codex)
+- Added the complete traditional words from Edu’s local sheet, offline synthetic Portuguese singing at 90 and 120 BPM, 2/4 syllable and chord cues, excerpts, two phrases and the continuous finale. See [score sources and test](docs/borboletinha-pilot.md).
+- Passed smoke, garden, Chromium offline and WebKit sing-along tests, syntax and diff checks. Measured all 44 pitches at each speed and checked mix peaks. Local transcription caught some vowel differences. No paid service, uploaded audio or deployment.
+- [Solo review](https://app.notion.com/p/43beeae1044a8161abeaec4d0be6e098) awaits Edu singing with lesson 6 to judge pronunciation, balance, pickup and ending. Mic scores chord order and count only.
+
+## 2026-12-19 — Teaching review and microphone evidence (Codex)
+- Isolated mini-game previews from scoring, retained both phrase results in either order, labelled prior, skipped, manual, mixed and mic progress, clarified fretted pitches and restored song facts and grooves.
+- Garden, mini-game, smoke, V2 UI, listening, syntax and diff checks passed. Inspected the completed phone map. Local only. Next Edu checks C7 and speaker bleed on real instruments.
+
+## 2026-12-19 — Borboletinha garden and mini-games (Codex)
+- Built the local [six-lesson pilot](docs/borboletinha-pilot.md) with original garden art, animated hand and strings, shared playback and mic targets, a visible path, optional local Portuguese tuning cues and a real ending. Reworked mini-game prompts, earned stars and continuation after Edu’s solo walkthrough.
+- Passed garden and game browser tests, existing smoke, profiles, learners, logging, tuner, setup, V2, sync, audio and API suites. Reviewed phone and desktop screenshots, Chromium offline reload, Chromium and WebKit playback and simulated 17-level saves. Syntax and diff checks passed.
+- Local only. [Song test](https://app.notion.com/p/43beeae1044a8161abeaec4d0be6e098) and [game test](https://app.notion.com/p/43beeae1044a817d8bbdddd61e77e6d4) await Edu’s solo check on both ukes, Mac and S23. Start with C7, then verify the sung pickup, ending and tuner voice. Song checks assess attack order and count. Timing remains provisional.
+
+## 2026-12-19 — Song map discovery (Codex)
+- Added Scrawl 60 to the [pilot](docs/borboletinha-pilot.md). Show the route at start, resume and reward so learners can see their progress without opening the plan.
+- Reviewed the contact sheet and six frames, traced map rendering and completion copy, and ran git diff --check. No runtime change. Next validate a full solo journey without opening the song menu, including resume and finish.
+
+## 2026-12-19 — Mini-game rewards and continuation feedback (Codex)
+- Reviewed Scrawls 47, 49, 52, 54, 56 and 58. [Follow-up](https://app.notion.com/p/43beeae1044a817d8bbdddd61e77e6d4) covers bilingual string hints, visible round progress, star destination and continuing to the next eligible game.
+- Isolated local headless Chromium at 1280×820 reproduced clipped G/A edges, four taps earning one self-reported star and a fresh 0/4 on replay. The song shortcut always opens Echo. Mixed input can be marked mic after one recognized sound.
+- Feedback only. Next test a local collect-and-continue flow through all four games and a final summary. Both-instrument C7 strums still unverified.
+
+## 2026-12-19 — Borboletinha pilot and microphone checks (Codex)
+- Reconciled Gemini Orchestrator Neon, Sonnet 5.5 and GPT reviews in the [pilot](docs/borboletinha-pilot.md). Confirmed the tuner accepts open strings in any order, so the six-lesson proposal reuses those plucks and makes the warm-up optional. Separate sing-along from graded accompaniment.
+- Node synthetic harness reproduced 12/12 wrong-chord credit, open-string false positives and repeated-bar stall. Alternating-chord control passed. No runtime edits, real-instrument verification or deployment.
+- Next check the opening and ending against the marked syllables before mapping timed events. Preserve current history and keep the other songs on hold.
+
+## 2026-12-19 — Borboletinha teaching pilot (Codex GPT-6.3 Astra)
+- [Six-lesson proposal and reuse criteria](docs/borboletinha-pilot.md) from 13 solo Scrawls and the [walk task](https://app.notion.com/p/43beeae1044a8161abeaec4d0be6e098). Gemini Orchestrator Neon asked to review independently.
+- Compared both local course PDFs with the song catalogue, lesson builder, mic targets and completion flow. The sheets establish one-finger chord cues, not exact timings. Current pulse accepts either song chord and completion routes back to rehearsal.
+- Planning only. No runtime changes or deployment. Next validate the phrase timing and ending with Edu, reconcile review, then test locally before extracting a process for his selected songs.
+
 ## 2026-12-18 — Fix chord & kid-game sound recognition on real ukuleles (C7, Fadd9, F, C, G) (Antigravity / Gemini)
 - **Bug report (Scrawl `scrawl-1797626651445-e3a-10`):** On Theo's `Wake-Up Caterpillar Finger` (`C7`), real strums on both ukuleles were rejected (`Ignored 67 other sound(s) — strum C7 clearly.`).
 - **Root causes (reproduced in Node & Headless Chromium on real CC0 ukulele samples):**

@@ -1,0 +1,208 @@
+/* The painted landscape and trail use a constant daylight palette. */
+:root {
+  --garden-forest:#123f35; --garden-pine:#155b46; --garden-ivory:#fff9e5;
+  --garden-gold:#ffc953; --garden-clay:#bc4728; --garden-bark:#43271e;
+  --garden-route:#fff6be; --garden-soil:#8d642e; --garden-glass:#fffef1f5;
+}
+main:has(> .garden) {max-width:1000px; overflow-y:auto; scrollbar-width:thin}
+.garden {display:flex; flex-direction:column; width:100%; margin:auto; gap:clamp(8px,1.6vh,20px); padding:12px 0 14px; color:var(--ink); container-type:inline-size}
+.garden h1,.garden h2,.garden p {margin:0; text-wrap:balance}
+.garden h1 {font:800 clamp(29px,5cqw,48px)/1.08 var(--disp); letter-spacing:-.04em}
+.garden h2 {font:750 clamp(21px,3cqw,29px)/1.13 var(--disp);letter-spacing:-.025em}
+.garden small {color:var(--soft);font:850 12px/1.35 var(--body); letter-spacing:.085em;text-transform:uppercase}
+.garden button,.garden-voice {cursor:pointer;font:800 15px var(--body);border:0;min-height:44px;transition:background .18s,box-shadow .18s}
+.garden button:focus-visible,.garden-voice:focus-visible {outline:3px solid var(--coral);outline-offset:3px}
+.garden header,.g-invite,.g-tools,.g-caption,.g-actions,.g-links {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.garden header {padding:0 5px}
+.garden header small,.g-invite small {display:block;margin-bottom:4px}
+.g-stars {border:1px solid var(--line-d);border-radius:30px;background:var(--card);font:800 21px var(--disp);padding:5px 16px;display:flex;gap:7px;align-items:center}
+.g-stars i {font:26px var(--body);color:var(--garden-gold);text-shadow:0 1px 1px var(--garden-soil)}
+.g-meadow {position:relative;background:var(--leaf-soft) url(../art/garden.webp) center/cover;isolation:isolate;overflow:hidden;border-radius:30px;height:clamp(270px,49vh,490px);box-shadow:var(--shadow)}
+.route,.g-trail {position:absolute;inset:0;width:100%;height:100%}
+.route.tall {display:none}
+.g-trail {fill:none;stroke-linecap:round;filter:drop-shadow(0 2px 1px #59350c45)}
+.g-trail path:first-child {stroke:var(--garden-route);stroke-width:14px}
+.g-trail path+path {stroke:var(--garden-soil);stroke-width:2.8px;stroke-dasharray:3 8}
+.g-stop {position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:94px;height:48px;padding:0;background:none;color:var(--garden-bark)}
+.g-stop b {display:grid;place-items:center;font:850 clamp(19px,2.5cqw,25px) var(--disp);width:49px;height:49px;border-radius:50%;background:var(--garden-ivory);border:3px solid var(--garden-glass);box-shadow:0 4px 0 var(--garden-soil),0 6px 10px #41261040;transition:transform .2s}
+.g-stop span {position:absolute;top:calc(100% + 6px);background:var(--garden-glass);border-radius:20px;font-size:13px;white-space:nowrap;padding:3px 11px;box-shadow:0 2px 5px #43271e24}
+.g-stop.here b {background:var(--garden-clay);color:var(--garden-ivory);box-shadow:0 0 0 5px #fff6,0 4px 0 var(--garden-bark)}
+.g-stop.passed b,.g-stop.here span {background:var(--garden-forest);color:var(--garden-ivory)}
+.g-stop em {position:absolute;left:65%;top:0;padding:3px 6px;border:1px solid var(--garden-soil);border-radius:12px;background:var(--garden-ivory);color:var(--garden-bark);font:800 11px/1.2 var(--body);white-space:nowrap}
+.tall .g-stop:is([data-i="1"],[data-i="2"],[data-i="5"]) em,.wide .g-stop[data-i="5"] em {left:auto;right:65%}
+.g-stop:hover b {transform:translateY(-3px)}
+.g-guide {position:absolute;transform:translate(-50%,-120%);pointer-events:none;animation:flight .85s ease-out both}
+.flutter {display:block;width:52px;color:var(--garden-bark);filter:drop-shadow(0 2px 1px #fff9)}
+.g-guide .flutter {animation:hoverwing 3.3s ease-in-out infinite}
+@keyframes flight {from {left:var(--from-x);top:var(--from-y)}}
+@keyframes hoverwing {50% {transform:translateY(-5px) rotate(-8deg) scaleX(.83)}}
+.g-invite {padding:18px 22px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.garden .g-main {display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--garden-pine);color:var(--garden-ivory);border-radius:17px;min-height:54px;padding:10px 26px;font-size:17px;box-shadow:0 4px var(--garden-forest)}
+.garden .g-main:hover {background:var(--garden-forest)}
+.garden .g-main:active {transform:translateY(2px);box-shadow:0 2px var(--garden-forest)}
+.g-links,.g-actions {justify-content:center;gap:18px}
+.g-link,.garden-voice {background:transparent;color:var(--ink);padding:4px 9px;text-decoration:underline;text-decoration-color:var(--line-d);text-underline-offset:4px}
+.g-link:hover {color:var(--sea)}
+.g-in-plan {gap:8px}
+.g-in-plan .g-meadow {height:330px}
+.garden-voice {align-self:center;border-radius:15px;display:flex;align-items:center;gap:6px}
+.garden-voice[aria-pressed=true] {background:var(--sea-soft)}
+.g-lesson {max-width:820px;gap:clamp(6px,1.2vh,16px);padding-top:4px}
+.g-tools small {text-align:center}
+.g-phases {display:flex;align-items:center;background:var(--card);padding:4px;border-radius:24px;border:1px solid var(--line)}
+.g-step {flex:1;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--soft);background:transparent;border-radius:20px}
+.g-step b {font:800 14px var(--disp);border:1px solid var(--line-d);border-radius:50%;width:23px;height:23px;display:grid;place-items:center}
+.g-step[aria-pressed=true] {background:var(--garden-forest);color:var(--garden-ivory)}
+.g-step[aria-pressed=true] b {background:var(--garden-gold);border-color:transparent;color:var(--garden-forest)}
+.g-intro {text-align:center;padding:6px 0}
+.g-intro p {color:var(--soft);font-size:clamp(14px,2cqw,17px);max-width:650px;margin:6px auto 0}
+.g-board {background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:24px;padding:12px 18px 16px}
+.g-caption {min-height:38px}
+.g-caption strong {font:750 19px var(--disp)}
+.g-caption small {letter-spacing:.03em;font-size:11px}
+.g-ribbon {display:flex;gap:6px;margin:8px auto 0;max-width:670px;justify-content:center}
+.g-beat {display:grid;place-items:center;flex:1;max-width:105px;font-size:13px;font-weight:850;border:1px solid var(--line);border-radius:13px;background:var(--bg);padding:5px 0}
+.g-beat b {font:900 23px/1.14 var(--body)}
+.g-beat.Fadd9 {background:var(--leaf-soft)}
+.g-beat.C7 {background:var(--sun-soft)}
+.g-beat.rest {border-style:dashed;color:var(--soft);background:transparent}
+.g-beat.now {box-shadow:inset 0 0 0 2px var(--coral);border-color:var(--coral)}
+.g-beat.hit:not(.rest) {background:var(--garden-pine);color:var(--garden-ivory)}
+.g-status {font-weight:800;min-height:24px;text-align:center}
+.g-actions .g-main {flex:1;max-width:460px}
+.g-actions {padding-bottom:6px}
+.g-words {display:flex;justify-content:space-evenly;align-items:center;font:700 clamp(14px,2.9cqw,22px) var(--disp);margin:22px 0 12px}
+.g-words span {position:relative}
+.g-words .singing {text-decoration:underline;text-decoration-color:var(--coral);text-underline-offset:4px}
+.g-words svg {position:absolute;bottom:95%;left:50%;width:30px;transform:translateX(-50%)}
+@container (max-width:590px) {
+  .route.wide {display:none}
+  .route.tall {display:block}
+  .g-meadow,.g-in-plan .g-meadow {height:clamp(350px,50dvh,490px);background-image:url(../art/garden-phone.webp);border-radius:22px}
+  .g-stop b {width:42px;height:42px}
+  .g-stop span {top:95%;font-size:12px}
+  .g-guide .flutter {width:43px}
+  .g-invite {flex-direction:column;align-items:stretch;padding:12px 14px 15px;gap:10px}
+  .g-invite h2 {font-size:20px}
+  .g-invite small {font-size:10px}
+  .g-links,.g-actions {gap:4px;flex-wrap:wrap}
+  .garden .g-main {min-height:45px;font-size:15px;padding:8px 14px}
+  .garden .g-link,.garden .g-step {font-size:13px;gap:4px;padding:2px 5px}
+  .g-step b {width:18px;height:18px;font-size:12px}
+  .g-board {padding:6px 7px 9px;border-radius:17px}
+  .g-caption {padding:0 5px;gap:4px}
+  .g-caption strong {font-size:15px}
+  .g-caption small {font-size:9px}
+  .g-ribbon {gap:3px}
+  .g-beat {font-size:10px;border-radius:8px;padding:5px 0}
+  .g-beat b {font-size:18px}
+  .g-status {font-size:14px}
+  .g-words {font-size:clamp(11px,3.45cqw,15px)}
+}
+@media (max-height:760px) {
+  .garden {gap:5px;padding:4px 0 8px}
+  .g-lesson h1 {font-size:26px}
+  .g-intro {padding:0}
+  .g-intro p {margin-top:3px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .garden *, .garden button {animation:none!important;transition:none!important}
+}
+/* The learner avatar already opens the picker. Give the song its full title. */
+body:has(.garden, .garden-tuning, .stage-kidgame) #profile {display:none}
+body:has(.garden, .garden-tuning, .stage-kidgame) .top {max-width:1000px}
+body:has(.garden, .garden-tuning, .stage-kidgame) :is(.top-av-btn,.top-ic,#lang) {width:44px;height:44px}
+body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
+@media (max-width:500px) {
+  body:has(.garden,.stage-kidgame) .meta {gap:2px}
+  body:has(.garden,.stage-kidgame) .song-pill-txt {flex-direction:row;align-items:center}
+  body:has(.garden,.stage-kidgame) .song-pill-txt b {font-size:13px}
+  body:has(.garden,.stage-kidgame) #top-song-days {display:none}
+}
+.gn[data-hand=true] .gn-wrist {transform:translateY(33px) rotate(-4deg)}
+.g-progress {height:6px;overflow:hidden;border-radius:10px;background:var(--line);width:min(100%,420px);margin:auto}
+.g-progress i {display:block;height:100%;background:var(--sea);transform-origin:left;transform:scaleX(0)}
+.g-lesson .g-tools button,.garden-voice {min-width:44px}
+.g-step:disabled {opacity:.7}
+.onb:has(.g-welcome) {width:100%;max-width:640px}
+.g-welcome {width:100%;height:clamp(165px,29vh,300px);border-radius:32px;background:url(../art/garden.webp) center/cover;display:grid;place-items:center;box-shadow:var(--shadow)}
+.g-welcome .logo {border:5px solid var(--garden-ivory)}
+.onb:has(.g-welcome) .col {max-width:390px}
+.stage-setup:has(.g-feature) {overflow:auto;justify-content:safe center;padding-block:8px}
+.g-feature {flex:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,var(--garden-forest),#103e34cc 35%,transparent 84%),url(../art/garden.webp) center 58%/cover;color:var(--garden-ivory);border:0;border-radius:22px;padding:16px 20px;box-shadow:var(--shadow);text-align:left;font:750 14px/1.4 var(--body)}
+.g-feature small {text-transform:uppercase;letter-spacing:.08em;font-weight:900;color:var(--garden-route)}
+.g-feature b {display:block;font:800 30px/1.2 var(--disp);margin:3px 0}
+.g-feature i {display:grid;place-items:center;color:var(--garden-forest);background:var(--garden-ivory);font:850 24px var(--body);border-radius:50%;width:46px;height:46px}
+@media(max-height:790px) {.g-feature {padding:9px 16px}.g-feature b {font-size:23px}}
+@media(min-width:800px) and (max-height:900px) {
+  .g-lesson {gap:7px;padding-block:2px 8px}
+  .g-lesson h1 {font-size:34px}
+  .g-lesson .gn-view {grid-template-rows:clamp(122px,18vh,164px)}
+  .g-lesson .gn-chart {max-height:clamp(122px,18vh,164px)}
+  .g-lesson .gn-layout {padding-block:26px}
+}
+@media(min-width:800px) and (max-height:760px) {
+  .g-lesson {gap:3px}
+  .g-lesson h1 {font-size:26px}
+  .g-board {padding:5px 14px 8px}
+  .g-words {margin:15px 0 5px}
+}
+
+.g-controls {display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.g-controls .g-status {min-height:0}
+.g-voice {min-height:44px;border-radius:24px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:800 14px var(--body);padding:6px 14px}
+.g-voice[aria-pressed=true] {background:var(--garden-forest);color:var(--garden-ivory)}
+.g-karaoke .g-words {display:block;margin:0 0 6px;padding:25px 0 9px;border-bottom:1px solid var(--line);text-align:center}
+.g-line {font:750 clamp(22px,6.8cqw,39px)/1.28 var(--disp);letter-spacing:-.025em;white-space:nowrap}
+.g-line span {display:inline-block;white-space:pre}
+.g-line .Fadd9,.g-line .C7 {text-decoration:underline 3px var(--sea);text-underline-offset:4px}
+.g-line .C7 {text-decoration-color:var(--garden-gold)}
+.g-line .singing {background:var(--garden-gold);color:var(--garden-bark);border-radius:6px;box-shadow:0 0 0 2px var(--garden-gold);text-decoration:none}
+.g-line .flutter {width:29px;bottom:94%}
+.g-next {color:var(--soft);font:700 clamp(14px,3.7cqw,18px)/1.3 var(--body);margin-top:8px}
+.g-karaoke .g-intro p {max-width:100%}
+.g-karaoke .g-caption {min-height:32px}
+.g-lyrics,.show-lyrics .gn {display:none}
+.show-lyrics .g-lyrics {display:grid;gap:1px;font:700 clamp(14px,3.85cqw,18px)/1.17 var(--body);color:var(--soft);max-width:440px;margin:auto}
+.g-lyrics div {display:flex;align-items:center;justify-content:space-between;padding:1px 12px;border-radius:12px}
+.g-lyrics b {font:850 12px/1.4 var(--body);min-width:52px;text-align:center;border-radius:9px;background:var(--leaf-soft);color:var(--ink)}
+.g-lyrics b.C7 {background:var(--sun-soft)}
+.g-lyrics .current {color:var(--garden-ivory);background:var(--garden-forest)}
+.g-karaoke .g-controls {font-size:14px;gap:6px}
+@media(max-width:600px),(max-height:850px) {
+  .g-karaoke {gap:4px}
+  .g-karaoke .g-intro {padding:0}
+  .g-karaoke .g-intro h1 {font-size:25px}
+  .g-karaoke .g-words {padding:23px 0 5px}
+  .g-karaoke .g-intro p {font-size:14px}
+  .g-karaoke .g-board {padding-block:6px}
+  .g-controls {gap:6px}
+}
+
+.g-library {flex:none;text-align:left;padding:4px 0 8px}
+.g-library h2,.g-library p {margin:0 0 4px}
+.g-library p {color:var(--soft);font-size:14px}
+.g-library>div {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}
+.g-library .course-tile {grid-column:span 2;display:flex;justify-content:flex-start;align-items:end;min-width:0;min-height:135px;border:0;border-radius:19px;box-shadow:var(--shadow);padding:12px;text-align:left;background:linear-gradient(0deg,#14221fe8,transparent 75%),var(--cover) center/cover;color:#fff}
+.g-library .course-tile:nth-child(-n+2){grid-column:span 3}
+.g-library .course-tile b {display:block;font:800 clamp(17px,2.1vw,23px)/1.08 var(--disp);text-shadow:0 1px 4px #182521;margin:0 0 4px}
+.g-library .course-tile small {font:800 12px var(--body);color:#fff6cc;letter-spacing:.04em}
+.g-library .course-tile:hover {box-shadow:0 0 0 3px var(--sea)}
+.g-lyrics {position:relative;max-height:190px;overflow:auto;scrollbar-width:thin}
+.g-lyrics div {gap:4px;padding-inline:7px}
+.g-lyrics div span {flex:1;text-align:left}
+.g-lyrics b {min-width:42px;padding-inline:3px}
+.g-line.long {font-size:clamp(16px,5.1cqw,31px)}
+.g-mascot {text-align:center;font-size:38px;line-height:1.2}
+.g-line .g-mascot {position:absolute;left:50%;transform:translateX(-50%);font-size:21px}
+.g-meadow[data-art="sapo"] {background-position:90% 80%}
+.g-meadow[data-art="marcha"] {background-position:10% 84%}
+.g-meadow[data-art="pombinha"] {background-position:85% 15%}
+.g-meadow[data-art="samba"] {background-position:88% 74%}
+@media(max-width:600px){
+  .g-library>div {grid-template-columns:1fr 1fr;gap:8px}
+  .g-library .course-tile,.g-library .course-tile:nth-child(-n+2) {grid-column:span 1;min-height:101px;padding:10px}
+  .g-library .course-tile:first-child {grid-column:span 2;min-height:88px}
+  .g-lyrics div {font-size:13px}
+  .g-karaoke .g-controls .g-status {font-size:12px}
+}

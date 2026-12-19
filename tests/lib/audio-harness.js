@@ -49,7 +49,11 @@ function feed(samples, onFrame) {
     const tbuf = samples.subarray(end - N1, end);
     const mag1 = fftMag(tbuf, N1);
     const t = ((end - N2) / SR) * 1000;
-    onFrame(an.frame(tbuf, mag1, t, () => DSP.chroma(fftMag(samples.subarray(end - N2, end), N2), SR, N2)));
+    let mag;
+    onFrame(an.frame(tbuf, mag1, t, (maxHz) => {
+      if (!mag) mag = fftMag(samples.subarray(end - N2, end), N2);
+      return DSP.chroma(maxHz ? mag.subarray(0, Math.ceil(maxHz * N2 / SR)) : mag, SR, N2);
+    }));
   }
 }
 function runCheck(spec, samples) {

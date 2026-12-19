@@ -3,10 +3,31 @@
   const U = window.UKE;
 
   const Mic = {
-    stream: null, timer: null, rec: null, chunks: [],
+    stream: null, timer: null, rec: null, chunks: [], request: 0, opening: false,
     async start(onFrame, record) {
+      if (this.stream) this.stop();
+      const request = ++this.request;
       const ctx = Snd.ensure();
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      this.opening = true;
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      } catch (err) {
+        if (request !== this.request) return;
+        throw err;
+      } finally {
+        if (request === this.request) this.opening = false;
+      }
+      // Permission may arrive after Back, Stop or a second attempt.
+      if (request !== this.request) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.stream = stream;
+      try { this.listen(ctx, onFrame, record); }
+      catch (err) { this.stop(); throw err; }
+    },
+    listen(ctx, onFrame, record) {
       const src = ctx.createMediaStreamSource(this.stream);
       const a1 = ctx.createAnalyser(); a1.fftSize = 2048; a1.smoothingTimeConstant = 0;
       const a2 = ctx.createAnalyser(); a2.fftSize = 8192; a2.smoothingTimeConstant = 0;
@@ -17,43 +38,51 @@
       const db2 = new Float32Array(a2.frequencyBinCount), mag2 = new Float32Array(a2.frequencyBinCount);
       const an = new DSP.FrameAnalyzer(sr, a1.fftSize);
       const t0 = performance.now();
-      const chroma = () => {
-        a2.getFloatFrequencyData(db2);
-        for (let k = 0; k < mag2.length; k++) mag2[k] = Math.pow(10, db2[k] / 20);
-        return DSP.chroma(mag2, sr, a2.fftSize);
+      let readSpectrum = false;
+      const chroma = (maxHz) => {
+        if (!readSpectrum) {
+          a2.getFloatFrequencyData(db2);
+          for (let k = 0; k < mag2.length; k++) mag2[k] = Math.pow(10, db2[k] / 20);
+          readSpectrum = true;
+        }
+        return DSP.chroma(maxHz ? mag2.subarray(0, Math.ceil(maxHz * a2.fftSize / sr)) : mag2, sr, a2.fftSize);
       };
       this.timer = setInterval(() => {
+        readSpectrum = false;
         a1.getFloatTimeDomainData(tbuf);
         a1.getFloatFrequencyData(db1);
         for (let k = an.k0; k <= an.k1; k++) mag1[k] = Math.pow(10, db1[k] / 20);
         onFrame(an.frame(tbuf, mag1, performance.now() - t0, chroma));
       }, 30);
-      this.chunks = [];
+      const chunks = this.chunks = [];
       if (record && window.MediaRecorder) {
         try {
           this.rec = new MediaRecorder(this.stream);
-          this.rec.ondataavailable = (e) => e.data.size && this.chunks.push(e.data);
+          this.rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
           this.rec.start();
         } catch (e) { this.rec = null; }
       }
     },
     /* Stops listening; resolves with the recorded audio Blob (or null). */
     stop() {
+      this.request++; this.opening = false;
       clearInterval(this.timer); this.timer = null;
-      return new Promise((res) => {
-        const finish = (blob) => {
-          if (this.src) { try { this.src.disconnect(); } catch (e) {} this.src = null; }
-          if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
-          this.stream = null; this.rec = null;
-          res(blob);
-        };
-        if (this.rec && this.rec.state !== 'inactive') {
-          this.rec.onstop = () => finish(new Blob(this.chunks, { type: this.rec.mimeType || 'audio/webm' }));
-          this.rec.stop();
-        } else finish(null);
+      const { src, stream, rec, chunks } = this;
+      this.src = this.stream = this.rec = null;
+      this.chunks = [];
+      if (src) { try { src.disconnect(); } catch (e) {} }
+      // The recorder can finish after a new exercise starts. Release only this
+      // session's tracks and assemble only this session's audio.
+      const result = new Promise((res) => {
+        if (rec && rec.state !== 'inactive') {
+          rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }));
+          rec.stop();
+        } else res(null);
       });
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      return result;
     },
-    get on() { return !!this.timer; },
+    get on() { return this.opening || !!this.timer; },
   };
 
   /* A frame counts as "a note is sounding" only if it has a clear pitch and stands out from the room's background. */
@@ -218,9 +247,20 @@
      A sudden sound is only a candidate. It counts as a strum once the next tenth of a second confirms it:
      the sound must keep ringing (a tap or a click dies at once) and, when the exercise names its chords,
      it must contain that chord's notes (talking, counting aloud and room noise do not). */
-  function StrumCheck(n, even, chords) {
+  // Compare the requested chord to its closest beginner alternatives. A good fit
+  // against just one template can let all four open strings pass as a fretted chord.
+  const beginnerChords = ['C6', 'Fadd9', 'C7', 'C', 'F', 'Am', 'G'];
+  function StrumCheck(n, even, chords, target) {
     this.k = 'strum'; this.n = n; this.even = even; this.times = []; this.done = false; this.pass = false; this.stats = null;
-    this.cands = (chords || []).map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
+    this.target = target; this.last = null;
+    this.requireOpenG = target === 'C6' || target === 'Fadd9';
+    this.frettedG = target === 'Am' || target === 'F';
+    const ids = target ? [...new Set([target, ...beginnerChords, ...(chords || [])])] : (chords || []);
+    // Chroma cannot distinguish two voicings of C. Do not compare the target
+    // against an identical pitch-class set (that would force a permanent tie).
+    const signature = (id) => [...new Set(U.CHORDS[id].midi.map(U.pc))].sort().join(',');
+    this.cands = ids.filter((id) => !target || id === target || signature(id) !== signature(target))
+      .map((id) => ({ id, t: DSP.chordTemplate(U.CHORDS[id].midi), midi: U.CHORDS[id].midi }));
     this.pending = null; this.rejected = 0;
     this.trace = []; // why each candidate was or was not counted; read by the tests and handy when calibrating
   }
@@ -230,8 +270,15 @@
     // Strings keep ringing after the attack. A tap or a click vanishes at once; a long swell is not a strum either.
     const after = p.rms / p.n / p.peak, rings = after >= 0.25 && after <= 2.5;
     // With named chords: must match both chord shape (cosine) and chord pitch-class energy (rejects speech formants).
-    const m = this.cands.length ? matchChord(p.acc, this.cands, this.cands.length === 1 ? { minFit: STRUM_CHORD_MIN, minEnergy: 0.41 } : null) : null;
-    const match = m === null ? p.flat / p.n < 0.75 : m.ok;
+    const hasOpenG = p.openG / p.n >= 0.035;
+    const candidates = this.frettedG && !hasOpenG
+      ? this.cands.filter((c) => c.id !== 'C6' && c.id !== 'Fadd9')
+      : this.cands;
+    const m = candidates.length ? matchChord(p.acc, candidates, candidates.length === 1 ? { minFit: STRUM_CHORD_MIN, minEnergy: 0.41 } : null) : null;
+    this.last = m && m.ok ? m.id : null;
+    const targetMatch = !this.target || (m.id === this.target && m.diff >= 0.006 &&
+      (!this.requireOpenG || hasOpenG));
+    const match = m === null ? p.flat / p.n < 0.75 : m.ok && targetMatch;
     this.trace.push({ t: Math.round(p.t), fit: m === null ? null : +m.fit.toFixed(2), energy: m === null ? null : +m.energy.toFixed(2), after: +after.toFixed(2), ok: rings && match });
     if (this.trace.length > 80) this.trace.shift();
     if (!rings || !match) { this.rejected++; return; }
@@ -244,10 +291,13 @@
   };
   StrumCheck.prototype.feed = function (fr) {
     if (this.done) return;
-    if (fr.onset) { this.settle(); if (!this.done) this.pending = { t: fr.t, peak: fr.rms, acc: new Float32Array(12), n: 0, rms: 0, flat: 0 }; return; }
+    if (fr.onset) { this.settle(); if (!this.done) this.pending = { t: fr.t, peak: fr.rms, acc: new Float32Array(12), n: 0, rms: 0, flat: 0, openG: 0 }; return; }
     const p = this.pending;
     if (!p) return;
-    if (fr.t - p.t < 45) { p.peak = Math.max(p.peak, fr.rms); return; }
+    if (fr.t - p.t < (this.target ? 75 : 45)) { p.peak = Math.max(p.peak, fr.rms); return; }
+    // The C string's third harmonic (G5) can make Am sound like C6 or F like
+    // Fadd9. Require some G4 in the fundamental band as well as the full fit.
+    if (this.requireOpenG || this.frettedG) p.openG += fr.chroma(510)[U.pc(U.OPEN[0])];
     const c = fr.chroma();
     for (let i = 0; i < 12; i++) p.acc[i] += c[i];
     p.rms += fr.rms; p.flat += fr.flat || 0;
@@ -270,8 +320,9 @@
     if (!rings || !m || !m.ok || (this.cands.length > 1 && m.diff < 0.012)) { this.rejected++; return; }
     const best = m.id;
     this.last = best;
-    if (best === this.seq[this.i]) this.hits[this.i]++;
-    else if (this.i + 1 < this.seq.length && best === this.seq[this.i + 1] && this.hits[this.i] >= this.per) { this.i++; this.hits[this.i] = 1; }
+    // A fresh attack after a full box can start the next box even if its chord repeats.
+    if (best === this.seq[this.i + 1] && this.hits[this.i] >= this.per) { this.i++; this.hits[this.i] = 1; }
+    else if (best === this.seq[this.i]) this.hits[this.i]++;
     else if (this.hits[this.i] < this.per) this.hits[this.i] = 0;
     if (this.i === this.seq.length - 1 && this.hits[this.i] >= this.per) this.done = this.pass = true;
   };
@@ -392,11 +443,47 @@
   };
   KidChordCheck.prototype.progress = function () { return this.done ? 1 : 0; };
 
+  // One event per audible attack. Rests and count-ins belong to the guide, never
+  // to the score. Each attack gets a new detector so ringing strings cannot finish
+  // the next event, especially the first pluck following a held chord.
+  function JourneyCheck(events, even) {
+    this.k = 'journey'; this.events = events.filter((e) => !e.rest); this.even = even;
+    this.i = 0; this.times = []; this.stats = null; this.attempt = null;
+    this.done = false; this.pass = false; this.rejected = 0; this.last = null;
+  }
+  JourneyCheck.prototype.feed = function (fr) {
+    if (this.done || !this.events.length) return;
+    const event = this.events[this.i];
+    if (!event.note && !event.chord) return;
+    if (fr.onset) {
+      if (this.attempt) this.rejected++;
+      this.start = fr.t;
+      this.attempt = event.note
+        ? new NotesCheck([U.OPEN[event.note[0]] + event.note[1]])
+        : new StrumCheck(1, false, null, event.chord);
+    }
+    const a = this.attempt;
+    if (!a) return;
+    a.feed(fr);
+    if (!a.pass && !a.rejected && fr.t - this.start < 450) return;
+    this.attempt = null;
+    this.last = event.note ? a.heard : a.last;
+    if (!a.pass) { this.rejected++; return; }
+    this.times.push(this.start);
+    if (++this.i === this.events.length) {
+      this.stats = DSP.pulseStats(this.times);
+      this.done = true;
+      this.pass = !this.even || this.times.length < 3 || this.stats.cv < 0.3;
+    }
+  };
+  JourneyCheck.prototype.progress = function () { return this.events.length ? this.i / this.events.length : 0; };
+
   function makeCheck(spec) {
     if (spec.k === 'tune') return new TuneCheck();
     if (spec.k === 'strings') return new NotesCheck(U.CHORDS[spec.chord].midi);
     if (spec.k === 'notes') return new NotesCheck(spec.seq.map(([s, f]) => U.OPEN[s] + f));
-    if (spec.k === 'strum') return new StrumCheck(spec.n, spec.even, spec.chords);
+    if (spec.k === 'strum') return new StrumCheck(spec.n, spec.even, spec.chords, spec.target);
+    if (spec.k === 'journey') return new JourneyCheck(spec.events, spec.even);
     if (spec.k === 'changes') return new ChangesCheck(spec.pair[0], spec.pair[1]);
     if (spec.k === 'kid-chord') return new KidChordCheck(spec.chord, spec.distractors);
     return new ChordsCheck(spec.seq, spec.per);
