@@ -29,7 +29,8 @@ with sync_playwright() as p:
     page.evaluate("RecStore.put({id: 101, blob: new Blob(['edu']), d: '2026-11-29'})")
     assert page.evaluate("SongGoal.plan(__uke.S().goal, '2026-11-29').pending.length") == 6
     assert page.locator('.map-meta b').inner_text() == '12/18'
-    page.select_option('#profile', 'theo')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="theo"]')
     page.wait_for_url('**profile=theo')
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     assert page.evaluate('__uke.S().lang') == 'en'
@@ -76,7 +77,8 @@ with sync_playwright() as p:
     page.click('#app-nav [data-act="nav"][data-tab="song"]')
     # Nino profile: independent storage, easy 1-finger Queen anthem (We Are the Champions: Fadd9 & C7 in Key F).
     theo_saved = page.evaluate("localStorage.getItem('uke-master-v1-theo')")
-    page.select_option('#profile', 'nino')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="nino"]')
     page.wait_for_url('**profile=nino')
     page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
     assert page.evaluate('__uke.S().lang') == 'en'
@@ -111,21 +113,25 @@ with sync_playwright() as p:
     page.evaluate('navigator.serviceWorker.ready')
     page.wait_for_function('!!navigator.serviceWorker.controller')
     cx.set_offline(True)
-    page.select_option('#profile', 'edu')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="edu"]')
     page.wait_for_function("window.__uke && UkeProfile.id === 'edu'")
     assert page.evaluate("localStorage.getItem('uke-master-v1')") == edu
     assert page.evaluate("SongGoal.plan(__uke.S().goal, '2026-11-29').pending.length") == 6
-    page.select_option('#profile', 'theo')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="theo"]')
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     assert page.evaluate('__uke.S().goal.title') == theo_title
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
-    page.select_option('#profile', 'nino')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="nino"]')
     page.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
     assert page.evaluate('__uke.S().goal.title') == 'We Are the Champions'
     assert page.evaluate('__uke.S().goal.mastery.hold') == 2
     # Amanda (adult beginner): own key, starts on Marisa Monte's Ainda Bem in Portuguese, touches nobody else.
     others = page.evaluate("['uke-master-v1','uke-master-v1-theo','uke-master-v1-nino'].map(k => localStorage.getItem(k))")
-    page.select_option('#profile', 'amanda')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="amanda"]')
     page.wait_for_function("window.__uke && UkeProfile.id === 'amanda'")
     assert page.evaluate('__uke.S().goal.title') == 'Ainda Bem'
     assert page.evaluate('__uke.S().goal.artist') == 'Marisa Monte'

@@ -32,7 +32,8 @@ with sync_playwright() as p:
       localStorage.setItem('uke-master-v1-theo', JSON.stringify(s));
     }""")
     edu = page.evaluate("localStorage.getItem('uke-master-v1')")
-    page.select_option('#profile', 'theo')
+    page.click('#top-picker')
+    page.click('.picker-card[data-profile="theo"]')
     page.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     s = page.evaluate('__uke.S()')
     assert s['goal']['title'] == 'One Love' and 'Bob Marley' in s['goal']['artist']

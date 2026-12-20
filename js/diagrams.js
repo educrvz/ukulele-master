@@ -211,7 +211,7 @@
   }
 
   /* 4-Sticker visual neck for Kid Mode (Theo & Nino): shows all 4 physical sticker spots on frets 1–3, glowing the active chord's dot(s). */
-  function stickerBoard(chordId, showAllGuide) {
+  function stickerBoard(chordId, showAllGuide, strum = false) {
     const active = U.chordStickers(chordId) || [];
     const activeIds = new Set(active.map((st) => st.id));
     const Y = [34, 68, 102, 136], nut = 74, fw = 68, frets = 3, right = nut + fw * frets;
@@ -233,10 +233,13 @@
         s += `<circle cx="${x}" cy="${y}" r="22" fill="${st.hex}" opacity="0.22" class="st-halo"/>`;
         s += `<circle cx="${x}" cy="${y}" r="16" fill="${st.hex}" class="st-dot on"/>`;
         s += `<text x="${x}" y="${y + 5}" class="dg-fing">${showAllGuide ? st.chord.replace('add9', '9') : '★'}</text>`;
-      } else {
+      } else if (!strum) {
         s += `<circle cx="${x}" cy="${y}" r="11" fill="${st.hex}" opacity="0.24" stroke="${st.hex}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
       }
     });
+    if (strum) {
+      s += '<path class="game-sweep" d="M253 22V146 M241 134L253 146L265 134"/>';
+    }
     if (chordId === 'C6') {
       s += `<text x="${nut + fw * 1.5}" y="14" class="dg-cap mid">${T('Open strings — no fingers!', 'Cordas soltas — sem dedos!')}</text>`;
     }

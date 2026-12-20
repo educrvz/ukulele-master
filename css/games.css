@@ -37,7 +37,13 @@
 .game-target strong { font: 800 clamp(1.2rem, 2.5vw, 1.65rem)/1.16 var(--disp); }
 .game-neck .sticker-board { height: clamp(125px, 23dvh, 245px); max-height: none; max-width: 100%; }
 .game-neck .st-dot { animation: none; }
-.is-resting .game-panel { background: var(--coral-soft); border-color: var(--coral); }
+.island-extra summary { cursor: pointer; padding: 14px 8px; min-height: 48px; font-weight: 800; color: var(--ink); border-bottom: 1px solid var(--line); }
+.island-song { width: 100%; min-height: 48px; margin-top: 8px; }
+.game-sweep { fill: none; stroke: var(--sea-d); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.game-neck:has(.game-sweep) .dg-line { stroke: var(--sea); stroke-width: 3; }
+.is-resting .game-panel { background: var(--leaf-soft); border-color: var(--leaf); }
+.is-resting .game-target span { font-size: 1.15rem; }
+.stage-kidgame .game-actions .listening { box-shadow: 0 0 0 4px var(--sea-soft); }
 .is-resting .game-neck { opacity: .5; }
 .game-next { font-size: .89rem; font-weight: 750; color: var(--soft); }
 .stage-kidgame .lvl { margin: 12px auto 0; max-width: 390px; }

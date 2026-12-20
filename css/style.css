@@ -1052,6 +1052,24 @@ details summary { cursor: pointer; font-weight: 800; }
 .av-fb, .av-emoji { font-size: .88em; font-weight: 800; line-height: 1; color: var(--ink); }
 .top-av-btn { position: relative; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line-d); background: var(--card); display: inline-grid; place-items: center; cursor: pointer; flex: none; }
 .top .meta { gap: 5px; }
+body.has-nav #profile { display: none; }
+#top-picker { width: 44px; height: 44px; border: 0; }
+#top-picker .av-wrap { border: 0; }
+#top-home { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line-d); background: var(--card); border-radius: 24px; font-weight: 850; flex: none; }
+#top-home:hover { background: var(--sea-soft); }
+body.has-nav .top { max-width: 848px; }
+.nav-users .nav-user { min-height: 58px; color: var(--ink); }
+.nav-users .nav-u-txt { flex: 1; }
+.nav-users .nav-u-txt small { white-space: normal; }
+@media (max-width: 560px) {
+  #top-home { flex-direction: column; font-size: .72rem; line-height: 1; gap: 2px; padding: 4px; border-radius: 14px; min-width: 46px; }
+  body.has-nav .top { gap: 4px; padding-inline: 6px; }
+  body.has-nav .top .meta { gap: 2px; }
+  body.has-nav .song-pill img { display: none; }
+  body.has-nav .song-pill { padding: 4px 6px; gap: 2px; }
+  body.has-nav .song-pill-txt { display: grid; grid-template-columns: minmax(0,1fr); gap: 1px; justify-items: start; }
+  body.has-nav .song-pill-txt b { max-width: 100%; }
+}
 body.has-nav .stage { gap: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 body.has-nav .stage-body { gap: 6px; }
 .stage-lesson .cue { line-height: 1.28; }

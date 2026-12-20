@@ -124,7 +124,7 @@ with sync_playwright() as p:
       const u = document.querySelector('.nav-users').getBoundingClientRect();
       const s = document.querySelector('.nav-sub').getBoundingClientRect();
       const topProf = getComputedStyle(document.querySelector('#profile')).display;
-      return r.left === 0 && r.width >= 200 && r.height >= 700 && u.bottom <= s.top + 2 && document.querySelectorAll('.nav-user[data-profile]').length === 4 && document.querySelectorAll('[data-act="add-learner"]').length === 1 && topProf === 'none';
+      return r.left === 0 && r.width >= 200 && r.height >= 700 && u.bottom <= s.top + 2 && document.querySelectorAll('.nav-user[data-profile]').length === 1 && document.querySelector('.nav-user').dataset.act === 'open-picker' && topProf === 'none';
     })()"""))
     check('desktop sidebar shows 4 Skills pillar subsections with live levels', pg.locator('.nav-sublist .nav-pill-item').count() == 4 and '1/8' in pg.locator('.nav-pill-item[data-pillar="groove"]').inner_text())
     pg.click('.nav-pill-item[data-pillar="hands"]')
@@ -132,7 +132,8 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 390, 'height': 844})
 
     # 2. Nino (Kid Explorer — We Are the Champions 1-finger F9/C7) & Theo (Kid Builder — One Love)
-    pg.select_option('#profile', 'nino')
+    pg.click('#top-picker')
+    pg.click('.picker-card[data-profile="nino"]')
     pg.wait_for_url('**profile=nino')
     pg.wait_for_function("window.__uke && UkeProfile.id === 'nino'")
     pg.click('[data-goal-act="tune-self"]')
@@ -149,12 +150,15 @@ with sync_playwright() as p:
     pg.click('[data-v2-act="close"]')
 
     # Switch Nino to O Sapo Não Lava o Pé (1-finger F9/C7) from Play Lab
+    pg.locator('.island-extra summary').last.click()
     pg.click('[data-v2-act="pick-kid-song"][data-title="O Sapo Não Lava o Pé"]')
     check('Nino switches to 1-finger Brazilian song cleanly', pg.evaluate("__uke.S().goal.title === 'O Sapo Não Lava o Pé'"))
 
     # Switch to Theo via desktop bottom sidebar switcher -> check One Love North Star, Beginner Ladder, 1-tap Level Up, Easier/Harder/Skip & Blue+Green=F game
     pg.set_viewport_size({'width': 1280, 'height': 860})
-    pg.click('.nav-user[data-profile="theo"]')
+    pg.click('.nav-user')
+    check('full-size avatar and all players in picker', pg.locator('.picker-card').count() == 4 and pg.evaluate("document.querySelector('#top-picker .av-wrap').offsetWidth === document.querySelector('#top-picker').clientWidth"))
+    pg.click('.picker-card[data-profile="theo"]')
     pg.wait_for_url('**profile=theo')
     pg.wait_for_function("window.__uke && UkeProfile.id === 'theo'")
     check('sidebar user switcher switches to Theo on One Love', pg.evaluate("__uke.S().goal.title === 'One Love'"))
@@ -176,6 +180,7 @@ with sync_playwright() as p:
     pg.click('[data-goal-act="next-hold"]')
     check('1-tap Level Up shows instant LEVEL UP celebration', pg.locator('.stage-kid-reward').count() == 1 and 'LEVEL UP' in pg.locator('.kid-lv-title').inner_text())
     check_no_scroll(pg, 'Theo Level Up Celebration')
+    check('level reward invites child to the island', pg.locator('.island-invite').is_visible())
     pg.click('[data-goal-act="continue"]')
     check('Level 2 is Pluck 1 string: A (Lá)', 'Pluck 1 string' in pg.locator('.lesson-title').inner_text())
     check_no_scroll(pg, 'Theo Level 2 (Pluck 1 string)')
@@ -236,6 +241,7 @@ with sync_playwright() as p:
 
     pg.click('#app-nav [data-act="nav"][data-tab="skills"]')
     check('Theo Kid Builder includes Blue+Green=F bridge game', pg.locator('.drill-row[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').count() == 1)
+    pg.locator('.island-extra summary').first.click()
     pg.locator('.drill-row[data-v2-act="open-kidgame"][data-id="kid-bluegreen"]').click()
     check('Kid Mini-Game has Easier switcher to step down from 2-finger game', pg.locator('.v2-steppers [data-v2-act="open-kidgame"]').count() >= 1)
     pg.locator('.v2-steppers [data-v2-act="open-kidgame"]').first.click()

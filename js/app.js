@@ -2,7 +2,7 @@
 (function () {
   const U = window.UKE, { CHORDS } = U;
   const { icon, toast } = window.UI;
-  const VERSION = '6.1.4';
+  const VERSION = '6.1.5';
   const profile = window.UkeProfile;
   const KEY = profile.key; // Edu's original key and saved state stay in place.
   const $ = (q, el) => (el || document).querySelector(q);
@@ -348,7 +348,7 @@
     const btn = $('#top-picker');
     if (!btn) return;
     const syncCls = window.UkeSync?.isSignedIn() ? ' online' : '';
-    btn.innerHTML = `${profile.avatarHTML(profile, 26)}<span class="top-av-dot${syncCls}" aria-hidden="true"></span>`;
+    btn.innerHTML = `${profile.avatarHTML(profile, 44)}<span class="top-av-dot${syncCls}" aria-hidden="true"></span>`;
     btn.title = profile.family ? `${profile.family.name} · ${profile.name}` : profile.name;
   }
 
@@ -371,7 +371,7 @@
         </button>`).join('')}
       </div>
       <div class="row wrap" style="margin-top:12px">
-        <button type="button" class="btn sm ghost" data-act="add-learner">＋ ${T('Add player', 'Novo aluno')}</button>
+        <button type="button" class="btn sm ghost" data-act="add-learner">＋ ${T('Add learner', 'Novo aluno')}</button>
         <button type="button" class="btn sm ghost" data-act="open-account">☁️ ${fam ? T('Family Account', 'Conta da Família') : T('Log in / Sync', 'Entrar / Sincronizar')}</button>
         <button type="button" class="btn sm ghost" data-act="closepeek">${T('Close', 'Fechar')}</button>
       </div>
@@ -461,12 +461,11 @@
       : (activeTab === 'plan' ? 'song' : activeTab);
     const items = [
       ['song', icon('note'), T('Song', 'Música')],
-      ['skills', isKid ? icon('star') : icon('bolt'), isKid ? T('Play', 'Brincar') : T('Skills', 'Maestria')],
-      ['jam', icon('home'), T('Jam', 'Família')],
+      ['skills', isKid ? icon('star') : icon('bolt'), isKid ? T('Games', 'Jogos') : T('Skills', 'Maestria')],
+      ['jam', icon('play'), T('Jam', 'Família')],
       ['tools', icon('drum'), T('Tools', 'Treino')],
       ['diary', icon('book'), T('Diary', 'Diário')],
     ];
-    const learners = profile.list().map((x) => [x.id, x.emoji, escapeHTML(x.name), learnerSub(x)]);
     const shortPillar = (p) => ({
       hands: T('Hands & Frets', 'Mãos e Casas'),
       neck: T('Neck & Notes', 'Braço e Notas'),
@@ -485,23 +484,6 @@
             <span class="nav-pi-lvl${p.done > 0 ? ' has' : ''}">${p.done}/${p.total}</span>
           </button>`;
         }).join('')}</div>`;
-      } else {
-        const doneIds = new Set(((S.v2 && S.v2.history) || []).map((h) => h.id));
-        const kidGames = V2.KID_GAMES.filter((g) => g.ages.includes(profile.mode));
-        const shortG = (id) => ({
-          'kid-wakeup': T('Wake-Up', 'Lagarta'),
-          'kid-traffic': T('Red/Green', 'Sinal'),
-          'kid-echo': T('Echo Bells', 'Sinos'),
-          'kid-bluegreen': T('Blue+Green', 'Azul+Verde'),
-        }[id] || id);
-        subListHTML = `<div class="nav-sublist" role="group" aria-label="${T('Mini-games', 'Mini-jogos')}">${kidGames.map((g) => {
-          const ok = doneIds.has(g.id);
-          return `<button type="button" class="nav-pill-item" data-v2-act="open-kidgame" data-id="${g.id}">
-            <span class="nav-pi-em" aria-hidden="true">${g.emoji}</span>
-            <span class="nav-pi-nm">${shortG(g.id)}</span>
-            <span class="nav-pi-lvl${ok ? ' has' : ''}">${ok ? '✓' : '▶'}</span>
-          </button>`;
-        }).join('')}</div>`;
       }
     }
     nav.innerHTML = `<a class="nav-brand" href="${profile.url(profile.id)}"><img src="icons/icon.svg" alt="" width="28" height="28"><span>Ukulele Master</span></a>
@@ -512,23 +494,10 @@
       </div>
       <div class="nav-foot">
         <div class="nav-users" role="group" aria-label="${T('Switch learner', 'Trocar aluno')}">
-          <span class="nav-users-lbl">${T('Learner', 'Aluno')}</span>
-          ${learners.map(([pid, em, name, sub]) => {
-            const lObj = profile.byId(pid);
-            const av = profile.avatarHTML ? profile.avatarHTML(lObj, 24) : em;
-            return `<button type="button" class="nav-user${profile.id === pid ? ' on' : ''}" data-act="switch-profile" data-profile="${pid}" aria-pressed="${profile.id === pid ? 'true' : 'false'}">
-              <span class="nav-u-av" aria-hidden="true">${av}</span>
-              <span class="nav-u-txt"><b>${name}</b><small>${sub}</small></span>
-              ${profile.id === pid ? '<span class="nav-u-chk" aria-hidden="true">✓</span>' : ''}
-            </button>`;
-          }).join('')}
-          <button type="button" class="nav-user nav-add" data-act="add-learner">
-            <span class="nav-u-av" aria-hidden="true">＋</span>
-            <span class="nav-u-txt"><b>${T('Add learner', 'Novo aluno')}</b></span>
-          </button>
-          <button type="button" class="nav-user nav-acct" data-act="open-account">
-            <span class="nav-u-av" aria-hidden="true">☁️</span>
-            <span class="nav-u-txt"><b>${profile.family ? escapeHTML(profile.family.name) : T('Log in / Sync', 'Entrar / Sincronizar')}</b><small>${profile.family ? escapeHTML(profile.family.joinCode) : T('Cross-device cloud', 'Salvar na nuvem')}</small></span>
+          <button type="button" class="nav-user on" data-act="open-picker" data-profile="${profile.id}" aria-haspopup="dialog">
+            ${profile.avatarHTML(profile, 40)}
+            <span class="nav-u-txt"><b>${escapeHTML(profile.name)}</b><small>${T('Change or add learner', 'Trocar ou adicionar aluno')}</small></span>
+            ${icon('down')}
           </button>
         </div>
         <button type="button" class="nav-sub${activeTab === 'plan' ? ' on' : ''}" data-act="nav" data-tab="plan">${icon('target')}<span>${T('Song Plan & Grooves', 'Plano e Batidas')}</span></button>
@@ -567,6 +536,10 @@
     const meta = hasGoal ? goalAPI.headerMeta() : null;
     $('#top-brand').hidden = hasGoal;
     $('#top-song').hidden = !hasGoal;
+    const home = $('#top-home');
+    home.hidden = !hasGoal;
+    home.dataset.tab = profile.kid ? 'skills' : 'plan';
+    home.innerHTML = icon('home') + T('Home', 'Início');
     $('#top-tune').hidden = !(meta && meta.showTuneBtn);
     const nav = $('#app-nav');
     if (nav) nav.hidden = !hasGoal;

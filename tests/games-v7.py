@@ -47,8 +47,16 @@ with sync_playwright() as pw:
 
     enter()
     fits()
+    page.click('#top-home')
+    assert page.locator('.game-island').is_visible()
+    assert page.locator('.island-extra[open]').count() == 0
+    assert score() == [0, []]
+    page.click('.island-song')
+    assert page.locator('.game-island').count() == 0
+    page.click('#top-home')
+    page.click('.games-resume')
     click('close')
-    page.locator('.drill-row[data-id="kid-bluegreen"]').click()
+    page.locator('.game-stop[data-id="kid-bluegreen"]').click()
     page.locator('.v2-steppers [data-v2-act="open-kidgame"]').first.click()
     assert 'Red Light' in page.locator('.v2-bar').inner_text()
     click('close')
@@ -143,12 +151,15 @@ with sync_playwright() as pw:
     click('resume-games')
     listen()
     page.evaluate('play(65)')
+    assert page.locator('.game-sweep').count() == 1 and '4 cordas' in page.inner_text('.game-target')
     page.evaluate("strum('C7')")
     assert page.locator('.game-meter').get_attribute('aria-valuenow') == '0'
     for i in range(4):
         page.evaluate("strum('Fadd9')")
         if i < 3:
             page.evaluate("strum('Fadd9')")
+            assert '✓' in page.inner_text('.game-target') and 'Pausa' in page.inner_text('.game-target')
+            assert page.locator('.game-sweep').count() == 0
             assert page.locator('.game-meter').get_attribute('aria-valuenow') == str(i+1)
             page.clock.fast_forward(1600)
     assert score() == [3, ['self','mic','mic']]

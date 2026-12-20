@@ -25,7 +25,8 @@ with sync_playwright() as p:
     check(opts[:4] == ['edu', 'theo', 'nino', 'amanda'] and opts[-1] == '__add', 'picker lists the 4 built-in learners + Add')
 
     # Add a young kid from the top picker.
-    page.select_option('#profile', '__add')
+    page.click('#top-picker')
+    page.click('#peek [data-act="add-learner"]')
     page.wait_for_selector('#learner-add')
     check(page.locator('#profile').input_value() == 'edu', 'picker snaps back while the dialog is open')
     page.fill('#learner-add input[name="name"]', 'Lúcas')
@@ -48,7 +49,8 @@ with sync_playwright() as p:
     check(page.locator('#profile').input_value() == 'lucas', 'picker shows the new learner')
 
     # Same name again gets a distinct id.
-    page.select_option('#profile', '__add')
+    page.click('#top-picker')
+    page.click('#peek [data-act="add-learner"]')
     page.fill('#learner-add input[name="name"]', 'Lucas')
     page.click('#learner-add button[type="submit"]')
     page.wait_for_url('**profile=lucas-2')
@@ -85,7 +87,9 @@ with sync_playwright() as p:
     desk.click('[data-goal-act="pick-song"] >> nth=0')
     desk.click('#goal-setup button[type="submit"]')
     check(desk.locator('.nav-user[data-profile="lucas"]').count() == 1, 'sidebar lists the custom learner')
-    check(desk.locator('[data-act="add-learner"]').count() == 1, 'sidebar has Add learner')
+    check(desk.locator('.nav-user').count() == 1, 'only the active learner is visible')
+    desk.click('.nav-user')
+    check(desk.locator('.picker-card').count() == 5 and desk.locator('#peek [data-act="add-learner"]').is_visible(), 'learner picker offers switch and add')
 
     check(not errors, f'no page errors {errors}')
     browser.close()

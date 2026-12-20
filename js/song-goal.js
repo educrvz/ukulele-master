@@ -1107,6 +1107,7 @@
         : `<span class="ev">${T('Self-reported', 'Autodeclarado')}</span>`;
 
       if (isKid) {
+        const finished = p.doneCount === p.steps.length;
         const unlocked = r.unlockedMilestone;
         const curMs = p.milestones?.find((m) => m.id === p.next?.milestone) || p.milestones?.find((m) => !m.complete) || p.milestones?.[p.milestones.length - 1];
         const lvUp = r.levelAfter > r.levelBefore;
@@ -1130,15 +1131,15 @@
             <p class="grad-line">${esc(T(r.step.en, r.step.pt))} ✓</p>
             ${msBar}
             <div class="next-mm">
-              <small>${T('Next quick level', 'Próximo nível rápido')}</small>
-              <b>${esc(T(p.next.en, p.next.pt))}</b>
+              <small>${finished ? T('Song complete', 'Música concluída') : T('Next quick level', 'Próximo nível rápido')}</small>
+              <b>${esc(finished ? g.title : T(p.next.en, p.next.pt))}</b>
             </div>
-            ${window.V2 ? `<div class="v2-nudge"><button type="button" class="link-btn" data-v2-act="resume-games">🔔 ${T('Mini-Games', 'Mini-Jogos')}</button><span class="dot-sep">·</span><button type="button" class="link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button></div>` : ''}
+            ${window.V2 && !finished ? `<button type="button" class="btn ghost island-invite" data-goal-act="island">🏝️ ${T('Play on Ukulele Island', 'Jogar na Ilha do Ukulele')} →</button>` : ''}
           </div>
           <footer class="stage-dock">
             <div class="kid-reward-dock">
               <button type="button" class="btn sm ghost" data-goal-act="retry-step">← ${T('Again', 'Repetir')}</button>
-              <button type="button" class="btn big kid-go" data-goal-act="continue">${T('Next Level →', 'Próximo Nível →')}</button>
+              <button type="button" class="btn big kid-go" data-goal-act="${finished ? 'island' : 'continue'}">${finished ? T('Back to the island →', 'Voltar à ilha →') : T('Next Level →', 'Próximo Nível →')}</button>
             </div>
           </footer>
         </section>`;
@@ -1943,6 +1944,10 @@
         render(); return;
       }
 
+      if (act === 'island') {
+        rewardState = null; restMode = false; bonus = null; checkinOpen = false;
+        goTab('skills'); return;
+      }
       if (act === 'continue') {
         stopAudioAndMic();
         rewardState = null; restMode = false; bonus = null; checkinOpen = false;

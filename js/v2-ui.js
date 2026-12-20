@@ -192,8 +192,9 @@
               <button type="button" class="ap-node link-btn" data-v2-act="open-jam">🎸 ${T('Family Jam', 'Tocar Juntos')}</button>
             </div>
           </article>
+          <button class="btn ghost island-song" data-act="nav" data-tab="song">${icon('note')} ${T('Back to','Voltar para')} ${esc(s.goal.song?.title || s.goal.title)} →</button>
+          <details class="island-extra"><summary>${T('How to play the games', 'Como jogar')}</summary>
           <article class="card compact-card">
-            <h4>${T('Kid Mini-Games (2 min)', 'Mini-Jogos (2 min)')}</h4>
             <div class="drill-list">${kidGames.map((g) => `
               <button type="button" class="drill-row" data-v2-act="open-kidgame" data-id="${g.id}">
                 <span class="drill-ic">${g.emoji}</span>
@@ -201,7 +202,8 @@
                 <span class="drill-go">${doneIds.has(g.id) ? '✓' : '▶'}</span>
               </button>`).join('')}
             </div>
-          </article>
+          </article></details>
+          <details class="island-extra"><summary>${T('Sticker map & more songs','Adesivos e mais músicas')}</summary>
           <article class="card compact-card">
             <h4>${T('4-Sticker Ukulele Map', 'Mapa dos 4 Adesivos')}</h4>
             <p class="hint">${T('Place 4 small color dots on frets 1–3. Blue + Green together builds F (Fá maior)!', 'Cole 4 bolinhas coloridas nas casas 1–3. Azul + Verde juntos formam F (Fá maior)!')}</p>
@@ -221,7 +223,7 @@
                 <small>${chords.map((c) => c === 'Fadd9' ? 'F9' : c).join(' · ')} ${isOneF ? '· 1☝️' : '· 1→2'}</small>
               </button>`;
             }).join('')}</div>
-          </article>`;
+          </article></details>`;
       }
 
       // Edu / Mastery Mode Skills Sheet
@@ -596,12 +598,12 @@
       const chord = gameChord(g, idx), echo = g.id === 'kid-echo';
       const traffic = g.id === 'kid-traffic', blue = g.id === 'kid-bluegreen';
       const target = echo ? U.noteName(U.OPEN[idx]) : CHORDS[chord].label;
-      let cue = echo ? T('Pluck the open string', 'Toque a corda solta')
-        : traffic ? T('Green! Strum once', 'Verde! Uma batida')
+      let cue = echo ? T('One note · pluck just one string', 'Uma nota · toque só uma corda')
+        : traffic ? T('Green! Strum all 4 strings once ↓', 'Verde! Toque as 4 cordas de uma vez ↓')
           : blue ? (idx % 2 ? T('Keep blue down. Add green.', 'Segure o azul e junte o verde.') :
             idx ? T('Lift only green. Keep blue down.', 'Solte só o verde. Segure o azul.') : T('Press blue and strum', 'Aperte o azul e toque'))
           : T('Morning! Pluck the marked string or strum', 'Amanheceu! Toque a corda marcada ou dê uma batida');
-      if (resting) cue = traffic ? T('Red! Freeze your hands.', 'Vermelho! Estátua!') : T('Nighttime. Rest your hands.', 'Anoiteceu. Descanse as mãos.');
+      if (resting) cue = T('✓ Nice! Rest your hands.', '✓ Muito bem! Descanse as mãos.');
       const upcoming = idx < 3 ? (echo ? U.noteName(U.OPEN[idx + 1]) : CHORDS[gameChord(g, idx + 1)].label) : '';
       return `<section class="stage stage-v2 stage-kidgame ${resting ? 'is-resting' : ''}">
         ${gameHeader(T('Game', 'Jogo') + ' ' + (games.indexOf(g) + 1) + '/' + games.length + (done.has(g.id) ? ' ✓' : ''), total)}
@@ -622,12 +624,14 @@
             <div class="game-panel">
               <div class="game-target" aria-live="polite">
                 <span>${cue}</span>
-                <strong>${resting ? T('Get ready', 'Prepare-se') + ' · ' : ''}${esc(target)}</strong>
+                <strong>${resting ? T('Ⅱ Pause', 'Ⅱ Pausa') : esc(target)}</strong>
               </div>
-              ${echo ? echoBoard(idx) : `<div class="game-neck">${diagrams.stickerBoard(chord, false)}</div>
-                <div class="st-row-big">${stickerPillsHTML(chord)}</div>`}
+              ${echo ? echoBoard(idx) : `<div class="game-neck">${diagrams.stickerBoard(chord, false, !resting && (traffic || blue))}</div>
+                <div class="st-row-big">${resting ? T('Wait for the signal', 'Espere o sinal') : stickerPillsHTML(chord)}</div>`}
             </div>
-            <div class="game-next">${resting ? T('Wait for the signal', 'Espere o sinal') :
+            <div class="game-next">${resting ? T('Next', 'A seguir') + ' · ' + esc(target) :
+              traffic ? T('One finger holds the dot. Brush from G to A.', 'Um dedo segura a bolinha. Toque de Sol até Lá.') :
+              blue ? T('Strum all 4 strings once ↓', 'Toque as 4 cordas de uma vez ↓') :
               upcoming ? T('Up next', 'A seguir') + ' · ' + esc(upcoming) : T('Finish this round for a star', 'Complete a rodada para ganhar uma estrela')}</div>
             ${listening ? `<div class="lvl"><i id="lvl"></i><b id="lvlfloor"></b><span>${T('Listening…', 'Ouvindo…')}</span></div>` : ''}
             <p class="hint" id="v2-kid-fb" role="status">${esc(active.msg || '')}</p>
