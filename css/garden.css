@@ -119,7 +119,6 @@ body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
   body:has(.garden,.stage-kidgame) .song-pill-txt b {font-size:13px}
   body:has(.garden,.stage-kidgame) #top-song-days {display:none}
 }
-.gn[data-hand=true] .gn-wrist {transform:translateY(33px) rotate(-4deg)}
 .g-progress {height:6px;overflow:hidden;border-radius:10px;background:var(--line);width:min(100%,420px);margin:auto}
 .g-progress i {display:block;height:100%;background:var(--sea);transform-origin:left;transform:scaleX(0)}
 .g-lesson .g-tools button,.garden-voice {min-width:44px}
@@ -205,4 +204,37 @@ body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
   .g-library .course-tile:first-child {grid-column:span 2;min-height:88px}
   .g-lyrics div {font-size:13px}
   .g-karaoke .g-controls .g-status {font-size:12px}
+}
+
+/* Read ahead without moving the instrument or the microphone controls. */
+.g-karaoke .g-words {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:0 0 6px}
+.g-phrase {white-space:nowrap;text-align:left;padding:18px 6px 3px;font:750 clamp(17px,3.4cqw,25px)/1.2 var(--disp);border-radius:10px;letter-spacing:-.015em}
+.g-phrase.long {font-size:clamp(14px,2.6cqw,20px)}
+.g-phrase:only-child {grid-column:1/-1;text-align:center;font-size:clamp(20px,5.4cqw,32px)}
+.g-phrase span {display:inline-block;position:relative}
+.g-phrase [data-hit]::before {position:absolute;bottom:100%;left:0;content:attr(data-hit);font:850 12px/16px var(--body);letter-spacing:0;border-radius:5px;color:var(--garden-ivory);background:var(--garden-forest);padding:0 3px}
+.g-phrase .C7::before {background:var(--garden-gold);color:var(--garden-bark)}
+.g-phrase .flutter {width:19px;font-size:15px}
+.g-phrase.g-line {background:var(--leaf-soft)}
+.g-phrase.g-past {opacity:.55}
+@container (max-width:610px) {
+  .g-karaoke .g-words {grid-template-columns:1fr;gap:2px}
+  .g-phrase,.g-phrase.long {font-size:16px;line-height:1.1;padding:16px 6px 2px}
+  .g-phrase [data-hit]::before {font-size:11px;line-height:14px}
+}
+.g-phrase .singing .flutter {position:absolute;left:50%;bottom:100%;transform:translateX(-50%);width:16px;height:15px;font-size:13px;line-height:1}
+.g-karaoke .g-phrase:only-child.long {font-size:clamp(16px,4.9cqw,25px)}
+@media (max-height:790px) {
+  .g-karaoke .gn-layout {padding-block:18px}
+  .g-karaoke .gn-view {grid-template-rows:102px}
+  .g-karaoke .gn-chart {max-height:102px}
+  .g-karaoke .g-intro h1 {font-size:20px}
+  .g-karaoke .g-intro p {font-size:13px;line-height:1.2;max-width:100%}
+  .g-karaoke .g-words {margin-bottom:0}
+  .g-karaoke .g-beat {min-height:36px;padding-block:2px}
+}
+@media (max-height:760px) and (max-width:600px) {
+  .g-karaoke .g-intro h1 {display:none}
+  .g-karaoke .g-intro p {margin:0}
+  .g-karaoke {padding-block:1px}
 }

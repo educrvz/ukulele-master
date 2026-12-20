@@ -104,22 +104,15 @@
 .gn-soundboard { fill: var(--gn-maple); stroke: var(--gn-wood); stroke-width: 6; }
 .gn-rosette { fill: none; stroke: var(--gn-bone); stroke-width: 2; }
 .gn-hole { fill: var(--gn-shadow); stroke: var(--gn-wood); stroke-width: 7; }
-.gn-guide { fill: none; stroke: var(--sun); stroke-width: 29; opacity: .24; }
-.gn-down { fill: none; stroke: var(--sun); stroke-linecap: round; stroke-linejoin: round; stroke-width: 8; }
-.gn-wrist { transform-origin: 183px 0; filter: drop-shadow(1px 3px 2px rgb(0 0 0 / .25)); }
-.gn-skin { fill: var(--gn-skin); stroke: var(--gn-outline); stroke-width: 2; }
-.gn-crease { fill: none; opacity: .62; }
-.gn-shade { fill: color-mix(in srgb, var(--gn-outline) 42%, var(--gn-skin)); }
-.gn-nail { fill: color-mix(in srgb, var(--gn-bone) 64%, var(--gn-skin)); stroke-width: 1; }
-.gn-cuff { fill: var(--sea); stroke: var(--gn-forest); }
-.gn-sleeve { fill: var(--sea-d); stroke: var(--gn-forest); }
-.gn-stitch { stroke: var(--sea); opacity: .65; }
-
+.gn-guide { fill: none; stroke: var(--sun); stroke-width: 40; stroke-linecap: round; opacity: .48; }
+.gn-down { fill: none; stroke: var(--gn-forest); stroke-linecap: round; stroke-linejoin: round; stroke-width: 8; }
+.gn[data-hand="true"] .gn-layout { grid-template-columns: 30% 1fr; }
+.gn-photo { display:block; width:100%; border-radius:14px; }
 .gn .gn-target .gn-vibe {stroke:var(--sun);stroke-width:4}
 .gn .gn-sounds .gn-target {box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--garden-clay)}
 .gn-lit .gn-chart-wire, .gn-lit .gn-vibe { animation: gn-ring .48s ease-out; }
 .gn-sounds .gn-lit { animation: gn-answer .48s ease-out; }
-.gn-brush .gn-wrist { animation: gn-brush .52s ease-in-out; }
+.gn-brush .gn-down { animation: gn-brush .52s ease-in-out; }
 .gn-brush .gn-line[data-string="1"] { --gn-delay: 14ms; }
 .gn-brush .gn-line[data-string="2"] { --gn-delay: 28ms; }
 .gn-brush .gn-line[data-string="3"] { --gn-delay: 42ms; }
@@ -131,10 +124,8 @@
   0%, 44% { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--sun); }
 }
 @keyframes gn-brush {
-  0% { transform: translateY(-4px) rotate(3deg); }
-  18% { transform: translateY(102px) rotate(-13deg); }
-  43% { transform: translateY(103px) rotate(-15deg); }
-  78% { transform: translate(13px, 37px) rotate(8deg); }
+  from { clip-path: inset(0 0 90%); }
+  50%, to { clip-path: inset(0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gn .gn-lit .gn-vibe, .gn .gn-lit .gn-chart-wire { stroke: var(--sun); stroke-width: 5; }

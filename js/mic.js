@@ -278,7 +278,18 @@
     this.last = m && m.ok ? m.id : null;
     const targetMatch = !this.target || (m.id === this.target && m.diff >= 0.006 &&
       (!this.requireOpenG || hasOpenG));
-    const match = m === null ? p.flat / p.n < 0.75 : m.ok && targetMatch;
+    // A loud A string can make open GCEA score closer to Am. Check the
+    // fundamentals directly before discarding the stroke. This exception
+    // applies only to open strums, never to fretted chords or single notes.
+    const low = p.fundamentals;
+    const openStroke = this.target === 'C6' && low &&
+      low[7] >= .035*p.n && low[0] >= .008*p.n && low[4] >= .06*p.n && low[9] >= .065*p.n &&
+      low[4] > low[5] && low[9] > low[10] &&
+      low[7]+low[0]+low[4]+low[9] >= .55*p.n &&
+      DSP.chordEnergy(p.acc, U.CHORDS.C6.midi) >= .50 &&
+      DSP.cosine(DSP.compressChroma(p.acc), this.cands[0].t) >= .69;
+    if (openStroke) this.last = 'C6';
+    const match = m === null ? p.flat / p.n < 0.75 : (m.ok && targetMatch) || !!openStroke;
     this.trace.push({ t: Math.round(p.t), fit: m === null ? null : +m.fit.toFixed(2), energy: m === null ? null : +m.energy.toFixed(2), after: +after.toFixed(2), ok: rings && match });
     if (this.trace.length > 80) this.trace.shift();
     if (!rings || !match) { this.rejected++; return; }
@@ -297,7 +308,14 @@
     if (fr.t - p.t < (this.target ? 75 : 45)) { p.peak = Math.max(p.peak, fr.rms); return; }
     // The C string's third harmonic (G5) can make Am sound like C6 or F like
     // Fadd9. Require some G4 in the fundamental band as well as the full fit.
-    if (this.requireOpenG || this.frettedG) p.openG += fr.chroma(510)[U.pc(U.OPEN[0])];
+    if (this.requireOpenG || this.frettedG) {
+      const low = fr.chroma(510);
+      p.openG += low[U.pc(U.OPEN[0])];
+      if (this.target === 'C6') {
+        p.fundamentals ||= new Float32Array(12);
+        for (let i = 0; i < 12; i++) p.fundamentals[i] += low[i];
+      }
+    }
     const c = fr.chroma();
     for (let i = 0; i < 12; i++) p.acc[i] += c[i];
     p.rms += fr.rms; p.flat += fr.flat || 0;

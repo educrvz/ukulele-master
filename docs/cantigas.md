@@ -4,8 +4,8 @@ The four additions follow the [Borboletinha pilot](borboletinha-pilot.md). Each 
 
 | Song | Practice / full BPM | What to listen for | Rhythm reference |
 |---|---|---|---|
-| Sapo Cururu | 78 / 104 | Let the first chord ring, then switch on the call in each verse. | [Traditional variant](https://imslp.eu/files/imglnks/euimg/3/38/IMSLP860099-PMLP1353140-79._Rochedo_Sinh%C3%A1%2C_Sapo_Cururu.pdf) |
-| Pombinha Branca | 96 / 126 | Count three, sing the pickup before the first strum, finish with the spoken-style ending. | [Conservatório de Uberlândia, p. 55](https://conservatoriouberlandia.com.br/ckfinder/userfiles/files/CAC%20-%20APOSTILA%20-%20MU%CC%81SICAS%20EXTRAS_compressed-1.pdf#page=55) |
+| Sapo Cururu | 68 / 80 | Sing the pickup, land F9 on the last “ru”, then switch on the call. | [Traditional variant](https://imslp.eu/files/imglnks/euimg/3/38/IMSLP860099-PMLP1353140-79._Rochedo_Sinh%C3%A1%2C_Sapo_Cururu.pdf) |
+| Pombinha Branca | 90 / 108 | Count three, sing the pickup before the first strum, finish with the spoken-style ending. | [Conservatório de Uberlândia, p. 55](https://conservatoriouberlandia.com.br/ckfinder/userfiles/files/CAC%20-%20APOSTILA%20-%20MU%CC%81SICAS%20EXTRAS_compressed-1.pdf#page=55) |
 | Marcha Soldado | 88 / 116 | Keep the marching pulse across the chord changes. | [UNESP, fig. 18](https://repositorio.unesp.br/server/api/core/bitstreams/2a798ece-3116-4573-a7fb-654ca4fe7976/content#page=191) |
 | Samba Lelê | 108 / 144 | Sing the offbeats over two simple strums per line, alternating three verses and three choruses. | [SBB score](https://sbb-musik.de/wp-content/uploads/2020/05/Samba-Lele-Fl-Ob.pdf), adapted to a beginner pulse in two |
 
@@ -25,3 +25,5 @@ Sapo Cururu uses the chosen sample as its opening. Samba Lelê was generated wit
 For a revision, obtain a fresh budget. Keep the reference separate from the lyric text, then transcribe the actual audio independently. Several preliminary generations repeated the words of the reference despite correct timestamps in the provider metadata. Check every passage, including the repeated ending. Retain the same performance at both tempos. Align the phrases to the score using overlap-add time stretching with matched waveform boundaries, normalize levels and check the exported mixes for clipping. Test offline after replacing both MP3s. Keep the final vocal masters separate from the intermediate score renders.
 
 Listen with Edu for Brazilian pronunciation, regional melody, changes in vocal tone at phrase boundaries, and chord placement before release.
+
+In 6.1.1 the existing Style A vocals for Sapo Cururu and Pombinha Branca were rephrased locally at both tempos. Pitch adjustment follows the score while retaining pitch movement within each syllable. Pombinha keeps its spoken ending. Check the four-line neck view and the chord labels above each strummed syllable during playback and microphone practice.

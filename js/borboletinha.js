@@ -28,7 +28,8 @@
   // A private output lets navigation stop even pre-scheduled notes.
   function perform({ctx,buffer,bpm,from,to,voice,clicks,onTick,onEnd}) {
     const unit=30/bpm, start=ctx.currentTime+.1;
-    const lead=this.meter===3 ? 3 : 4;
+    // Start the waltz on ONE. The three pickup eighths enter after beat two.
+    const lead=this.meter===3 ? 2 : 4;
     const offset=(this.downbeat-from+2*this.end)%2;
     const pickup=start+(2*lead-offset)*unit;
     const bus=ctx.createGain(), guide=ctx.createGain(), band=Object.create(Snd);

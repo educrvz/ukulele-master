@@ -121,16 +121,20 @@
         if(phase===2) return T('Ukulele only. Play each marked chord in order at your own pace.','Só o ukulele. Toque cada acorde marcado na ordem, no seu ritmo.');
         if(excerpt && index===0) return T('Sing the first line and tap along with the beat.','Cante o primeiro verso e marque o pulso com a mão.');
         return ({
-          sapo:T('Let F9 ring. Change to C7 for the call and back to F9.','Deixe o F9 soar. Mude para C7 no chamado e volte ao F9.'),
+          sapo:bounds()[0]!==0 ? T('Sing and strum on the marked syllables.','Cante e bata nas sílabas marcadas.') : T('Sing first. Strum F9 on the last “ru” and follow the chord cues.','Comece cantando. Bata o F9 no último “ru” e siga as trocas.'),
           pombinha:T('Sway in three. Strum on the marked syllables.','Conte um, dois, três. Bata nas sílabas marcadas.'),
           marcha:T('March in twos. Keep the beat through the changes.','Marque um, dois. Mantenha o pulso nas trocas.'),
           samba:T('Sing the offbeats. Strum only on the marked syllables.','Cante os contratempos. Bata só nas sílabas marcadas.')
         })[song.id] || T('Sing with the butterfly. Strum on the marked syllables.','Cante com a borboleta. Bata nas sílabas marcadas.');
       }
       if(warm) return T('From your face to the floor, pluck each open string once.','Do rosto ao chão, toque cada corda solta uma vez.');
-      if(index===0 && song.meter===3) return T('Count ONE, two, three twice. Brush down on every beat, gently accenting ONE.','Conte UM, dois, três duas vezes. Bata para baixo em cada tempo, acentuando o UM.');
+      if(index===0) {
+        if(phase===2) return T('Leave all strings open. Strum down across all four at your own pace.','Deixe as cordas soltas. Toque as quatro para baixo, no seu ritmo.');
+        const where=T('Brush down between the last fret and the soundhole.','Passe o indicador para baixo entre o último traste e a boca.');
+        return where+' '+(song.meter===3?T('Count ONE, two, three twice.','Conte UM, dois, três duas vezes.'):T('Count one, two, three, four.','Conte um, dois, três, quatro.'));
+      }
       return [
-        T('Rest the body against your chest. Brush all four strings down with a relaxed index finger.','Apoie o instrumento no peito. Deslize o indicador relaxado pelas quatro cordas para baixo.'),
+        null,
         T('Hold E (Mi) at fret 1. Strum twice, pluck each string, then strum twice.','Segure Mi (E) na casa 1. Duas batidas, uma corda por vez e mais duas batidas.'),
         T('Move to A (Lá), fret 1. Two strums, four separate strings, two more strums.','Passe para Lá (A), casa 1. Duas batidas, quatro cordas separadas e mais duas batidas.'),
         T('Strum twice. Use two quiet beats to move your finger to the next sticker.','Toque duas vezes. Use dois tempos de silêncio para mudar de adesivo.'),
@@ -168,13 +172,23 @@
     }
     function words(tick) {
       const line=song.lines.findLastIndex(l=>l.ticks[0]<=tick);
-      const {ticks,syllables}=song.lines[line], next=song.lines[line+1];
-      const current=ticks.findLastIndex(n=>n<=tick);
-      const lyric=syllables.map((s,i)=>{
-        const chord=song.attacks.find(e=>e.tick===ticks[i])?.chord;
-        return `<span class="${i===current?'singing':''} ${chord||''}">${i===current?guide():''}${s.trim()}</span>${s.endsWith(' ')?' ':''}`;
+      const [from,to]=bounds();
+      const fullSheet=showLyrics && phase<2 && !excerpt;
+      const rows=song.lines.filter(l=>l.ticks[0]>=from && l.ticks[0]<to);
+      const pos=rows.indexOf(song.lines[line]);
+      // Keep each phrase in place through the last strum, including on mic.
+      const start=fullSheet ? pos : Math.max(0,Math.min(pos,rows.length-4));
+      return rows.slice(start,start+(fullSheet?1:4)).map(l=>{
+        const active=l===song.lines[line];
+        const current=active ? l.ticks.findLastIndex(n=>n<=tick) : -1;
+        const lyric=l.syllables.map((s,i)=>{
+          const chord=song.attacks.find(e=>e.tick===l.ticks[i])?.chord;
+          const label=chord ? ` data-hit="${code(chord)}"` : '';
+          return `<span class="${i===current?'singing':''} ${chord||''}"${label}>${i===current && !chord?guide():''}${s.trim()}</span>${s.endsWith(' ')?' ':''}`;
+        }).join('');
+        const state=active?'g-line':l.ticks[0]<tick?'g-past':'g-ahead';
+        return `<div class="g-phrase ${state} ${l.syllables.join('').length>19?'long':''}">${lyric}</div>`;
       }).join('');
-      return `<div class="g-line ${syllables.join('').length>19?'long':''}">${lyric}</div><div class="g-next">${next && next.ticks[0]<bounds()[1]?next.syllables.join(''):'♪'}</div>`;
     }
     function lyricSheet() {
       const [from,to]=bounds();
@@ -267,7 +281,8 @@
       root.querySelector('.g-ribbon').innerHTML=ribbon(seq,i,hits);
       if(singing() && !play) follow(e.tick);
       const n=seq.slice(0,i+1).filter(x=>!x.rest).length;
-      status(cue(e)+' · '+n+'/'+seq.filter(x=>!x.rest).length);
+      if(mode==='mic' && index===0 && !warm) status(hits+'/'+seq.length+' · '+T('Strum down','Toque para baixo'));
+      else status(cue(e)+' · '+n+'/'+seq.filter(x=>!x.rest).length);
     }
     function status(text) {
       const el=document.querySelector('.g-status'); if(el) el.textContent=text;
@@ -336,7 +351,7 @@
     async function listen(g) {
       stop(); mode='mic'; render();
       const token=gen, seq=events(), targets=seq.filter(e=>!e.rest);
-      const check=makeCheck({k:'journey',events:targets,even:index===0&&!warm});
+      const check=makeCheck({k:'journey',events:targets,even:false});
       let count=0, rejected=0, ready=false;
       status(T('Waiting for microphone…','Aguardando o microfone…'));
       try {
@@ -348,7 +363,7 @@
           check.feed(frame);
           if(check.done) {
             if(check.pass) complete(g,true);
-            else {stop();feedback=T('Try again with evenly spaced strokes.','Tente de novo com batidas regulares.');render();}
+            else {stop();feedback=T('Try again','Tente novamente');render();}
             return;
           }
           if(count!==check.i) {
@@ -366,8 +381,8 @@
           }
         },false);
         if(token!==gen) return;
-        status(T('Get ready…','Prepare-se…'));
-        timer=setTimeout(()=>{ if(token===gen) {ready=true;paint(seq,0,0,false);} },600);
+        ready=true;
+        paint(seq,0,0,false);
       } catch {
         if(token!==gen) return;
         stop();feedback=T('Allow microphone access or practise without it.','Permita o microfone ou treine sem ele.');render();

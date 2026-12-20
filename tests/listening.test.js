@@ -256,6 +256,10 @@ for (const [name, s] of [
   }
 
   const dist = ['Fadd9', 'C7', 'Am', 'C', 'G'];
+  const openEvents = [1, 1.65, 2.5, 3.2, 4.6, 5.3].map(at => ({ at, chord: 'C6' }));
+  const openAudio = weightedChord(7, openEvents, [.45, .34, .8, 2.1]);
+  const openCheck = run({ k: 'journey', events: openEvents, even: false }, openAudio);
+  check('first strums accepts six open strokes with a loud A at learner pace', openCheck.pass && openCheck.i === 6, 'counted '+openCheck.i);
   const c7Natural = weightedChord(5.5, [{ at: 1.2, chord: 'C7' }, { at: 2.6, chord: 'C7' }, { at: 4.0, chord: 'C7' }], [1.0, 1.8, 1.05, 0.45], [0, 0, 0, 20], [1, 1, 1, 1.8]);
   const rC7 = run({ k: 'kid-chord', chord: 'C7', distractors: dist }, c7Natural);
   check('real-uke imbalanced C7 (loud C4, soft/sharp/decaying A1) passes kid-chord', rC7.pass && rC7.heard === 'C7', `heard=${rC7.heard} rej=${rC7.rejected}`);

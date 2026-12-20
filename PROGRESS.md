@@ -11,6 +11,11 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-19 — First strums and read-ahead lyrics · 6.1.1 (Codex)
+- Replaced the cartoon hand with a generated close-up and moved the arrow between the fretboard and sound hole. First strums now credits ringing open chords at learner pace, including a loud A string. Local replay counted 12/12 consecutive strokes versus 6/12 before, and zero on speech alone.
+- Four lyric lines show upcoming chord placements in neck and mic practice. Rephrased and retuned the existing Style A takes locally for Sapo (68/80 BPM) and Pombinha (90/108 BPM), with revised pickups and offline audio.
+- All 17 suites passed, plus phone, desktop and dark visual checks, staged diff, JS syntax and simulated mic progression through all six Sapo Part A cues. Verify live assets after push. Edu still needs to check fresh real strums and judge the sung phrasing and pronunciation.
+
 ## 2026-12-19 — Release 6.1.0 for Edu’s solo run (Codex)
 - Package five illustrated six-lesson paths, both offline vocal tempos, synchronized lyrics, microphone fixes and mini-game progression for production via main. Previous production and remote main matched 1fafdfe.
 - All 17 release suites passed locally including Chromium offline, WebKit, listening, smoke, profile isolation and family sync. Reviewed phone, desktop and dark screenshots. Staged diff and JavaScript syntax checks passed.

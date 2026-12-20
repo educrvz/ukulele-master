@@ -55,6 +55,8 @@ def check(engine):
         info = page.evaluate(
             """async key=>{
               const song=SongBook.find(s=>s.id===key),ctx=Snd.ensure();
+              if(key==='sapo' && (song.tempo.join()!=='68,80' || song.attacks[0].tick!==4)) throw Error('Sapo pickup');
+              if(key==='pombinha' && (song.tempo.join()!=='90,108' || song.attacks[0].tick!==3)) throw Error('Pombinha pickup');
               const res=await Promise.all(song.tempo.map(async bpm=>{
                 const audio=await song.vocal(ctx,bpm);
                 if(Math.abs(audio.duration-song.end*30/bpm)>.15)throw Error('duration '+key);
@@ -80,13 +82,19 @@ def check(engine):
         page.wait_for_function(
             "document.querySelector('.g-status').innerText.includes('Prepare')"
         )
-        page.wait_for_timeout(3150)
+        page.wait_for_timeout(3850)
         assert page.locator(".g-line .singing").count() == 1
         click("stop")
         click("map")
         lesson(4)
         for part in range(info[0]):
             page.locator('.g-step[data-i="2"]').click()
+            if key == "sapo" and part == 0:
+                assert page.locator(".g-phrase").count() == 4
+                assert page.locator(".g-ahead [data-hit=C7]").count() == 2
+                assert page.locator(".g-line .singing").inner_text() == "ru"
+                assert page.locator(".g-phrase [data-hit]").count() == 6
+                shot("sapo-read-ahead")
             click("self")
         assert page.locator(".g-stop.passed:visible").count() == 1
         assert page.evaluate("__uke.S().goal.history.at(-1).parts.length") == info[0]

@@ -37,33 +37,16 @@
       <path d="M230 81q1 8 8 9q-7 1-8 9q-1-8-8-9q7-1 8-9" class="gn-inlay"/>`;
   }
 
-  /* Close-up of the joint. The index brushes the strings just left of the soundhole. */
+  // The last fret ends at x=97. Finger and arrow share x=135 before the rosette.
   function instrument() {
-    return `<path class="gn-soundboard" d="M281 -18C207 14 200 -7 152 9C117 21 110 52 106 88C111 134 124 166 165 174C210 183 232 155 281 194Z"/>
-      <path d="M279 -10C205 22 202 0 153 16C125 27 117 56 113 88C119 133 130 160 166 167C211 176 235 149 279 186" class="gn-rosette"/>
-      <circle cx="222" cy="90" r="61" class="gn-rosette"/>
-      <circle cx="222" cy="90" r="54" class="gn-hole"/>
-      <path class="gn-wood" d="M9 28H137Q151 28 151 42V138Q151 152 137 152H9Z"/>
-      <path d="M30 28V152 M69 28V152 M104 28V152 M136 28V152" class="gn-frets"/>
-      <circle cx="87" cy="90" r="5" class="gn-inlay"/>
-      <path d="M114 28V152" class="gn-guide"/>
-      <path d="M67 46V133M56 122L67 134L78 122" class="gn-down"/>`;
-  }
-
-  function hand() {
-    // Viewed from the player, wrist at top right, other fingers tucked loosely behind the index.
-    return `<g class="gn-wrist">
-      <g class="gn-skin" stroke-linecap="round" stroke-linejoin="round">
-        <path class="gn-sleeve" d="M169 -22L225 -167L312 -141L213 -5Z"/>
-        <path class="gn-stitch" d="M201 -22L269 -150 M188 -25L239 -144"/>
-        <path class="gn-shade" d="M153 6Q133 13 129 24Q126 33 136 36L156 41Q169 46 173 34L182 12Z"/>
-        <path d="M212 -27L190 9Q187 24 174 32Q166 41 158 36L153 32Q145 33 141 26L133 18L122 23L115 35Q110 43 103 38Q98 34 102 26L110 10Q112 6 119 3L144 -8Q150 -11 157 -10L175 -31Z"/>
-        <path class="gn-crease" d="M141 26L150 17Q154 13 157 6M153 32Q166 23 168 14M165 36Q175 30 179 21M112 19Q117 16 121 21M126 9L133 18"/>
-        <path class="gn-thumb" d="M158 -8Q146 -7 137 -1L122 1Q116 2 117 7Q118 13 128 13L146 12Q154 12 162 5"/>
-        <path class="gn-nail" d="M119 5Q122 3 129 4L129 10Q120 12 119 5Z"/>
-        <path class="gn-cuff" d="M163 -14L176 -34L221 -22L208 4Q184 -1 163 -14Z"/>
-      </g>
-    </g>`;
+    return `<path class="gn-soundboard" d="M292 -14H160C91 -14 79 25 79 90S104 194 166 194H292Z"/>
+      <path class="gn-rosette" d="M279 3H161Q86 3 86 90T161 177H279"/>
+      <circle cx="226" cy="90" r="58" class="gn-rosette"/>
+      <circle cx="226" cy="90" r="52" class="gn-hole"/>
+      <path class="gn-wood" d="M9 28H94Q102 28 102 36V144Q102 152 94 152H9Z"/>
+      <path d="M22 28V152 M62 28V152 M97 28V152" class="gn-frets"/>
+      <circle cx="42" cy="90" r="5" class="gn-inlay"/>
+      <path d="M135 24V154" class="gn-guide"/>`;
   }
 
   function render({ chord = 'C6', pt = false, hand: showHand = false } = {}) {
@@ -76,7 +59,7 @@
     return `<div class="gn" role="img" aria-label="${ch.label}. ${finger}. ${direction}. ${description}."
       data-chord="${ch.id}" data-pt="${pt}" data-hand="${showHand}" style="--gn-sticker:${sticker?.hex || 'var(--sea)'}">
       <div class="gn-layout" aria-hidden="true">
-        <div class="gn-aside">${chart(ch, pt)}</div>
+        <div class="gn-aside">${showHand ? '<img class="gn-photo" src="art/downstroke.webp" alt=""/>' : chart(ch, pt)}</div>
         <div class="gn-view">
           <span class="gn-top">↑ ${T('Face', 'Rosto')}</span>
           <span class="gn-top gn-notes">${T('You hear', 'Som')}</span>
@@ -96,7 +79,7 @@
                 </path>
               </g>`;
             })}
-            ${showHand ? hand() : ''}
+            ${showHand ? '<path d="M135 26V153M122 140L135 154L148 140" class="gn-down"/>' : ''}
           </svg>
           ${sticker ? `<div class="gn-held" style="top:${20 + sticker.s * 20}%">1</div>` : ''}
           <div class="gn-labels gn-sounds">${rows(i => `<span class="gn-line" data-string="${i}" style="--gn-note:${window.DG.pcColor(ch.midi[i])}">${name(ch.midi[i], pt)}</span>`)}</div>
