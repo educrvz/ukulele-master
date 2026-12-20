@@ -1,0 +1,79 @@
+// Mac operator view. No public route, no credentials in the HTML or on disk.
+const http = require('node:http');
+const { randomBytes } = require('node:crypto');
+const { execFile } = require('node:child_process');
+const { neon } = require('@neondatabase/serverless');
+const { get } = require('@vercel/blob');
+const { Readable } = require('node:stream');
+const sql = neon(process.env.POSTGRES_URL);
+const en = process.env.LANG?.startsWith('en');
+const T = (a,b) => en ? a : b;
+const esc = x => String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date = x => new Date(x).toLocaleString(en?'en-GB':'pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
+const prefix = '/' + randomBytes(24).toString('hex') + '/';
+async function render(){
+  const [learners,notes] = await sql.transaction([
+    sql`select f.name as family, l.name, l.updated_at, left(l.state->'goal'->>'title',100) as song,
+      case when jsonb_typeof(l.state->'log')='array' then jsonb_array_length(l.state->'log') else 0 end as entries,
+      l.state->>'xp' as xp, l.state <> '{}'::jsonb as synced
+      from learners l join families f on f.id=l.family_id order by f.name,l.sort_order,l.name`,
+    sql`select id,learner_name,mood,screen,song,note,created_at,audio_url is not null as voice
+        from feedback_entries order by created_at desc limit 60`
+  ],{readOnly:true});
+  const families = Map.groupBy(learners,l=>l.family);
+  const listening=notes.map(n=>`<article><b>${esc(n.learner_name || '—')}</b> · ${esc(n.screen)} · ${date(n.created_at)}
+    <p>${n.mood==='down'?'⚑':'✓'} ${esc(n.note || n.song || n.mood)}</p>
+    ${n.voice?`<audio controls preload="none" src="voice/${encodeURIComponent(n.id)}"></audio>`:''}</article>`).join('');
+  return `<!doctype html><html lang="${en?'en':'pt-BR'}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+    <title>Ukulele · ${T('Families','Famílias')}</title><style>
+    :root{color-scheme:light dark;--bg:#faf8f1;--ink:#123d38;--line:#b8c7be;--signal:#a33c20}
+    @media(prefers-color-scheme:dark){:root{--bg:#122420;--ink:#e8f3ea;--line:#43675d;--signal:#ffc495}}
+    body{background:var(--bg);color:var(--ink);max-width:1100px;padding:4vw;margin:auto;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+    header{border-top:5px solid;display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:15px}
+    h1,h2{font:normal 2rem Georgia;margin:16px 0}h1{font-size:clamp(38px,5vw,68px);letter-spacing:-.04em}
+    a{color:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid;border-radius:24px}
+    section{display:grid;grid-template-columns:3fr 2fr;gap:6%}article{padding:14px 0;border-top:1px solid var(--line)}
+    .row{display:grid;gap:8px;grid-template-columns:1fr 2fr}small{display:block;font-size:14px}em{color:var(--signal)}
+    audio{max-width:100%}summary{cursor:pointer;min-height:44px;font-weight:650;padding-top:12px}
+    @media(max-width:700px){section{display:flex;flex-direction:column}aside{order:-1}}
+    </style><header><b>UKULELE MASTER / ${T('Private','Privado')}</b><a href="./">↻ ${T('Refresh','Atualizar')}</a></header>
+    <h1>${T('Family practice','Prática em família')}</h1>
+    ${families.size} ${T('families','famílias')} · ${learners.length} ${T('learners','alunos')} · ${date(Date.now())}
+    <section><main><h2>${T('Progress','Progresso')}</h2>
+    <small>${T('Last sync, not last practice. Offline activity is missing until sync.','Última sincronização. A prática offline só aparece depois da sincronização.')}</small>
+    ${[...families].map(([name,rows])=>`<details open><summary>${esc(name)}</summary>${rows.map(l=>`<article class=row><b>${esc(l.name)}</b><div>${l.synced?`${esc(l.song || '—')} · ${l.entries} ${T('entries','registros')} · ${esc(l.xp || 0)} XP<small>${date(l.updated_at)}</small>`:`<em>${T('No synced data','Sem dados sincronizados')}</em>`}</div></article>`).join('')}</details>`).join('')}
+    </main><aside><h2>${T('Feedback','Mensagens')}</h2>${listening || T('No feedback received yet.','Nenhuma mensagem recebida ainda.')}<small>${T('Latest 60 submissions. Names are self-reported.','Últimos 60 envios. Nomes informados pelo aplicativo.')}</small></aside></section></html>`;
+}
+const server=http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+  if(req.headers.host!==address || req.method!=='GET' || !req.url.startsWith(prefix))return res.writeHead(404).end();
+  try{
+    const route=req.url.slice(prefix.length);
+    if(!route){const html=await render();return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);}
+    if(/^voice\/fb_[a-z0-9_]+$/i.test(route)){
+      const [n]=await sql`select audio_url, audio_mime from feedback_entries where id=${route.slice(6)} limit 1`;
+      if(n?.audio_url && /^audio\/(webm|mp4|x-m4a|aac|ogg|mpeg|wav)$/.test(n.audio_mime)){
+        const blob=await get(n.audio_url,{access:'private'});
+        if(blob?.stream){res.writeHead(200,{'Content-Type':n.audio_mime});return Readable.fromWeb(blob.stream).on('error',()=>res.destroy()).pipe(res);}
+      }
+    }
+    res.writeHead(404).end();
+  }catch{res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8'}).end(T('Unavailable. Refresh or reopen from Desktop.','Indisponível. Atualize ou abra novamente pela Mesa.'));}
+});
+let address;
+server.listen(0,'127.0.0.1',async()=>{
+  address='127.0.0.1:'+server.address().port;
+  const url='http://'+address+prefix;
+  if(process.argv.includes('--check')){
+    try{
+      const r=await fetch(url),html=await r.text();
+      if(!r.ok || !html.includes('<details') || (await fetch('http://'+address+'/')).status!==404)throw Error();
+      console.log('Private view OK, family sections:',html.split('<details').length-1);
+    }catch{console.error('Unable to verify the private dashboard');process.exitCode=1;}
+    server.close();return;
+  }
+  execFile('/usr/bin/open',[url],{env:{HOME:process.env.HOME,PATH:'/usr/bin:/bin'}});
+  setTimeout(()=>server.close(),30*60*1000);
+});

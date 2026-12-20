@@ -11,6 +11,12 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-20 — Family support and reliable feedback (Codex GPT-6.3 Astra)
+
+- Christmas card art and QR destinations frozen. No family access consumed. The Desktop operator view reads synced learner state and private feedback from Postgres. Verified three family sections and denial for the bare server root. No messages available for live playback yet.
+- Fixed false success on failed sends, including a 202 without storage confirmation. Keep the draft and audio on failure, wait for recording completion, discard late callbacks after cancel, log only after confirmation. No public support number chosen.
+- Passed 14 Python flows and five Node suites, including recorded sample via mock microphone, retry, offline, profiles, listening and API contracts. Reviewed desktop, dark and phone captures. The feedback fix is local pending release. Real adult voice playback, real instrument, kid and iPhone checks remain. See [feedback](https://app.notion.com/p/436eeae1044a81f6a05bf17e8bf88b13).
+
 ## 2026-12-20 — Home, island and chord cues · 6.1.5 (Codex)
 - Reviewed the five annotated captures and individual frames. Home opens the island for kids and the song plan for adults. One active learner opens the full picker. The avatar fills its button. Secondary guides collapse below the games and return-to-song button.
 - One-string and four-string tasks now have distinct cues. A correct traffic-light strum shows a green check and a separate pause. Kid lesson rewards offer the island and the last level returns there.

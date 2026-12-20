@@ -75,14 +75,15 @@ def attach_routes(cx):
 
     def handle_feedback(route):
         feedback_posts.append(json.loads(route.request.post_data or '{}'))
-        route.fulfill(status=202, content_type='application/json', body='{"ok":true,"id":"fb_1"}')
+        saved = len(feedback_posts) > 1
+        route.fulfill(status=202, content_type='application/json', body=json.dumps({'ok': True, 'savedDb': saved, 'hasAudio': saved and bool(feedback_posts[-1].get('audioBase64'))}))
 
     cx.route('**/api/auth**', handle_auth)
     cx.route('**/api/sync**', handle_sync)
     cx.route('**/api/feedback**', handle_feedback)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
     # Device 1 (Phone): scan Christmas QR token -> Who's playing? picker -> Lucas (toddler) -> Julia (remembers last user)
     cx1 = browser.new_context(viewport={'width': 390, 'height': 844})
     attach_routes(cx1)
@@ -143,6 +144,24 @@ with sync_playwright() as p:
     pg2.click('#feedback-form button[type="submit"]')
     pg2.wait_for_timeout(300)
     check(len(feedback_posts) == 1 and feedback_posts[0]['familyId'] == 'deia', 'Feedback posts familyId and note')
+
+    pg2.wait_for_selector('#fb-status:not(:empty)')
+    check(pg2.input_value('#feedback-form textarea') == 'Easy login', 'Unconfirmed delivery keeps the draft')
+    pg2.click('#feedback-form button[type="submit"]')
+    pg2.wait_for_selector('#feedback-form', state='hidden')
+    check(len(feedback_posts) == 2, 'Confirmed retry closes the dialog')
+
+    pg2.click('#top-feedback')
+    pg2.click('.fb-thumb:has(input[value="down"])')
+    pg2.click('#fb-rec-btn')
+    pg2.wait_for_selector('#fb-rec-btn.listening')
+    check(pg2.is_disabled('#feedback-form [type="submit"]'), 'Cannot send an unfinished recording')
+    pg2.wait_for_timeout(650)
+    pg2.click('#fb-rec-btn')
+    pg2.wait_for_selector('#fb-voice-preview audio')
+    pg2.click('#feedback-form [type="submit"]')
+    pg2.wait_for_selector('#feedback-form', state='hidden')
+    check(len(feedback_posts[-1]['audioBase64']) > 100, 'Recorded sample included in confirmed submission')
 
     # Log out clears session cleanly
     pg2.click('#top-picker')

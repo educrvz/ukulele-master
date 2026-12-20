@@ -323,7 +323,7 @@
     location.assign(profile.url(p.id));
   }
 
-  let fbAudio = null, fbRec = null, fbChunks = [], fbTimer = null;
+  let fbAudio = null, fbRec = null, fbTake = 0, fbTimer = null;
   function stopFbRec(keepAudio) {
     if (fbTimer) { clearInterval(fbTimer); fbTimer = null; }
     if (fbRec && fbRec.state !== 'inactive') {
@@ -331,6 +331,7 @@
     }
     fbRec = null;
     if (!keepAudio) {
+      fbTake++;
       if (fbAudio?.url) { try { URL.revokeObjectURL(fbAudio.url); } catch {} }
       fbAudio = null;
     }
@@ -860,6 +861,7 @@
               <button type="button" class="btn sm ghost" id="fb-rec-btn" data-act="fb-rec">🎙️ ${T('Record voice note (up to 30s)', 'Gravar áudio (até 30s)')}</button>
               <span class="fb-rec-time" id="fb-rec-time"></span>
             </div>
+            <p id="fb-status" role="alert" class="hint"></p>
             <div id="fb-voice-preview" class="fb-voice-preview" hidden></div>
           </div>
           <div class="row wrap">
@@ -882,10 +884,24 @@
         if (tm) tm.textContent = T('Voice note unsupported here.', 'Gravação indisponível aqui.');
         return;
       }
+      const take = fbTake;
+      const send = $('#feedback-form button[type="submit"]');
+      let stream;
+      const failed = () => {
+        if (take !== fbTake) return;
+        stopFbRec(false);
+        send.disabled = btn.disabled = false;
+        btn.classList.remove('listening');
+        btn.textContent = T('Record again', 'Gravar novamente');
+        tm.textContent = T('No audio. Try again or type a note.', 'Sem áudio. Tente de novo ou escreva.');
+      };
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        send.disabled = btn.disabled = true;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (take !== fbTake) { stream.getTracks().forEach(t => t.stop()); return; }
+        btn.disabled = false;
         const mimeType = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm';
-        fbChunks = [];
+        const fbChunks = [];
         const mr = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
         fbRec = mr;
         const started = Date.now();
@@ -900,14 +916,21 @@
           }
         }, 250);
         mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) fbChunks.push(ev.data); };
+        mr.onerror = failed;
         mr.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
+          if (take !== fbTake) return;
           if (fbTimer) { clearInterval(fbTimer); fbTimer = null; }
+          btn.disabled = true;
           const blob = new Blob(fbChunks, { type: mimeType });
           const cleanMime = String(blob.type || mr.mimeType || mimeType).split(';')[0].trim().toLowerCase() || 'audio/webm';
           const secs = Math.max(1, Math.min(30, Math.round((Date.now() - started) / 1000)));
           const reader = new FileReader();
+          if (!blob.size) return failed();
+          reader.onerror = failed;
           reader.onload = () => {
+            if (take !== fbTake) return;
+            send.disabled = btn.disabled = false;
             const url = URL.createObjectURL(blob);
             fbAudio = { base64: String(reader.result || ''), mime: cleanMime, durationSec: secs, url };
             if (tm) tm.textContent = `${secs}s`;
@@ -920,7 +943,8 @@
         };
         mr.start();
       } catch {
-        if (tm) tm.textContent = T('Mic blocked — type a note instead.', 'Mic bloqueado — escreva acima.');
+        stream?.getTracks().forEach(t => t.stop());
+        failed();
       }
     },
     'fb-rec-clear'() {
@@ -1165,11 +1189,11 @@
       const note = f.note.value.trim();
       const screen = v2API?.isOpen() ? 'v2:' + v2API.mode() : activeTab;
       const song = S.goal?.title || '';
-      stopFbRec(true);
-      if (window.UkeLog) {
-        UkeLog.log('feedback', { mood, note, screen, song, ...(fbAudio ? { durationSec: fbAudio.durationSec, hasAudio: true } : {}) });
-        UkeLog.flush();
-      }
+      const form = e.target;
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn.disabled || fbRec) return;
+      const status = form.querySelector('#fb-status');
+      status.textContent = '';
       const payload = {
         mood, note, screen, song,
         learner: profile.name,
@@ -1179,19 +1203,24 @@
         version: VERSION,
         ...(fbAudio ? { audioBase64: fbAudio.base64, audioMime: fbAudio.mime, durationSec: fbAudio.durationSec } : {})
       };
-      if (fbAudio) {
-        const btn = e.target.querySelector('button[type="submit"]');
-        if (btn) { btn.disabled = true; btn.textContent = T('Sending…', 'Enviando…'); }
-        fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-          .finally(() => {
-            fbAudio = null;
-            if ($('#peek')?.open) $('#peek').close();
-            toast(T('Voice note & feedback sent! Edu will hear it.', 'Áudio e retorno enviados!'));
-          });
-      } else {
-        fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => {});
+      const controls = [...form.querySelectorAll('button, input, textarea')];
+      controls.forEach(el => { el.disabled = true; });
+      btn.textContent = T('Sending…', 'Enviando…');
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload), signal: AbortSignal.timeout(30000)
+        });
+        const receipt = await res.json();
+        if (!res.ok || !receipt.ok || !receipt.savedDb || (payload.audioBase64 && !receipt.hasAudio)) throw Error('unconfirmed');
+        if (!form.isConnected || !$('#peek').open) return;
+        window.UkeLog?.log('feedback', { mood, note, screen, song, hasAudio: !!payload.audioBase64 });
         $('#peek').close();
-        toast(T('Thanks! Edu will see it.', 'Obrigado! O Edu vai ver.'));
+        toast(T('Thanks! Edu received your feedback.', 'Obrigado! Seu retorno chegou ao Edu.'));
+      } catch {
+        controls.forEach(el => { el.disabled = false; });
+        btn.textContent = T('Try again', 'Tentar novamente');
+        status.textContent = T('Delivery unconfirmed. Your draft is still here. Try again or ask an adult to contact Edu.', 'Não conseguimos confirmar o envio. Seu rascunho continua aqui. Tente de novo ou peça a um adulto para falar com o Edu.');
       }
     }
   });

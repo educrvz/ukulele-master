@@ -31,6 +31,12 @@ Saved progress belongs to the web address it was made on. Version 3 archives pri
 - Event log: `js/log.js` keeps each learner's last 200 events on the device (`uke-log-<id>`, also in the Diary backup) and sends them to `/api/log`, which writes rows to the Notion database [Ukulele Master — app events](https://app.notion.com/p/437eeae1044a8178990ff526b3c33c9d). Needs Vercel production env `NOTION_LOG_TOKEN` + `NOTION_LOG_DB`; without them the route returns 503 and devices keep events queued. Local runs (127.0.0.1) and `?nolog=1` never send.
 - `.vercel/` (local link file) is git-ignored. Re-link a fresh clone with `vercel link --yes --project ukulele-master --scope educrvzs-projects`.
 
+## Family support on the operator Mac
+
+The Desktop launcher Ukulele — Famílias runs `vercel env run -e production -- node tools/family-desk.cjs` from this checkout (Node 24, authenticated Vercel CLI). Add `--check` after the filename for a read-only health check without opening a window. No new credential is created. The CLI passes the existing project's environment to this local process. Do not point it at untrusted code. The launcher uses the installed nvm Node and cached Vercel CLI. Refresh those paths after upgrades.
+
+An ephemeral loopback URL expires when the 30-minute server shuts down. Keep it private. Click Refresh for current state, or relaunch after expiry. Only synced progress is visible. Activity is not inferred from an account creation timestamp. Messages are the last 60 self-reported submissions, newest first. No audio loads until requested. Never share learner data or recordings. If this fails, check Vercel login and database connectivity. To roll back the local dashboard, remove its shortcut and let the process expire. No migration or public route is involved.
+
 ## Run locally
 
 ```bash
