@@ -3,8 +3,6 @@
   --gn-wood: color-mix(in srgb, var(--string) 35%, #45231d);
   --gn-bone: color-mix(in srgb, var(--sun-soft) 13%, #fff8da);
   --gn-maple: color-mix(in srgb, var(--sun) 40%, #d27640);
-  --gn-skin: #f1b17e;
-  --gn-outline: #8c4028;
   --gn-shadow: #261715;
   --gn-paper: #fff;
   --gn-gilt: color-mix(in srgb, var(--sun) 36%, var(--gn-bone));
@@ -106,8 +104,8 @@
 .gn-hole { fill: var(--gn-shadow); stroke: var(--gn-wood); stroke-width: 7; }
 .gn-guide { fill: none; stroke: var(--sun); stroke-width: 40; stroke-linecap: round; opacity: .48; }
 .gn-down { fill: none; stroke: var(--gn-forest); stroke-linecap: round; stroke-linejoin: round; stroke-width: 8; }
-.gn[data-hand="true"] .gn-layout { grid-template-columns: 30% 1fr; }
-.gn-photo { display:block; width:100%; border-radius:14px; }
+.gn[data-hand="true"] .gn-layout { grid-template-columns: 33% 1fr; }
+.gn-downstroke { display:block; width:100%; border-radius:14px; }
 .gn .gn-target .gn-vibe {stroke:var(--sun);stroke-width:4}
 .gn .gn-sounds .gn-target {box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--garden-clay)}
 .gn-lit .gn-chart-wire, .gn-lit .gn-vibe { animation: gn-ring .48s ease-out; }
@@ -124,8 +122,8 @@
   0%, 44% { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--sun); }
 }
 @keyframes gn-brush {
-  from { clip-path: inset(0 0 90%); }
-  50%, to { clip-path: inset(0); }
+  from { transform: translateY(-9px); }
+  50% { transform: translateY(10px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .gn .gn-lit .gn-vibe, .gn .gn-lit .gn-chart-wire { stroke: var(--sun); stroke-width: 5; }

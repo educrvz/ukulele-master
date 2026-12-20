@@ -37,7 +37,7 @@
       <path d="M230 81q1 8 8 9q-7 1-8 9q-1-8-8-9q7-1 8-9" class="gn-inlay"/>`;
   }
 
-  // The last fret ends at x=97. Finger and arrow share x=135 before the rosette.
+  // The last fret ends at x=97. The arrow marks x=135 before the rosette.
   function instrument() {
     return `<path class="gn-soundboard" d="M292 -14H160C91 -14 79 25 79 90S104 194 166 194H292Z"/>
       <path class="gn-rosette" d="M279 3H161Q86 3 86 90T161 177H279"/>
@@ -56,10 +56,11 @@
     const direction = T('Face to floor', 'Do rosto ao chão');
     const description = ch.midi.map((m, i) => name(U.OPEN[i], pt) + ' → ' + name(m, pt)).join(', ');
     const finger = sticker ? T(`Index on ${name(U.OPEN[sticker.s], pt)}, fret 1`, `Indicador em ${name(U.OPEN[sticker.s], pt)}, casa 1`) : T('Open strings', 'Cordas soltas');
-    return `<div class="gn" role="img" aria-label="${ch.label}. ${finger}. ${direction}. ${description}."
+    const brush = showHand ? T(" Loose wrist. Brush down with the back of your index nail between the fretboard and soundhole.", " Pulso solto. Passe a unha do indicador para baixo entre o braço e a boca.") : "";
+    return `<div class="gn" role="img" aria-label="${ch.label}. ${finger}. ${direction}. ${description}.${brush}"
       data-chord="${ch.id}" data-pt="${pt}" data-hand="${showHand}" style="--gn-sticker:${sticker?.hex || 'var(--sea)'}">
       <div class="gn-layout" aria-hidden="true">
-        <div class="gn-aside">${showHand ? '<img class="gn-photo" src="art/downstroke.webp" alt=""/>' : chart(ch, pt)}</div>
+        <div class="gn-aside">${showHand ? '<img class="gn-downstroke" src="art/downstroke.webp" alt=""/>' : chart(ch, pt)}</div>
         <div class="gn-view">
           <span class="gn-top">↑ ${T('Face', 'Rosto')}</span>
           <span class="gn-top gn-notes">${T('You hear', 'Som')}</span>

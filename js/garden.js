@@ -130,7 +130,9 @@
       if(warm) return T('From your face to the floor, pluck each open string once.','Do rosto ao chão, toque cada corda solta uma vez.');
       if(index===0) {
         if(phase===2) return T('Leave all strings open. Strum down across all four at your own pace.','Deixe as cordas soltas. Toque as quatro para baixo, no seu ritmo.');
-        const where=T('Brush down between the last fret and the soundhole.','Passe o indicador para baixo entre o último traste e a boca.');
+        const where=phase===0
+          ? T('Curve your index finger slightly. Brush down with the nail between the fretboard and soundhole.','Curve de leve o indicador. Passe a unha para baixo entre o braço e a boca.')
+          : T('Keep your wrist loose. Brush all four strings, then lift back silently.','Pulso solto. Toque as quatro cordas e volte sem fazer som.');
         return where+' '+(song.meter===3?T('Count ONE, two, three twice.','Conte UM, dois, três duas vezes.'):T('Count one, two, three, four.','Conte um, dois, três, quatro.'));
       }
       return [

@@ -37,7 +37,7 @@ with sync_playwright() as p:
         for i in [0,1,3,4,5]:
             lesson(i)
             if i==0:
-                assert page.locator('.gn-photo').evaluate('im=>im.decode().then(()=>im.naturalWidth>0)')
+                assert page.locator('.gn-downstroke').evaluate('im=>im.decode().then(()=>im.naturalWidth>0)')
                 assert page.locator('.gn-down').count()==1
             if i==3:
                 assert page.locator('.g-beat').count()==6
