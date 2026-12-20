@@ -13,6 +13,7 @@
 
 ## 2026-12-20 — Family support and reliable feedback (Codex GPT-6.3 Astra)
 
+- Exported the original cards to ignored local-cards/christmas-cards-A4.pdf, one family per A4 page. Rendered all pages and decoded all three QR codes offline. Each matched its original without opening any invitation. [Print on 21 Dec](https://app.notion.com/p/436eeae1044a818aac26ec3857a40817).
 - Christmas card art and QR destinations frozen. No family access consumed. The Desktop operator view reads synced learner state and private feedback from Postgres. Verified three family sections and denial for the bare server root. No messages available for live playback yet.
 - Fixed false success on failed sends, including a 202 without storage confirmation. Keep the draft and audio on failure, wait for recording completion, discard late callbacks after cancel, log only after confirmation. No public support number chosen.
 - Passed 14 Python flows and five Node suites, including recorded sample via mock microphone, retry, offline, profiles, listening and API contracts. Reviewed desktop, dark and phone captures. The feedback fix is local pending release. Real adult voice playback, real instrument, kid and iPhone checks remain. See [feedback](https://app.notion.com/p/436eeae1044a81f6a05bf17e8bf88b13).
