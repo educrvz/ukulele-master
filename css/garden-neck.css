@@ -103,7 +103,7 @@
 .gn-rosette { fill: none; stroke: var(--gn-bone); stroke-width: 2; }
 .gn-hole { fill: var(--gn-shadow); stroke: var(--gn-wood); stroke-width: 7; }
 .gn-guide { fill: none; stroke: var(--sun); stroke-width: 40; stroke-linecap: round; opacity: .48; }
-.gn-down { fill: none; stroke: var(--gn-forest); stroke-linecap: round; stroke-linejoin: round; stroke-width: 8; }
+.gn-down, .gn-return-arrow { fill: none; stroke: var(--gn-forest); stroke-linecap: round; stroke-linejoin: round; stroke-width: 8; }
 .gn[data-hand="true"] .gn-layout { grid-template-columns: 33% 1fr; }
 .gn-downstroke { display:block; width:100%; border-radius:14px; }
 .gn .gn-target .gn-vibe {stroke:var(--sun);stroke-width:4}
@@ -129,3 +129,9 @@
   .gn .gn-lit .gn-vibe, .gn .gn-lit .gn-chart-wire { stroke: var(--sun); stroke-width: 5; }
   .gn .gn-sounds .gn-lit { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--sun); }
 }
+.gn-return,.gn-return-arrow,.gn-up .gn-down,.gn-up .gn-downstroke {display:none}
+.gn-up .gn-return {display:block;width:100%;border-radius:14px}
+.gn-up .gn-return-arrow {display:inline}
+.gn-up.gn-brush .gn-return-arrow {animation:gn-brush .52s ease-in-out reverse}
+.gn-up.gn-brush .gn-line[data-string="3"] {--gn-delay:0ms}
+.gn-up.gn-brush .gn-line[data-string="1"] {--gn-delay:28ms}

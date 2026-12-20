@@ -238,3 +238,6 @@ body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
   .g-karaoke .g-intro p {margin:0}
   .g-karaoke {padding-block:1px}
 }
+.g-caption[hidden] {display:none}
+.g-grip {display:flex;gap:4px;background:var(--bg);border-radius:22px;padding:2px}
+.g-grip .g-step {min-height:44px;font-size:clamp(12px,3.5cqw,16px);padding:0 4px}

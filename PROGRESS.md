@@ -11,6 +11,11 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-19 — Thumb, index and alternating strokes · 6.1.3 (Codex)
+- Adapted Cynthia Lin’s strumming sequence for all five songs and SpicyUke’s right-hand reset into an optional one-minute warm-up. See [teaching sources](docs/cantigas.md). Mic credit still measures open chords only.
+- Reviewed the cartoon hands at full size and in phone, desktop and dark layouts. Fixed a reversed playback cue and discarded an upstroke image with a string crossing the nail. Separate hand poses, arrows and lit strings now match the music.
+- All 18 suites passed, including per-stroke browser assertions. Offline warm-up played 56 notes after four clicks in 60.26 s. Verify deployed assets and ask Edu to try the movement on a real uke.
+
 ## 2026-12-19 — Cartoon downstroke · 6.1.2 (Codex)
 - Replaced the photo and legacy floating finger with one illustrated close-up. The animated arrow crosses G–C–E–A between the fretboard and soundhole. Watch teaches nail contact, Play Along teaches a loose wrist and silent return. References include [Harriet Music](https://www.harrietmusic.com/ukulele/lessons/the-basic-strum/) and [Ukulele Underground](https://ukuleleunderground.com/courses/adding-rhythm-and-emphasis/tips-for-a-cleaner-strum/).
 - All 17 suites passed. Checked desktop, phone and dark layouts, plus all five first lessons at 360×740 with reduced motion in Chromium and WebKit. Verify production artwork after push. Edu to check the cue with his instrument.

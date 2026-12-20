@@ -27,3 +27,11 @@ For a revision, obtain a fresh budget. Keep the reference separate from the lyri
 Listen with Edu for Brazilian pronunciation, regional melody, changes in vocal tone at phrase boundaries, and chord placement before release.
 
 In 6.1.1 the existing Style A vocals for Sapo Cururu and Pombinha Branca were rephrased locally at both tempos. Pitch adjustment follows the score while retaining pitch movement within each syllable. Pombinha keeps its spoken ending. Check the four-line neck view and the chord labels above each strummed syllable during playback and microphone practice.
+
+## Right-hand practice
+
+[The strumming tutorial by Cynthia Lin](https://www.youtube.com/watch?v=JKtPE3HfL5c) covers thumb control, index position and alternating strokes. Her [beginner handout, page 3](https://dragonmax.org/wp-content/uploads/2024/12/CynthiaLin-BeginnerHolidaySongbook-2024UPDATE.pdf#page=3) describes building a slow sweep from four separate notes. Follow the three Watch examples in order or select a movement to repeat it. Practise both directions on open strings. In the application the upstroke plays A–E–C lightly between beats, an arrangement choice. The first mic check still asks for four open strums (six for Pombinha). Audio cannot establish which finger or direction produced a chord.
+
+[SpicyUke’s five-minute routine](https://youtu.be/6sk68He4ahI?t=235) includes right-hand home position. Our optional **Back to G** exercise uses four count-in clicks and fourteen G–C–E–A cycles at 60 BPM. Return to G silently after each A. This is a beginner adaptation. The source also covers finger independence, chromatic coordination, diagonal press and release, and barre work. Keep those as later options outside the first song.
+
+Reviewed public video frames, chapter information and creator descriptions. Captions were unavailable. No video frames, soundtrack or paid tabs are distributed. Run `python3 tests/strumming.py http://127.0.0.1:8765/` to check the sequence, timing and practice history in two engines.

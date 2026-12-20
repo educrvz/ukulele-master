@@ -8,7 +8,7 @@ const SHELL = [
   ...Object.entries({sapo:[68,80], pombinha:[90,108], marcha:[88,116], samba:[108,144]}).flatMap(([id,speeds])=>
     ['art/'+id+'.webp', ...speeds.map(bpm=>'audio/'+id+'/guide-'+bpm+'.mp3')]),
   'js/borboletinha.js', 'audio/borboletinha/guide-90.mp3', 'audio/borboletinha/guide-120.mp3',
-  'css/games.css', 'css/garden-neck.css', 'css/garden.css', 'js/garden-neck.js', 'js/garden.js', 'art/downstroke.webp', 'art/garden.webp', 'art/garden-phone.webp',
+  'css/games.css', 'css/garden-neck.css', 'css/garden.css', 'js/garden-neck.js', 'js/garden.js', 'art/upstroke.webp', 'art/thumb.webp', 'art/downstroke.webp', 'art/garden.webp', 'art/garden-phone.webp',
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/migrate.js', 'js/profile.js', 'js/sync.js', 'js/log.js', 'js/dsp.js', 'js/data.js', 'js/diagrams.js', 'js/audio.js', 'js/mic.js', 'js/ui.js', 'js/pwa.js',
   'js/song-catalog.js', 'js/v2-engine.js', 'js/v2-ui.js', 'js/song-goal.js', 'js/app.js',

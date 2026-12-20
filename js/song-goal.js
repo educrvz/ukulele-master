@@ -723,7 +723,7 @@
       }
       if (s.kind === 'melody') return T('Play 3 notes one at a time on the bottom A (Lá) string: open, fret 2, then fret 3!', 'Toque 3 notas uma por vez na corda de baixo A (Lá): solta, casa 2 e depois casa 3!');
       if (s.kind === 'open') return T('Pluck from face to floor: G (Sol), C (Dó), E (Mi), A (Lá) — no fingers on frets.', 'Toque do rosto ao chão: G (Sol), C (Dó), E (Mi), A (Lá) — sem apertar casas.');
-      if (s.kind === 'downstrum') return T('Curl your index finger softly (leave your thumb out) and brush down with the nail side.', 'Curve de leve o indicador (sem usar o polegar) e deslize para baixo com o lado da unha.');
+      if (s.kind === 'downstrum') return T('Touch thumb to index lightly. Let the index nail peek out and brush down.', 'Encoste o polegar no indicador de leve. Deixe a unha do indicador à mostra e deslize para baixo.');
       if (s.kind === 'chord') return T(`Form ${name(s.chord)}. Pluck each string to check clarity, then four slow downstrums.`, `Monte ${name(s.chord)}. Toque cada corda para conferir o som e faça quatro batidas lentas.`);
       if (s.kind === 'change') return song?.beats === 3
         ? T(`Strum beats 1–2 on ${name(s.chords[0])}, switch on beat 3, then beats 1–2 on ${name(s.chords[1])}.`, `Toque nos tempos 1–2 em ${name(s.chords[0])}, troque no tempo 3, depois 1–2 em ${name(s.chords[1])}.`)

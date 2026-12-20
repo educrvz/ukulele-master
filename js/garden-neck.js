@@ -49,18 +49,18 @@
       <path d="M135 24V154" class="gn-guide"/>`;
   }
 
-  function render({ chord = 'C6', pt = false, hand: showHand = false } = {}) {
+  function render({ chord = 'C6', pt = false, hand: showHand = false, thumb = false, alternate = false } = {}) {
     const ch = U.CHORDS[chord] || U.CHORDS.C6;
     const T = (en, br) => pt ? br : en;
     const sticker = U.chordStickers(ch.id)?.[0];
     const direction = T('Face to floor', 'Do rosto ao chão');
     const description = ch.midi.map((m, i) => name(U.OPEN[i], pt) + ' → ' + name(m, pt)).join(', ');
     const finger = sticker ? T(`Index on ${name(U.OPEN[sticker.s], pt)}, fret 1`, `Indicador em ${name(U.OPEN[sticker.s], pt)}, casa 1`) : T('Open strings', 'Cordas soltas');
-    const brush = showHand ? T(" Loose wrist. Brush down with the back of your index nail between the fretboard and soundhole.", " Pulso solto. Passe a unha do indicador para baixo entre o braço e a boca.") : "";
+    const brush = thumb ? T(' Brush down with your thumb pad, one string at a time.', ' Desça com a polpa do polegar, uma corda de cada vez.') : alternate ? T(' Brush down with the index nail and up with the pad.', ' Desça com a unha e suba com a polpa do indicador.') : showHand ? T(" Loose wrist. Brush down with the back of your index nail between the fretboard and soundhole.", " Pulso solto. Passe a unha do indicador para baixo entre o braço e a boca.") : "";
     return `<div class="gn" role="img" aria-label="${ch.label}. ${finger}. ${direction}. ${description}.${brush}"
       data-chord="${ch.id}" data-pt="${pt}" data-hand="${showHand}" style="--gn-sticker:${sticker?.hex || 'var(--sea)'}">
       <div class="gn-layout" aria-hidden="true">
-        <div class="gn-aside">${showHand ? '<img class="gn-downstroke" src="art/downstroke.webp" alt=""/>' : chart(ch, pt)}</div>
+        <div class="gn-aside">${showHand ? `<img class="gn-downstroke" src="art/${thumb?"thumb":"downstroke"}.webp" alt=""/>${alternate ? '<img class="gn-return" src="art/upstroke.webp" alt=""/>' : ""}` : chart(ch, pt)}</div>
         <div class="gn-view">
           <span class="gn-top">↑ ${T('Face', 'Rosto')}</span>
           <span class="gn-top gn-notes">${T('You hear', 'Som')}</span>
@@ -80,7 +80,7 @@
                 </path>
               </g>`;
             })}
-            ${showHand ? '<path d="M135 26V153M122 140L135 154L148 140" class="gn-down"/>' : ''}
+            ${showHand ? '<path d="M135 26V153M122 140L135 154L148 140" class="gn-down"/><path d="M135 154V64M122 77L135 64L148 77" class="gn-return-arrow"/>' : ''}
           </svg>
           ${sticker ? `<div class="gn-held" style="top:${20 + sticker.s * 20}%">1</div>` : ''}
           <div class="gn-labels gn-sounds">${rows(i => `<span class="gn-line" data-string="${i}" style="--gn-note:${window.DG.pcColor(ch.midi[i])}">${name(ch.midi[i], pt)}</span>`)}</div>
@@ -108,17 +108,18 @@
   }
 
   const pending = new WeakMap();
-  function pulse(root, index = null) {
+  function pulse(root, index = null, up = false) {
     const neck = find(root);
     if (!neck) return;
     const all = index == null;
+    neck.classList.toggle('gn-up',!!up);
     clearTimeout(pending.get(neck));
     neck.querySelectorAll('.gn-lit').forEach(el => el.classList.remove('gn-lit'));
     neck.classList.remove('gn-brush');
     void neck.offsetWidth; // Restart the visual attack even on two consecutive identical beats.
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (all && !reduce) neck.classList.add('gn-brush');
-    neck.querySelectorAll(all ? '.gn-line' : `.gn-line[data-string="${index}"]`).forEach(el => {
+    neck.querySelectorAll(all ? (up ? '.gn-line:not([data-string="0"])' : '.gn-line') : `.gn-line[data-string="${index}"]`).forEach(el => {
       el.classList.add('gn-lit');
       if (!reduce) el.querySelector('animate')?.beginElement?.();
     });

@@ -44,12 +44,19 @@
     const code = c => c===green ? 'F9' : c===yellow ? 'C7' : T('Open','Soltas');
     const btn = (act,text,cls='g-link',extra='') => `<button type="button" class="${cls}" data-goal-act="garden" data-g="${act}" ${extra}>${text}</button>`;
     let currentGoal, index=-1, phase=0, mode='', gen=0, timer, reward, feedback='', slow=false, warm=false;
+    let technique=0, minute=false;
+    const home=()=>warm && minute && phase===1;
+    const demo=()=>index===0 && !warm && !excerpt && phase===0;
+    const alternate=()=>index===0 && !warm && !excerpt && phase<2 && technique===2;
+    const techniques=()=>[T('Thumb','Polegar'),T('Index','Indicador'),T('Down / up','Desce / sobe')];
     let part=0, parts=[null,null];
     let excerpt=false, performanceTrack=null, voice=true, showLyrics=false;
     const singing=()=>index>=4 || excerpt;
     const bounds=()=>excerpt ? song.excerpts[index] :
       index===4 ? song.sections.slice(part,part+2) : [0,song.end];
     function events() {
+      if(demo() && technique===0) return [...UKE.OPEN.map((_,i)=>({note:[i,0],shape:open})),{chord:open,roll:true}];
+      if(alternate()) return strums(open,song.meter===3?6:8).map((e,i)=>({...e,up:i%2===1}));
       if(warm) return [0,1,2,3].map(i=>({note:[i,0],shape:open}));
       if(!singing()) {
         if(index===0 && song.meter===3) return strums(open,6);
@@ -66,7 +73,7 @@
       mode=''; feedback='';
     }
     function start(i) {
-      stop(); index=i; reward=null; phase=0; part=0; warm=false; parts=song.sections.slice(1).map(()=>null); excerpt=false;
+      stop(); technique=0; minute=false; index=i; reward=null; phase=0; part=0; warm=false; parts=song.sections.slice(1).map(()=>null); excerpt=false;
       showLyrics=i===5;
     }
     function map(g, plan=false) {
@@ -127,12 +134,17 @@
           samba:T('Sing the offbeats. Strum only on the marked syllables.','Cante os contratempos. Bata só nas sílabas marcadas.')
         })[song.id] || T('Sing with the butterfly. Strum on the marked syllables.','Cante com a borboleta. Bata nas sílabas marcadas.');
       }
+      if(home()) return T('Rest your thumb by G. Play G, C, E, A on the clicks. Float back to G and repeat with a loose wrist.','Apoie o polegar junto à Sol. Toque Sol, Dó, Mi, Lá no pulso. Volte à Sol sem tocar, com o pulso solto.');
       if(warm) return T('From your face to the floor, pluck each open string once.','Do rosto ao chão, toque cada corda solta uma vez.');
       if(index===0) {
         if(phase===2) return T('Leave all strings open. Strum down across all four at your own pace.','Deixe as cordas soltas. Toque as quatro para baixo, no seu ritmo.');
-        const where=phase===0
-          ? T('Curve your index finger slightly. Brush down with the nail between the fretboard and soundhole.','Curve de leve o indicador. Passe a unha para baixo entre o braço e a boca.')
-          : T('Keep your wrist loose. Brush all four strings, then lift back silently.','Pulso solto. Toque as quatro cordas e volte sem fazer som.');
+        if(demo()) return [
+          T('Use the soft part of your thumb. Play G, C, E, A separately, then join them in one slow sweep.','Com a polpa do polegar, toque Sol, Dó, Mi e Lá. Depois junte as quatro numa batida lenta.'),
+          T('Touch thumb to index lightly. Let the index nail peek out and brush down just past the fretboard.','Encoste o polegar no indicador de leve. Passe a unha do indicador para baixo logo após o último traste.'),
+          T('Turn your wrist gently. Nail down on the beat, soft fingertip up on “and” across the lower strings.','Gire o pulso de leve. Desça com a unha no tempo e suba com a polpa do indicador no “e” pelas cordas de baixo.')
+        ][technique];
+        if(alternate()) return T('Down on each number, up lightly on “and”. The mic check that follows uses downstrokes only.','Desça no número e suba de leve no “e”. No teste com microfone, só batidas para baixo.');
+        const where=T('Downstrokes only. Lift back silently.','Só para baixo. Volte sem tocar.');
         return where+' '+(song.meter===3?T('Count ONE, two, three twice.','Conte UM, dois, três duas vezes.'):T('Count one, two, three, four.','Conte um, dois, três, quatro.'));
       }
       return [
@@ -156,13 +168,17 @@
       return row.map((e,j)=>{
         const i=start+j, n=e.note?.[0];
         const pitch=e.note && UKE.OPEN[n]+e.note[1];
-        const label=e.rest ? (seq[i-1]?.rest ? code(e.to) : T('Move','Troca')) : e.note ? T(UKE.noteShort(pitch,true),UKE.notePt(pitch,true)) : code(e.chord);
-        return `<span class="g-beat ${e.rest?'rest':shape(e)} ${i===pos?'now':''} ${i<hits?'hit':''}"><b>${i<hits&&!e.rest?'✓':e.rest?'·':e.note?'●':'↓'}</b>${label}</span>`;
+        const label=alternate()?(e.up?T('and','e'):String(i/2+1)):e.roll?T('Join','Junte'):e.rest ? (seq[i-1]?.rest ? code(e.to) : T('Move','Troca')) : e.note ? T(UKE.noteShort(pitch,true),UKE.notePt(pitch,true)) : code(e.chord);
+        return `<span class="g-beat ${e.rest?'rest':shape(e)} ${i===pos?'now':''} ${i<hits?'hit':''}"><b>${i<hits&&!e.rest?'✓':e.rest?'·':e.note?'●':e.up?'↑':'↓'}</b>${label}</span>`;
       }).join('');
     }
     const phases = () => [T('Watch','Veja'),T('Play along','Toque junto'),T('Your turn','Sua vez')];
-    const bpm = () => singing() ? song.tempo[slow?0:1] : slow ? 52 : 68;
+    const bpm = () => home() ? 60 : singing() ? song.tempo[slow?0:1] : slow ? 52 : 68;
     function cue(e) {
+      if(e.note && (demo() || home())) return T('Thumb · ','Polegar · ')+UKE.noteName(UKE.OPEN[e.note[0]],true);
+      if(e.up) return T('Up · finger pad','Suba · polpa do dedo');
+      if(e.roll) return T('One slow sweep','Uma batida lenta');
+      if(alternate()) return T('Down · nail','Desça · unha');
       if(e.rest) return T('Move to ','Mude para ')+code(e.to);
       if(e.note) {
         const s=e.note[0];
@@ -215,18 +231,19 @@
     }
     function lesson() {
       const seq=events(), first=seq[0];
-      const action = mode ? T('Stop','Parar') : singing() && phase<2 ? (voice?T('Sing together','Cantar junto'):T('Play backing','Tocar base')) : [T('Watch once','Ver uma vez'),T('Play with me','Toque comigo'),T('Start microphone','Ligar microfone')][phase];
+      const action = mode ? T('Stop','Parar') : home() ? T('Start 1 min','Iniciar 1 min') : singing() && phase<2 ? (voice?T('Sing together','Cantar junto'):T('Play backing','Tocar base')) : [T('Watch once','Ver uma vez'),T('Play with me','Toque comigo'),T('Start microphone','Ligar microfone')][phase];
       return `<section class="garden g-lesson ${singing()?'g-karaoke':''}">
         <div class="g-tools">${btn('map','‹ '+T('Garden','Jardim'))}
           <small>${warm?T('Warm-up','Aquecimento'):T('Lesson','Aula')+' '+(index+1)+'/6'}</small>
-          ${btn('speed',bpm()+' BPM','g-link',`aria-pressed="${slow}" ${mode?'disabled':''}`)}</div>
+          ${btn('speed',bpm()+' BPM','g-link',`aria-pressed="${slow}" ${mode||home()?'disabled':''}`)}</div>
         ${excerpt ? btn('excerpt',T('‹ Back to exercise','‹ Voltar ao exercício')) : `<div class="g-phases">${phases().map((p,i)=>btn('phase',`<b>${i+1}</b> ${p}`,'g-step',`data-i="${i}" aria-pressed="${phase===i}"`)).join('')}</div>`}
-        <div class="g-intro"><h1>${singing() && index!==4 ? song.title : warm ? T('Meet the strings','Conheça as cordas') : title(steps[index])}</h1><p>${hint()}</p></div>
+        <div class="g-intro"><h1>${singing() && index!==4 ? song.title : home() ? T('Back to G','Volte à Sol') : warm ? T('Meet the strings','Conheça as cordas') : title(steps[index])}</h1><p>${hint()}</p></div>
         <article class="g-board ${showLyrics && phase<2?'show-lyrics':''}">
           ${singing() ? `<div class="g-words" lang="pt-BR">${words(phase===2?first.tick:bounds()[0])}</div>` : ''}
-          <div class="g-caption"><strong>${name(shape(first))}</strong>
+          ${demo() ? `<div class="g-grip">${techniques().map((label,k)=>btn('grip',label,'g-step',`data-grip="${k}" aria-pressed="${k===technique}" ${mode?'disabled':''}`)).join('')}</div>` : ''}
+          <div class="g-caption" ${demo()?'hidden':''}><strong>${name(shape(first))}</strong>
           ${index===4 ? btn('part',T('Part ','Parte ')+String.fromCharCode(65+part)+' ⇄','g-link',mode?'disabled':'') : `<small>${index===5?T('Full song','Música inteira'):T('Face to floor','Do rosto ao chão')}</small>`}</div>
-          ${GardenNeck.render({chord:shape(first),pt:lang()==='pt',hand:index===0 && !warm})}
+          ${GardenNeck.render({chord:shape(first),pt:lang()==='pt',hand:home() || (index===0 && !warm && !excerpt),thumb:home() || (demo() && technique===0),alternate:alternate()})}
           ${index>=4 && phase<2 ? lyricSheet() : ''}
           <div class="g-ribbon">${ribbon(seq,0)}</div>
         </article>
@@ -234,6 +251,8 @@
         <div class="g-controls"><div class="g-status" role="status">${feedback || (mode==='mic'?T('Listening…','Ouvindo…'):singing() && phase<2 ? song.meter+'/4 · '+(first.tick===bounds()[0]?T('Start together','Comecem juntos'):T('Sing first','Cante primeiro')) : cue(first))}</div>
           ${singing() && phase<2 ? btn('voice',voice?T('♪ Voice on','♪ Com voz'):T('♪ Voice off','♪ Sem voz'),'g-voice',`aria-pressed="${voice}"`) : ''}
           ${index>=4 && phase<2 ? btn('lyrics',showLyrics?T('Neck','Braço'):T('Lyrics','Letra'),'g-link',`aria-pressed="${showLyrics}"`) : ''}
+          ${warm && !mode && phase<2 ? btn('minute',home()?T('Short practice','Treino curto'):T('1 min · Back to G','1 min · Volte à Sol')):''}
+          ${!mode && index===0 && phase===1 && !warm && !excerpt ? btn('pattern',alternate()?T('Down only','Só para baixo'):T('Down / up','Desce / sobe')):''}
           ${!mode && !singing() && !warm ? btn('excerpt',T('♪ In the song','♪ Na música')):''}
         </div>
         <div class="g-actions">
@@ -279,7 +298,10 @@
       if(mode==='mic') root.querySelectorAll('.gn-line').forEach(line=>{
         line.classList.toggle('gn-target', !e.note || Number(line.dataset.string)===e.note[0]);
       });
-      if(play && !e.rest) GardenNeck.pulse(root,e.note?.[0]??null);
+      if(home() || (demo() && technique===0)) root.querySelectorAll('.gn-line').forEach(line=>{
+        line.classList.toggle('gn-target',!!e.note && Number(line.dataset.string)===e.note[0]);
+      });
+      if(play && !e.rest && !e.roll) GardenNeck.pulse(root,e.note?.[0]??null,e.up);
       root.querySelector('.g-ribbon').innerHTML=ribbon(seq,i,hits);
       if(singing() && !play) follow(e.tick);
       const n=seq.slice(0,i+1).filter(x=>!x.rest).length;
@@ -328,24 +350,45 @@
       if(singing()) return sing(ctx,token,seq);
       await Snd.load(); if(token!==gen) return;
       const count=song.meter===3 && !warm && index===0 ? 3 : 4;
+      // Four count-in beats + fourteen four-note rounds at 60 BPM.
+      const rounds=home()?14:1;
+      const alternating=alternate();
+      const timeOf=n=>origin+(count+n*(alternating && n>=0 ? .5 : 1))*beat;
       let i=-count;
       const origin=ctx.currentTime+0.08;
       function tick() {
         if(token!==gen) return;
-        const at=origin+(i+count)*beat;
-        const e=seq[i];
-        if(i>=seq.length) {
-          mode=''; phase=Math.min(2,phase+1); render(); return;
+        const at=timeOf(i);
+        const pos=i<0 ? i : i%seq.length, e=seq[pos];
+        if(i>=seq.length*rounds) {
+          mode='';
+          if(demo() && technique<2) technique++;
+          else phase=Math.min(2,phase+1);
+          render(); return;
         }
-        if(i<0 || phase===1) Snd.click(at,i%count===0);
+        if(i<0 || (alternating ? i%2===0 : phase===1)) Snd.click(at,i===0 || i===-count || (!alternating && i%count===0));
         if(e?.note) Snd.pluck(UKE.OPEN[e.note[0]]+e.note[1],at,0.32,beat);
-        if(e?.chord) Snd.strum(UKE.CHORDS[e.chord].midi,at,'D',i%count===0?0.25:0.2);
+        if(e?.roll) UKE.OPEN.forEach((m,j)=>{
+          setTimeout(()=>{
+            if(token===gen && mode==='play') {
+              Snd.pluck(m,ctx.currentTime,.24,beat);
+              GardenNeck.pulse(document.querySelector('.g-lesson'),j);
+            }
+          },Math.max(0,(at+j*beat/7-ctx.currentTime)*1000));
+        });
+        else if(e?.chord) Snd.strum(UKE.CHORDS[e.chord].midi,at,e.up?'U':'D',i%count===0?0.25:0.2);
         timer=setTimeout(()=>{
           if(token!==gen) return;
           if(i<0) status(T('Get ready','Prepare-se')+' · '+(-i));
-          else paint(seq,i,i,true);
+          else {
+            paint(seq,pos,pos,true);
+            if(home()) {
+              const label=pos===3?T('A → back to G','Lá → volte à Sol'):T(UKE.STR[pos],UKE.notePt(UKE.OPEN[pos]));
+              status(label+' · '+(56-i)+' s');
+            }
+          }
           i++;
-          timer=setTimeout(tick,Math.max(0,(at+beat-ctx.currentTime)*1000-45));
+          timer=setTimeout(tick,Math.max(0,(timeOf(i)-ctx.currentTime)*1000-45));
         },Math.max(0,(at-ctx.currentTime)*1000));
       }
       tick();
@@ -412,11 +455,14 @@
         b.textContent=voice?T('♪ Voice on','♪ Com voz'):T('♪ Voice off','♪ Sem voz');
         return;
       }
-      if(a==='phase'){stop();phase=i;}
+      if(a==='minute'){stop();minute=!minute;phase=1;}
+      if(a==='pattern') technique=alternate()?1:2;
+      if(a==='grip' && !mode) technique=Number(b.dataset.grip);
+      if(a==='phase'){stop();phase=i;if(phase===0)technique=0;}
       if(a==='next'){stop();phase=Math.min(phase+1,2);}
       if(a==='speed') slow=!slow;
       if(a==='part') {stop();part=(part+1)%parts.length;phase=0;}
-      if(a==='stop') {stop(); if(phase<2 && !excerpt)phase++;}
+      if(a==='stop') {stop(); if(phase<2 && !excerpt && !demo() && !home())phase++;}
       if(a==='play') return play();
       if(a==='listen') return listen(g);
       if(a==='self') return complete(g,false);
