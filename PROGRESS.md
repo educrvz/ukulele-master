@@ -11,6 +11,11 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-20 — Two-finger lessons at the learner’s pace · 6.1.4 (Codex)
+- Replaced the confusing looping 1+1 diagram with bilingual placements, sounding notes, separate note and strum previews, and a matching four-string mic guide. One Love G6 keeps the index on C2 while adding the middle finger on A2. Saved progress is unchanged.
+- All 19 local suites passed, including new isolated Chromium/WebKit G6 audio and simulated mic checks. Reviewed phone, desktop and dark screenshots. Earlier song lookup and learner changes already shipped in #14 and #16.
+- Verify production assets and live flows after push. Real instrument recognition, phrasing and device checks still need hands-on validation.
+
 ## 2026-12-19 — Thumb, index and alternating strokes · 6.1.3 (Codex)
 - Adapted Cynthia Lin’s strumming sequence for all five songs and SpicyUke’s right-hand reset into an optional one-minute warm-up. See [teaching sources](docs/cantigas.md). Mic credit still measures open chords only.
 - Reviewed the cartoon hands at full size and in phone, desktop and dark layouts. Fixed a reversed playback cue and discarded an upstroke image with a string crossing the nail. Separate hand poses, arrows and lit strings now match the music.

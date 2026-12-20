@@ -358,6 +358,7 @@
     let playingString = -1;
 
     let showChordDemo = false;
+    let bridgeStep = 0, bridgeQuietUntil = 0;
     let toddlerRings = 0;
     const garden = window.Garden?.create(ctx);
     const inGarden = () => !window.UkeProfile?.toddler && window.Garden?.matches(goal());
@@ -393,6 +394,7 @@
     }
 
     function stopAudioAndMic() {
+      bridgeStep = 0;
       garden?.stop();
       stopVoice();
       if (listening) { listening = false; Mic.stop(); }
@@ -703,17 +705,7 @@
       if (s.kind === 'toddler') return T('Tap any bright string — no wrong notes! Count your sparkles.', 'Toque qualquer corda colorida — não existe nota errada! Conte seus brilhos.');
       if (s.kind === 'hold') return T('Rest the body on your chest, support the neck lightly, shoulders relaxed.', 'Apoie o corpo no peito, segure o braço leve e relaxe os ombros.');
       if (s.kind === 'press') return T('Put your thumb behind the neck, curl 1 fingertip, and press right behind the metal fret bar.', 'Coloque o polegar atrás do braço, curve 1 pontinha de dedo e aperte logo atrás do ferro da casa.');
-      if (s.kind === 'bridge') {
-        const steps = chordDemoSteps(s.chord);
-        const first = steps[0], second = steps[1];
-        if (first && second) {
-          return T(
-            `Do NOT rush both fingers together! Put Finger ${first.finger} on ${U.STR[first.s]} fret ${first.f} first, let it ring, then add Finger ${second.finger} on ${U.STR[second.s]} fret ${second.f}.`,
-            `Sem pressa de pôr os 2 dedos juntos! Coloque o Dedo ${first.finger} em ${U.STR[first.s]} casa ${first.f}, deixe soar, e só depois adicione o Dedo ${second.finger} em ${U.STR[second.s]} casa ${second.f}.`
-          );
-        }
-        return T(`Place one finger first, let it ring, then add the second finger for ${name(s.chord)}.`, `Coloque 1 dedo primeiro, deixe soar, depois adicione o 2º dedo para ${name(s.chord)}.`);
-      }
+      if (s.kind === 'bridge') return T('Dots show your fingers. Count frets from the thick line on the left.', 'As bolinhas mostram os dedos. Conte as casas a partir da linha grossa à esquerda.');
       if (s.kind === 'note') {
         const midi = U.OPEN[s.string] + s.fret;
         if (s.fret === 0) return T(`No left hand needed! Pluck the ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}) string nearest the floor ${NOTE_REPS} clean times — let each note ring.`, `Sem mão esquerda! Toque a corda ${U.STR[s.string]} (${U.notePt(U.OPEN[s.string])}), a mais perto do chão, ${NOTE_REPS} vezes com som limpo — deixe cada nota soar.`);
@@ -812,6 +804,51 @@
         : `<b>${esc(grp?.name || '')}</b> <small>${barsTxt}</small>`;
     }
 
+    function bridgeCard(id) {
+      const ch = CHORDS[id], dots = chordDemoSteps(id);
+      // A barre is one placement, even when it holds several strings.
+      const steps = dots.filter((d,i) => !i || d.finger !== dots[i-1].finger);
+      const checking = listening && liveKind === 'lesson';
+      const phase = checking || Player.on ? 2 : bridgeStep;
+      const current = steps[phase], target = checking ? liveCheck.i : current?.s;
+      const fingers = T(['', 'Index', 'Middle', 'Ring', 'Little'], ['', 'Indicador', 'Médio', 'Anelar', 'Mínimo']);
+      const labels = steps.map(d => fingers[d.finger]).concat(T('Strum', 'Batida'));
+      const string = U.noteName(U.OPEN[target ?? 0]);
+      let cue = checking
+        ? T(`Hold both fingers down. Pluck only the ${string} string.`, `Segure os dois dedos. Toque só a corda ${string}.`)
+        : T('Hold both fingers down. Brush down across all four strings.', 'Segure os dois dedos. Toque as quatro cordas de cima para baixo.');
+      if (current) {
+        const prefix = phase ? T('Keep your index down. ', 'Segure o indicador. ') : '';
+        const finger = labels[phase].toLowerCase();
+        cue = prefix + T(`Press the ${string} string at fret ${current.f} with your ${finger} finger. Pluck just that string.`,
+          `Aperte a corda ${string} na casa ${current.f} com o ${finger}. Toque só essa corda.`);
+        if (!phase && ch.barre) {
+          const last = U.noteName(U.OPEN[ch.barre.to]);
+          cue = T(`Lay your index across ${string} through ${last} at fret ${current.f}. Pluck only ${string}.`,
+            `Faça uma pestana com o indicador de ${string} até ${last} na casa ${current.f}. Toque só ${string}.`);
+        }
+      }
+      const y = i => 34 + i * 28;
+      return `<div class="goal-diagram bridge-card" data-chord="${id}">
+        ${checking || Player.on ? '' : `<div class="bridge-steps">${labels.map((l,i)=>`<button type="button" data-goal-act="bridge-step" data-i="${i}" aria-pressed="${i===phase}">${i+1} · ${l}</button>`).join('')}</div>`}
+        <p class="bridge-cue" aria-live="polite">${cue}</p>
+        <svg class="finger-demo fd-seq" viewBox="0 0 360 138" role="img" aria-label="${esc(cue)}">
+          <rect x="67" y="21" width="213" height="110" fill="var(--board)"/>
+          ${[0,1,2,3].map(i=>`<path d="M${67+i*71} 21v110" stroke="${i?'var(--fretwire)':'var(--ink)'}" stroke-width="${i?2:5}"/>
+            ${i?`<text x="${31+i*71}" y="15">${i}</text>`:''}`).join('')}
+          ${U.OPEN.map((m,i)=>`<g class="${target===i || target==null?'bridge-lit':''}">
+            <text x="31" y="${y(i)+5}">${U.noteName(m)}</text>
+            <line class="dg-line" x1="67" x2="280" y1="${y(i)}" y2="${y(i)}"/>
+            <text x="320" y="${y(i)+5}">${U.noteName(phase===0 && ch.fingers[i]!==current.finger ? m : ch.midi[i])}</text></g>`).join('')}
+          ${dots.filter(d=>phase || d.finger===current.finger).map(d=>`<g transform="translate(${67+d.f*71-17} ${y(d.s)})">
+            <circle r="12" fill="${d.finger===current?.finger?'var(--coral-d)':'var(--sea-d)'}"/><text class="bridge-number" y="5">${d.finger}</text></g>`).join('')}
+        </svg>
+        <div class="bridge-key">${T('↑ Face · ↓ Floor', '↑ Rosto · ↓ Chão')}<span>${T('Sounding notes ↑','Notas que soam ↑')}</span></div>
+        ${checking || Player.on ? '' : `<div class="bridge-tools"><button class="btn sm ghost" data-goal-act="bridge-hear">${icon('vol')} ${T('Hear','Ouvir')} ${current?U.noteName(ch.midi[target]):ch.sym}</button>
+          <button class="btn sm" data-goal-act="bridge-step" data-i="${(phase+1)%3}">${[T('Add finger','Juntar dedo'),T('Strum','Batida'),T('Start over','Recomeçar')][phase]} →</button></div>`}
+      </div>`;
+    }
+
     function lessonVisual(g, s) {
       const song = g.song;
       if (s.kind === 'toddler') {
@@ -847,19 +884,7 @@
           </div>`;
       }
       if (s.kind === 'bridge') {
-        const dSteps = chordDemoSteps(s.chord);
-        const sts = U.chordStickers ? (U.chordStickers(s.chord) || []) : [];
-        const stBadge = sts.length
-          ? `<span class="st-inline">${sts.map((st) => `<span class="st-pill xs" style="--st:${st.hex}"><i class="st-dot-sm"></i>${T(st.en, st.pt)}</span>`).join('+')}</span>`
-          : '';
-        return `<div class="goal-diagram compact bridge-card" data-chord="${s.chord}">
-          <div class="dg-head">
-            <h4>${esc(name(s.chord))} ${stBadge}</h4>
-            <button type="button" class="hear-mini" data-act="hear" data-id="${s.chord}" aria-label="${T('Hear', 'Ouvir')} ${esc(name(s.chord))}">${icon('vol')}</button>
-          </div>
-          <div class="fd-wrap">${diagrams.fingerDemo ? diagrams.fingerDemo({ steps: dSteps, chordId: s.chord }) : diagrams.chordNeck(CHORDS[s.chord])}</div>
-          <p class="sound compact-sound">${dSteps[0] ? T(`<b>Step 1:</b> Hold finger ${dSteps[0].finger} first · <b>Step 2:</b> Add finger ${dSteps[1]?.finger || 2} gently`, `<b>Passo 1:</b> Segure o dedo ${dSteps[0].finger} · <b>Passo 2:</b> Adicione o dedo ${dSteps[1]?.finger || 2}`) : ''}</p>
-        </div>
+        return `${bridgeCard(s.chord)}
         <div class="bridge-escape"><button type="button" class="link-btn" data-goal-act="stay-onefinger">${T('Not ready for 2 fingers? Stay with 1-finger songs →', 'Difícil com 2 dedos? Ficar só com 1 dedo por enquanto →')}</button></div>`;
       }
       if (s.kind === 'note') {
@@ -1529,6 +1554,26 @@
       if (act === 'pick-song') { selectSong(b.dataset.title, b.dataset.artist || '', b); return; }
       const g = goal(); if (!g) return;
 
+      if (act === 'bridge-step' || act === 'bridge-hear') {
+        const s = activeStep(g, plan(g, today()));
+        if (s.kind !== 'bridge' || listening || Player.on) return;
+        if (act === 'bridge-step') {
+          bridgeStep = Number(b.dataset.i);
+          render();
+          document.querySelector('.bridge-steps [aria-pressed="true"]')?.focus({preventScroll:true});
+          return;
+        }
+        Snd.ensure();
+        await Snd.load();
+        if (!b.isConnected || listening || Player.on) return;
+        const dots = chordDemoSteps(s.chord), notes = CHORDS[s.chord].midi;
+        const d = bridgeStep === 0 ? dots[0] : bridgeStep === 1 ? dots.find(x=>x.finger!==dots[0].finger) : null;
+        const t = Snd.ensure().currentTime + 0.02;
+        bridgeQuietUntil = performance.now() + 1600;
+        if (d) Snd.pluck(notes[d.s], t, 0.32, 1.2);
+        else Snd.strum(notes, t, 'D');
+        return;
+      }
       if (act === 'garden' && inGarden()) { garden.action(b, g); return; }
       if (act === 'open-tuner') {
         stopAudioAndMic();
@@ -1657,6 +1702,7 @@
           document.querySelectorAll('.slot.on').forEach((el) => el.classList.remove('on'));
           b.innerHTML = `${icon('play')} ${T('Play along', 'Tocar junto')}`;
           b.classList.remove('sea');
+          if (s.kind === 'bridge') render();
           return;
         }
         if (listening) {
@@ -1710,6 +1756,7 @@
             highlightChordCards(isPause ? null : spec.seq[ci], spec.byBar ? ci : null);
           },
         });
+        if (s.kind === 'bridge') render();
         if (Snd.mode === 'synth') {
           const msg = document.querySelector('#goal-audio-msg');
           if (msg) msg.textContent = T('Recorded sound unavailable; using synthetic backup.', 'Som gravado indisponível; usando som sintético.');
@@ -1733,7 +1780,7 @@
                   : { k: 'strum', n: 12, even: true, chords: songChordList(g), target: songChordList(g)[0] || 'C' };
         liveCheck = makeCheck(spec);
         liveKind = 'lesson';
-        micMuteUntil = 0;
+        micMuteUntil = bridgeQuietUntil;
         try {
           listening = true; frameN = 0;
           render();
@@ -1743,6 +1790,10 @@
             if (performance.now() < micMuteUntil) return;
             const prevI = liveCheck.i;
             liveCheck.feed(frame);
+            if (s.kind === 'bridge' && liveCheck.i > prevI && !liveCheck.done) {
+              const card = document.querySelector('.bridge-card');
+              if (card) card.outerHTML = bridgeCard(s.chord);
+            }
             if (liveCheck.k === 'notes' && liveCheck.i > prevI && !liveCheck.done) {
               if (window.UI) UI.buzz(12);
               const box = document.querySelector('#lesson-live');
