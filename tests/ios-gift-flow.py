@@ -201,10 +201,19 @@ with sync_playwright() as p:
       const afterMicErr = sessTypes.slice();
       if (origStateDesc) delete c.state;
       c.resume = origResume;
-      const buf = await window.Borboletinha.vocal(c, 90);
-      return { mode, samples: Snd.samples?.length, vocalDur: Math.round(buf.duration), resumed, afterEnsure, afterMicErr };
+      const origCtx = Snd.ctx, origOut = Snd.out;
+      const off = new OfflineAudioContext(1, 22050 * 6, 22050);
+      Snd.ctx = off; Snd.out = off.createGain(); Snd.out.gain.value = 0.9; Snd.out.connect(off.destination);
+      const tr = window.Borboletinha.perform({ ctx: off, bpm: 120, from: 0, to: 16, voice: true, clicks: true, onTick(){}, onEnd(){} });
+      const rendered = await off.startRendering();
+      tr.stop();
+      Snd.ctx = origCtx; Snd.out = origOut;
+      const d = rendered.getChannelData(0);
+      let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+      const rms = Math.sqrt(s / d.length);
+      return { mode, samples: Snd.samples?.length, rms: Number(rms.toFixed(4)), resumed, afterEnsure, afterMicErr };
     }''')
-    check(aud['mode'] == 'recorded' and aud['samples'] == 15 and aud['vocalDur'] >= 20, f'WebKit decodes all FreePats + vocal MP3 ({aud})')
+    check(aud['mode'] == 'recorded' and aud['samples'] == 15 and aud['rms'] > 0.01, f'WebKit decodes FreePats + renders marimba melody ({aud})')
     check(aud['resumed'] >= 1, f'Snd.ensure recovers from iOS interrupted state ({aud})')
     if aud['afterEnsure']:
         check(aud['afterEnsure'][0] == 'playback' and 'play-and-record' in aud['afterMicErr'] and aud['afterMicErr'][-1] == 'playback',
@@ -428,6 +437,63 @@ with sync_playwright() as p:
             pg_c.wait_for_timeout(400)
             check(len(seen_joins) == 0, f'?code=FE-UKE must NOT auto-join ({seen_joins})')
         cx_c.close()
+
+    # 6. Galaxy S23 portrait 360x640 tuner (no eyebrow cutoff) + landscape 780x360 tuner & Garden Lesson 1 (new thumb.webp)
+    cx_s23 = cb.new_context(viewport={'width': 360, 'height': 640}, is_mobile=True, has_touch=True)
+    pg_s23 = cx_s23.new_page()
+    pg_s23.on('pageerror', lambda e: errs.append(f's23-vp:{e}'))
+    pg_s23.goto(base + '?nolog=1')
+    pg_s23.click('[data-act="lang"][data-l="en"]')
+    pg_s23.click('[data-goal-act="pick-song"]')
+    pg_s23.click('#goal-setup button[type="submit"]')
+    pg_s23.wait_for_selector('.stage-tune .tuner-headstock')
+    eyebrow_ok = pg_s23.evaluate("""() => {
+      const b = document.querySelector('.stage-body').getBoundingClientRect();
+      const e = document.querySelector('.stage-head .eyebrow').getBoundingClientRect();
+      const btn = document.querySelector('#tune-mic-btn').getBoundingClientRect();
+      return { eyeTop: e.top, bodyTop: b.top, btnBottom: btn.bottom, vh: window.innerHeight };
+    }""")
+    check(eyebrow_ok['eyeTop'] >= eyebrow_ok['bodyTop'] - 1, f"portrait 360x640 tuner eyebrow not clipped ({eyebrow_ok})")
+    check(eyebrow_ok['btnBottom'] <= eyebrow_ok['vh'] + 2, f"portrait 360x640 tuner mic button fits ({eyebrow_ok})")
+    if shots_dir:
+        pg_s23.wait_for_timeout(150)
+        pg_s23.screenshot(path=str(shots_dir / 'tuner-portrait-360x640.png'))
+
+    # Rotate to landscape 780x360
+    pg_s23.set_viewport_size({'width': 780, 'height': 360})
+    pg_s23.wait_for_timeout(150)
+    ls_ok = pg_s23.evaluate("""() => {
+      const m = document.querySelector('main').getBoundingClientRect();
+      const h = document.querySelector('.stage-head h1').getBoundingClientRect();
+      const pads = document.querySelectorAll('.tpad').length;
+      const btn = document.querySelector('#tune-mic-btn').getBoundingClientRect();
+      return { mainH: m.height, headH: h.height, pads, btnH: btn.height, scrollH: document.querySelector('main').scrollHeight };
+    }""")
+    check(ls_ok['mainH'] >= 180 and ls_ok['pads'] == 4 and ls_ok['btnH'] >= 40, f"landscape 780x360 tuner usable ({ls_ok})")
+    if shots_dir:
+        pg_s23.screenshot(path=str(shots_dir / 'tuner-landscape-780x360.png'))
+    cx_s23.close()
+
+    # Garden Lesson 1 with new art/thumb.webp (portrait + landscape)
+    cx_gt = cb.new_context(viewport={'width': 390, 'height': 844})
+    pg_gt = cx_gt.new_page()
+    pg_gt.on('pageerror', lambda e: errs.append(f'garden-thumb:{e}'))
+    pg_gt.goto(base + '?profile=thumbcheck&name=Solo&kid=2&nolog=1')
+    pg_gt.click('[data-act="lang"][data-l="en"]')
+    pg_gt.click('.g-feature')
+    pg_gt.click('[data-goal-act="tune-self"]')
+    pg_gt.locator('.g-stop[data-i="0"]:visible').click()
+    pg_gt.wait_for_selector('.gn-downstroke')
+    thumb_ok = pg_gt.evaluate("() => document.querySelector('.gn-downstroke').decode().then(() => document.querySelector('.gn-downstroke').naturalWidth > 0 && document.querySelector('.gn-downstroke').getAttribute('src') === 'art/thumb.webp')")
+    check(thumb_ok, 'new art/thumb.webp loads cleanly in Garden Lesson 1')
+    if shots_dir:
+        pg_gt.wait_for_timeout(150)
+        pg_gt.screenshot(path=str(shots_dir / 'garden-thumb-390x844.png'))
+    pg_gt.set_viewport_size({'width': 780, 'height': 360})
+    if shots_dir:
+        pg_gt.wait_for_timeout(150)
+        pg_gt.screenshot(path=str(shots_dir / 'garden-landscape-780x360.png'))
+    cx_gt.close()
 
     cb.close()
 

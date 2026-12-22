@@ -107,6 +107,27 @@
         this.pluck(midi, this.ensure().currentTime + 0.02, 0.34, 1.8);
       });
     },
+    melody(midi, t, dur, vel) {
+      const c = this.ensure(), f = DSP.midiToFreq(midi);
+      t = t || c.currentTime;
+      dur = Math.min(Math.max(dur || 0.35, 0.16), 0.95);
+      vel = vel || 0.28;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 2600;
+      lp.connect(this.out);
+      const add = (mult, type, amp, decay) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type; o.frequency.value = f * mult;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vel * amp, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+        o.connect(g).connect(lp);
+        o.start(t); o.stop(t + decay + 0.04);
+      };
+      add(1, 'sine', 1.0, dur);
+      add(2, 'triangle', 0.16, Math.min(dur * 0.45, 0.16));
+      add(4, 'sine', 0.10, 0.028);
+    },
   };
 
   /* Plays a demo spec in a loop: {seq, pat} (chords with a strum pattern) or {notes}. Half-beat slots. */

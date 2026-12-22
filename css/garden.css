@@ -5,7 +5,7 @@
   --garden-route:#fff6be; --garden-soil:#8d642e; --garden-glass:#fffef1f5;
 }
 main:has(> .garden) {max-width:1000px; overflow-y:auto; scrollbar-width:thin}
-.garden {display:flex; flex-direction:column; width:100%; margin:auto; gap:clamp(8px,1.6vh,20px); padding:12px 0 14px; color:var(--ink); container-type:inline-size}
+.garden {display:flex; flex-direction:column; width:100%; margin:0 auto; gap:clamp(8px,1.6vh,20px); padding:12px 0 14px; color:var(--ink); container-type:inline-size}
 .garden h1,.garden h2,.garden p {margin:0; text-wrap:balance}
 .garden h1 {font:800 clamp(29px,5cqw,48px)/1.08 var(--disp); letter-spacing:-.04em}
 .garden h2 {font:750 clamp(21px,3cqw,29px)/1.13 var(--disp);letter-spacing:-.025em}
@@ -246,3 +246,15 @@ body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
 .g-caption[hidden] {display:none}
 .g-grip {display:flex;gap:4px;background:var(--bg);border-radius:22px;padding:2px}
 .g-grip .g-step {min-height:44px;font-size:clamp(12px,3.5cqw,16px);padding:0 4px}
+@media (max-height:520px) {
+  .g-meadow,.g-in-plan .g-meadow {height:clamp(210px,62vh,290px)}
+  .g-lesson {gap:4px;padding-block:2px 8px}
+  .g-lesson .g-intro {padding:0}
+  .g-lesson .g-intro h1 {font-size:20px}
+  .g-lesson .g-intro p {display:none}
+  .g-lesson .g-board {padding:4px 10px 6px}
+  .g-lesson .gn-layout {padding-block:14px}
+  .g-lesson .gn-view {grid-template-rows:92px}
+  .g-lesson .gn-chart {max-height:92px}
+  .g-lesson .gn-downstroke,.g-lesson .gn-return {max-height:96px;width:auto;margin-inline:auto}
+}

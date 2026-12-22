@@ -1,14 +1,15 @@
 # Six one-finger songs
 
-The five additions follow the [Borboletinha pilot](borboletinha-pilot.md). Each uses the words and verse order of Edu’s corresponding local “adaptada_1 dedo” / “1dedo” sheet. The teaching arrangements use Fadd9 (displayed as F9 in the course) and C7. Recordings and illustrations were created for this version. No scanned page or reference audio is bundled.
+All six Garden songs (`Borboletinha` + five additions below) use a **pure Web Audio acoustic marimba/kalimba melody guide** paired with the **recorded CC0 FreePats ukulele chords** — zero AI vocal MP3s, zero offline download bloat (~5.7 MB removed). Rhythm and tempo are verified against public-domain references and Galinha Pintadinha recordings (never bundled). Toggle `♪ Melody on/off` (`♪ Com melodia / Sem melodia`) to sing solo over the ukulele backing.
 
-| Song | Practice / full BPM | What to listen for | Rhythm reference |
+| Song | Practice / full BPM | Galinha Pintadinha ref | Notes |
 |---|---|---|---|
-| Sapo Cururu | 68 / 80 | Sing the pickup, land F9 on the last “ru”, then switch on the call. | [Traditional variant](https://imslp.eu/files/imglnks/euimg/3/38/IMSLP860099-PMLP1353140-79._Rochedo_Sinh%C3%A1%2C_Sapo_Cururu.pdf) |
-| O Sapo Não Lava o Pé | 72 / 88 | Sing the “O” pickup, land F9 on “sa-” and “la-”, switch to C7 on “quer”, “mo-”, and “pé,”, finish with F9 on “lé!”. Offline Piper `pt_BR-faber-medium` + pyworld synthesis (no paid API). | Edu’s local 1-finger sheet (`F9` / `C7`, public domain) |
-| Pombinha Branca | 90 / 108 | Count three, sing the pickup before the first strum, finish with the spoken-style ending. | [Conservatório de Uberlândia, p. 55](https://conservatoriouberlandia.com.br/ckfinder/userfiles/files/CAC%20-%20APOSTILA%20-%20MU%CC%81SICAS%20EXTRAS_compressed-1.pdf#page=55) |
-| Marcha Soldado | 88 / 116 | Keep the marching pulse across the chord changes. | [UNESP, fig. 18](https://repositorio.unesp.br/server/api/core/bitstreams/2a798ece-3116-4573-a7fb-654ca4fe7976/content#page=191) |
-| Samba Lelê | 108 / 144 | Sing the offbeats over two simple strums per line, alternating three verses and three choruses. | [SBB score](https://sbb-musik.de/wp-content/uploads/2020/05/Samba-Lele-Fl-Ob.pdf), adapted to a beginner pulse in two |
+| Borboletinha | 90 / 120 | ~123 BPM, 2/4 | Verified against Traverzim p. 114 (`downbeat: 1`). |
+| Sapo Cururu | 76 / 92 | ~92 BPM, 2/4 | Pickup, F9 on last “ru”, switch on call. |
+| O Sapo Não Lava o Pé | 78 / 100 | ~99 BPM, 2/4 | Pickup “O”, F9 on “sa-”/“la-”, C7 on “quer”/“mo-”/“pé,”, F9 on “lé!”. |
+| Pombinha Branca | 90 / 112 | ~112 BPM, 3/4 | Waltz pickup (`downbeat: 3`), full melody on “Limpa aí seu porcalhão”. |
+| Marcha Soldado | 92 / 120 | ~123 BPM, 2/4 | Crisp marching pulse across chord changes. |
+| Samba Lelê | 72 / 92 | ~92 BPM, 2/4 | Corrected half-time tick grid (`end: 192`, true quarter-note clicks). |
 
 ## Repeat the process
 

@@ -11,6 +11,20 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-22 — Landscape & portrait tuner fixes, natural thumb art & acoustic cantiga melodies (Antigravity / Gemini)
+
+- **Portrait (`360×640`) & landscape (`780×360`) phone layouts (`css/style.css`, `css/garden.css`):**
+  - Changed `.stage-body.center-stage` and `.lesson-visual` to `justify-content: safe center` and `.garden` to `margin: 0 auto` so overflowing content never clips its top edge.
+  - Compacted tuner spacing under `@media (max-height: 760px)` and hid empty `.stage-msg` / idle mic level bar so Galaxy S23 portrait (`360×640`) fits cleanly with zero eyebrow cutoff.
+  - Added dedicated `@media (max-height: 520px)` scrollable landscape layout with a 2-column zero-scroll tuner (headstock left, 4 pads + gauge right, inline title row, button + links side by side) and compact Garden lesson spacing.
+- **Natural thumb-strum cartoon (`art/thumb.webp`, 800×800, 48 KB):** Replaced the old spider-hand illustration with a bold-outline cartoon matching `art/downstroke.webp`: lower-right forearm, 4 fingers gently curled beneath the bottom string clear of the soundhole, and thumb layered cleanly in front of all 4 strings.
+- **Replaced all 12 AI-slop vocal MP3s (~5.7 MB removed) with pure Web Audio marimba melody + real CC0 ukulele accompaniment (`js/audio.js`, `js/borboletinha.js`, `js/cantigas.js`, `js/garden.js`, `tools/cantigas/score.py`, `sw.js`, `docs/cantigas.md`, `docs/RUNBOOK.md`):**
+  - Added warm low-passed `Snd.melody()` voice and real-time `♪ Melody on/off` (`♪ Com melodia / Sem melodia`) toggle.
+  - Verified tempos, rhythms, and F-major melodies against Traverzim p. 114 and Galinha Pintadinha recordings (never bundled): *Borboletinha* `90/120` (ref ~123), *Sapo Cururu* `76/92` (ref ~92), *O Sapo Não Lava o Pé* `78/100` (ref ~99), *Pombinha Branca* `90/112` waltz (ref ~112, full melody on final lines), *Marcha Soldado* `92/120` (ref ~123), and *Samba Lelê* `72/92` (halved double-time tick grid, `end: 192`).
+  - Removed all `audio/*/guide-*.mp3` files and bumped `sw.js` `CACHE` to `uke-master-shell-v16`.
+- **Checks:** Rendered all 6 songs through Playwright `OfflineAudioContext` and listened to every MP3 by ear; visually inspected `tuner-portrait-360x640`, `tuner-landscape-780x360`, `garden-thumb-390x844`, and `garden-landscape-780x360`; passed syntax checks, 6/6 Node suites, and 16/16 Playwright suites (incl. `cantigas.py` `OfflineAudioContext` RMS/peak checks in Chromium + WebKit, `sing-along.py`, and `ios-gift-flow.py` 49/49).
+- **Next:** Reload once on Galaxy S23 so `uke-master-shell-v16` drops cached `v15` files and finishes `?code=TEST-UKE` auto-join; print `cartoes-grafica-Fe-Deia-A4.pdf` and grab 8–12 mm colored round stickers in Centro de Ribeirão Preto.
+
 ## 2026-12-22 — O Sapo Não Lava o Pé Song Garden, left-hand visual, iOS hardening & fixed Christmas PDFs (Antigravity / Gemini)
 
 - **Shipped to `main` / Vercel production** (see `git log -1` for exact hash); zero changes to `EDU-UKE`, `FE-UKE`, or `DEIA-UKE` production learner progress or QR tokens.

@@ -250,7 +250,7 @@
         </article>
         ${mode==='mic'?'<div class="g-progress" aria-hidden="true"><i></i></div>':''}
         <div class="g-controls"><div class="g-status" role="status">${feedback || (mode==='mic'?T('Listening…','Ouvindo…'):singing() && phase<2 ? song.meter+'/4 · '+(first.tick===bounds()[0]?T('Start together','Comecem juntos'):T('Sing first','Cante primeiro')) : cue(first))}</div>
-          ${singing() && phase<2 ? btn('voice',voice?T('♪ Voice on','♪ Com voz'):T('♪ Voice off','♪ Sem voz'),'g-voice',`aria-pressed="${voice}"`) : ''}
+          ${singing() && phase<2 ? btn('voice',voice?T('♪ Melody on','♪ Com melodia'):T('♪ Melody off','♪ Sem melodia'),'g-voice',`aria-pressed="${voice}"`) : ''}
           ${index>=4 && phase<2 ? btn('lyrics',showLyrics?T('Neck','Braço'):T('Lyrics','Letra'),'g-link',`aria-pressed="${showLyrics}"`) : ''}
           ${warm && !mode && phase<2 ? btn('minute',home()?T('Short practice','Treino curto'):T('1 min · Back to G','1 min · Volte à Sol')):''}
           ${!mode && index===0 && phase===1 && !warm && !excerpt ? btn('pattern',alternate()?T('Down only','Só para baixo'):T('Down / up','Desce / sobe')):''}
@@ -347,7 +347,7 @@
         });
       } catch {
         if(token!==gen) return;
-        stop(); feedback=T('Voice unavailable. Reload and try again.','Voz indisponível. Recarregue e tente de novo.');render();
+        stop(); feedback=T('Audio unavailable. Reload and try again.','Áudio indisponível. Recarregue e tente de novo.');render();
       }
     }
     async function play() {
@@ -470,7 +470,7 @@
       if(a==='voice') {
         voice=!voice; performanceTrack?.setVoice(voice);
         b.setAttribute('aria-pressed',String(voice));
-        b.textContent=voice?T('♪ Voice on','♪ Com voz'):T('♪ Voice off','♪ Sem voz');
+        b.textContent=voice?T('♪ Melody on','♪ Com melodia'):T('♪ Melody off','♪ Sem melodia');
         return;
       }
       if(a==='minute'){stop();minute=!minute;phase=1;}

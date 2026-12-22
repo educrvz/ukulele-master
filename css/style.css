@@ -423,7 +423,7 @@ dialog .card { margin-top: 0; }
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px;
   overflow-y: auto; overscroll-behavior: contain; padding: 2px 0;
 }
-.stage-body.center-stage { justify-content: center; }
+.stage-body.center-stage { justify-content: safe center; }
 .stage-head { text-align: center; }
 .stage-head h1 { font-size: 1.55rem; }
 .stage-head.compact-head { text-align: left; }
@@ -431,6 +431,7 @@ dialog .card { margin-top: 0; }
 .lesson-title { font-size: 1.38rem; margin: 1px 0 3px; }
 .cue { font-size: .92rem; color: var(--soft); margin: 0; line-height: 1.35; }
 .stage-msg { text-align: center; min-height: 1.1em; margin: 0; font-size: .82rem; }
+.stage-msg:empty { display: none; min-height: 0; }
 .stage-dock { flex: none; display: grid; gap: 8px; padding-top: 6px; }
 .dock-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .dock-tools .btn { width: 100%; }
@@ -489,7 +490,7 @@ dialog .card { margin-top: 0; }
 .lvl-wrap .lvl { margin: 4px 0 14px; }
 
 /* Single-screen Lesson Visuals */
-.lesson-visual { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: center; }
+.lesson-visual { display: flex; flex-direction: column; gap: 8px; flex: 1; justify-content: safe center; }
 .lesson-visual.dim-vis { opacity: .78; }
 .posture-grid { display: grid; gap: 8px; }
 .posture-item {
@@ -1274,8 +1275,51 @@ body.has-nav .stage-body { gap: 6px; }
   select,
   textarea { font-size: 16px; }
 }
-@media (max-height: 700px) {
-  .tuner-headstock { max-height: 82px; margin-bottom: 0; }
-  .tuner-live { gap: 7px; }
-  .tpad { min-height: 62px; padding: 6px 4px; }
+@media (max-height: 760px) {
+  .stage-tune .stage-head .eyebrow { font-size: .68rem; margin-bottom: 1px; }
+  .stage-tune .stage-head h1 { font-size: 1.32rem; }
+  .stage-tune .stage-head .cue { font-size: .82rem; }
+  .stage-tune .tuner-headstock { max-height: 74px; margin-bottom: 0; }
+  .stage-tune .tuner-live { gap: 6px; }
+  .stage-tune .tpad { min-height: 58px; padding: 6px 4px; }
+  .stage-tune .tpad b { font-size: 1.35rem; }
+  .stage-tune .gauge { height: 28px; margin-top: 2px; }
+  .stage-tune .tuner-read { font-size: .86rem; min-height: 1.2em; margin-top: 2px; }
+  .stage-tune .lvl-wrap:not(.on) { display: none; }
+  .stage-tune .lvl-wrap .lvl { margin: 2px 0 10px; }
+}
+@media (max-height: 520px) {
+  main { overflow-y: auto; -webkit-overflow-scrolling: touch; max-width: 740px; }
+  .top { padding: calc(4px + env(safe-area-inset-top)) 10px 2px; max-width: 740px; }
+  .stage { flex: none; min-height: 100%; height: auto; padding-bottom: 14px; }
+  .stage-body, .stage-body.center-stage { flex: none; overflow: visible; justify-content: flex-start; }
+  .stage-dock { padding-top: 4px; gap: 4px; }
+  .stage-dock .btn.big { min-height: 44px; padding: 8px 16px; }
+}
+@media (max-height: 520px) and (max-width: 859px) {
+  .app-nav { padding: 2px 6px calc(2px + env(safe-area-inset-bottom)); }
+  .nav-items { max-width: 740px; }
+  .nav-btn { flex-direction: row; gap: 5px; min-height: 44px; padding: 2px 6px; font-size: .78rem; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .stage-tune { gap: 2px; padding-bottom: 6px; }
+  .stage-tune .song-map { padding: 3px 8px; }
+  .stage-tune .stage-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px; }
+  .stage-tune .stage-head .eyebrow { margin: 0; }
+  .stage-tune .stage-head h1 { font-size: 1.15rem; }
+  .stage-tune .stage-head .cue { font-size: .78rem; margin: 0; }
+  .stage-tune .tuner-live {
+    grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.5fr);
+    align-items: center; gap: 4px 14px;
+  }
+  .stage-tune .tuner-headstock { grid-row: 1 / 4; max-height: 98px; }
+  .stage-tune .tuner-pads,
+  .stage-tune .gauge,
+  .stage-tune .tuner-read { grid-column: 2; }
+  .stage-tune .tpad { min-height: 48px; padding: 3px 4px; }
+  .stage-tune .tpad b { font-size: 1.2rem; }
+  .stage-tune .tuner-read { text-align: center; font-size: .8rem; margin: 0; }
+  .stage-tune .stage-dock { grid-template-columns: 1fr auto; align-items: center; padding-top: 2px; gap: 10px; }
+  .stage-tune .stage-dock .btn.big { min-height: 44px; padding: 6px 14px; font-size: .92rem; }
+  .stage-tune .dock-links { min-height: 36px; gap: 6px; }
 }

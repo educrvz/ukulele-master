@@ -43,7 +43,7 @@ create(
     "sapo",
     "Sapo Cururu",
     2,
-    [68, 80],
+    [76, 92],
     4,
     [[0, 16], [0, 8], [24, 32], [16, 32]],
     "https://helioziskind.com.br/index.php?leta=S&mpg=08.00.00&nfo=87",
@@ -104,7 +104,7 @@ create(
     "marcha",
     "Marcha Soldado",
     2,
-    [88, 116],
+    [92, 120],
     4,
     [[0, 15], [0, 7], [15, 23], [7, 23]],
     "https://repositorio.unesp.br/server/api/core/bitstreams/2a798ece-3116-4573-a7fb-654ca4fe7976/content#page=191",
@@ -165,7 +165,7 @@ create(
     "pombinha",
     "Pombinha Branca",
     3,
-    [90, 108],
+    [90, 112],
     8,
     [[0, 12], [0, 6], [12, 18], [0, 12]],
     "https://conservatoriouberlandia.com.br/ckfinder/userfiles/files/CAC%20-%20APOSTILA%20-%20MU%CC%81SICAS%20EXTRAS_compressed-1.pdf#page=55",
@@ -187,7 +187,7 @@ create(
         ("Cus|piu |no |chão…", [55, 57, 55, 60], [0, 1, 2, 3], 6, "3C"),
         (
             "Lim|pa |a|í |seu |por|ca|lhão",
-            [60, 60, 60, 60, 60, 60, 60, 60],
+            [60, 60, 60, 60, 62, 60, 58, 57],
             [0, 1, 2, 3, 5, 6, 7, 8],
             10,
             "0C",
@@ -268,43 +268,48 @@ create(
     "samba",
     "Samba Lelê",
     2,
-    [108, 144],
+    [72, 92],
     4,
-    [[0, 16], [0, 16], [16, 32], [0, 32]],
+    [[0, 8], [0, 8], [8, 16], [0, 16]],
     "https://sbb-musik.de/wp-content/uploads/2020/05/Samba-Lele-Fl-Ob.pdf",
-    verse(
-        [
-            "Sam|ba |Le|lê |tá |do|en|te",
-            "Tá |com |a |ca|be|ça |que|bra|da",
-            "Sam|ba |Le|lê |pre|ci|sa|va",
-            "É |de u|mas |bo|as |lam|ba|das",
-        ]
-    )
-    + chorus
-    + verse(
-        [
-            "O|lhe |mo|re|na |bo|ni|ta",
-            "Co|mo |é |que |se |na|mo|ra",
-            "Põe |o |len|ci|nho |no |bol|so",
-            "Dei|xe |a |pon|ti|nha |de |fo|ra",
-        ]
-    )
-    + chorus
-    + verse(
-        [
-            "O|lhe |mo|re|na |bo|ni|ta",
-            "Co|mo |é |que |se |co|zi|nha",
-            "Bo|ta |a |pa|ne|la |no |fo|go",
-            "E |vai |con|ver|sar |com |a |vi|zi|nha",
-        ]
-    )
-    + chorus,
+    [
+        (text, notes, [t / 2 for t in timing], length / 2, accents)
+        for text, notes, timing, length, accents in (
+            verse(
+                [
+                    "Sam|ba |Le|lê |tá |do|en|te",
+                    "Tá |com |a |ca|be|ça |que|bra|da",
+                    "Sam|ba |Le|lê |pre|ci|sa|va",
+                    "É |de u|mas |bo|as |lam|ba|das",
+                ]
+            )
+            + chorus
+            + verse(
+                [
+                    "O|lhe |mo|re|na |bo|ni|ta",
+                    "Co|mo |é |que |se |na|mo|ra",
+                    "Põe |o |len|ci|nho |no |bol|so",
+                    "Dei|xe |a |pon|ti|nha |de |fo|ra",
+                ]
+            )
+            + chorus
+            + verse(
+                [
+                    "O|lhe |mo|re|na |bo|ni|ta",
+                    "Co|mo |é |que |se |co|zi|nha",
+                    "Bo|ta |a |pa|ne|la |no |fo|go",
+                    "E |vai |con|ver|sar |com |a |vi|zi|nha",
+                ]
+            )
+            + chorus
+        )
+    ],
 )
 create(
     "sapo-pe",
     "O Sapo Não Lava o Pé",
     2,
-    [72, 88],
+    [78, 100],
     2,
     [[0, 16], [0, 8], [16, 23], [8, 16]],
     "https://pt.wikipedia.org/wiki/O_Sapo_N%C3%A3o_Lava_o_P%C3%A9",

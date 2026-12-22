@@ -54,20 +54,32 @@ def check(engine):
         shot(key + "-map")
         info = page.evaluate(
             """async key=>{
-              const song=SongBook.find(s=>s.id===key),ctx=Snd.ensure();
-              if(key==='sapo' && (song.tempo.join()!=='68,80' || song.attacks[0].tick!==4)) throw Error('Sapo pickup');
-              if(key==='sapo-pe' && (song.tempo.join()!=='72,88' || song.attacks[0].tick!==1 || song.attacks.length!==7 || song.lines.length!==5)) throw Error('Sapo-pe schedule');
-              if(key==='pombinha' && (song.tempo.join()!=='90,108' || song.attacks[0].tick!==3)) throw Error('Pombinha pickup');
-              const res=await Promise.all(song.tempo.map(async bpm=>{
-                const audio=await song.vocal(ctx,bpm);
-                if(Math.abs(audio.duration-song.end*30/bpm)>.15)throw Error('duration '+key);
-                return audio.duration;
-              }));
-              if(!song.lines.every(l=>l.ticks.length===l.syllables.length)) throw Error('lyric timing');
+              const song=SongBook.find(s=>s.id===key);
+              const wantTempo={sapo:'76,92','sapo-pe':'78,100',pombinha:'90,112',marcha:'92,120',samba:'72,92'};
+              if(song.tempo.join()!==wantTempo[key]) throw Error('tempo '+key+' '+song.tempo.join());
+              if(key==='sapo' && song.attacks[0].tick!==4) throw Error('Sapo pickup');
+              if(key==='sapo-pe' && (song.attacks[0].tick!==1 || song.attacks.length!==7 || song.lines.length!==5)) throw Error('Sapo-pe schedule');
+              if(key==='pombinha' && song.attacks[0].tick!==3) throw Error('Pombinha pickup');
+              if(key==='samba' && song.end!==192) throw Error('Samba grid');
+              if(!song.lines.every(l=>l.ticks.length===l.syllables.length && l.notes?.length===l.ticks.length)) throw Error('lyric/melody timing');
               if(!song.attacks.every(e=>song.lines.some(l=>l.ticks.includes(e.tick)))) throw Error('strum timing');
-              if(!song.excerpts.every(([a,b])=>song.attacks.some(e=>e.tick>=a&&e.tick<b)))throw Error('empty example');
+              if(!song.excerpts.every(([a,b])=>song.attacks.some(e=>e.tick>=a&&e.tick<b))) throw Error('empty example');
               if(!await new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(true);im.onerror=()=>resolve(false);im.src='art/'+key+'.webp'})) throw Error('art');
-              return [song.sections.length-1,song.lines.length,res]
+              const bpm=song.tempo[1], unit=30/bpm, lead=song.meter===3?2:4, dur=song.end*unit+lead*2*unit+1.0;
+              const sr=22050, origCtx=Snd.ctx, origOut=Snd.out;
+              const off=new OfflineAudioContext(1,Math.ceil(sr*dur),sr);
+              Snd.ctx=off; Snd.out=off.createGain(); Snd.out.gain.value=0.9; Snd.out.connect(off.destination);
+              await Snd.load();
+              const tr=song.perform({ctx:off,bpm,from:0,to:Math.min(song.end,48),voice:true,clicks:true,onTick(){},onEnd(){}});
+              const rendered=await off.startRendering();
+              tr.stop();
+              Snd.ctx=origCtx; Snd.out=origOut;
+              const ch=rendered.getChannelData(0);
+              let sum=0, peak=0;
+              for(let i=0;i<ch.length;i++){const v=Math.abs(ch[i]); if(v>peak) peak=v; sum+=v*v;}
+              const rms=Math.sqrt(sum/ch.length);
+              if(rms<0.01 || peak>0.98) throw Error('bad audio '+key+' rms='+rms+' peak='+peak);
+              return [song.sections.length-1,song.lines.length,[Number(rms.toFixed(3)),Number(peak.toFixed(3))]];
             }""",
             key,
         )

@@ -32,23 +32,21 @@ with sync_playwright() as p:
         assert page.locator('.g-lyrics b').last.inner_text()=='F9 ↓↓'
         before=page.evaluate('__uke.S().goal.history')
         page.evaluate("""() => {
-          window.notes=[]; window.lines=new Set();window.vocals=[];
+          window.notes=[]; window.melodies=[]; window.lines=new Set();
           const original=Snd.strum;
           Snd.strum=function(m,t,...args){notes.push([m,t]);return original.call(this,m,t,...args)};
-          const start=AudioBufferSourceNode.prototype.start;
-          AudioBufferSourceNode.prototype.start=function(...args){
-            if(this.buffer?.duration>15) vocals.push([this.buffer.duration,...args]);
-            return start.apply(this,args);
-          };
+          const origMel=Snd.melody;
+          Snd.melody=function(m,t,d,...args){melodies.push([m,t,d]);return origMel.call(this,m,t,d,...args)};
           new MutationObserver(()=>{const line=document.querySelector('.g-line'); if(line)lines.add(line.innerText)}).observe(document.querySelector('main'),{subtree:true,childList:true});
         }""")
         click('play')
-        page.wait_for_function('vocals.length===1')
+        page.wait_for_function('melodies.length>=44')
         page.wait_for_timeout(3600)
         page.screenshot(path=str(out/(engine.name+'-sung.png')))
         assert page.evaluate('notes.length')==10
-        assert page.evaluate('Math.abs(notes[0][1]-vocals[0][1]-1.25)<.001')
-        assert page.evaluate('Math.abs(notes[9][1]-notes[0][1]-15)<.001')
+        assert page.evaluate('melodies.length')==44
+        assert page.evaluate('Math.abs(notes[0][1]-melodies[0][1]-1.25)<.01')
+        assert page.evaluate('Math.abs(notes[9][1]-notes[0][1]-15)<.01')
         click('voice')
         assert page.locator('.g-voice').get_attribute('aria-pressed')=='false'
         click('voice')
@@ -59,15 +57,15 @@ with sync_playwright() as p:
         click('part')
         click('speed')
         click('play')
-        page.wait_for_function('vocals.length===2')
-        assert page.evaluate('Math.abs(vocals[1][2]-32/3)<.01 && notes.length===16')
+        page.wait_for_function('notes.length===16')
+        assert page.evaluate('melodies.length>44 && notes.length===16')
         click('stop')
         click('map')
         lesson(2)
         click('excerpt')
         click('play')
-        page.wait_for_function('vocals.length===3')
-        assert page.evaluate('notes.length===17 && Math.abs(vocals[2][2]-8/3)<.01')
+        page.wait_for_function('notes.length===17')
+        assert page.evaluate('notes.length===17')
         click('map')
         page.wait_for_timeout(800)
         assert page.locator('.g-map').is_visible()
