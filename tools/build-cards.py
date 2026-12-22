@@ -488,9 +488,10 @@ def build_html(secret, families=None):
   .code-pill {{ margin-top: 6px; font-size: 12px; background: var(--soft); color: var(--acc); padding: 3px 8px; border-radius: 8px; }}
   .members {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 14px 0; padding: 12px; background: var(--soft); border-radius: 16px; }}
   .m-item {{ display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }}
-  .m-av svg {{ width: 64px; height: 64px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: block; }}
-  .m-item b {{ font-size: 13px; margin-top: 3px; }}
-  .m-item small {{ font-size: 11px; color: #5b606e; font-weight: 600; }}
+  /* No box-shadow or border-radius here: Chromium prints them as a soft mask that macOS Preview shows as a grey square. */
+  .m-av svg {{ width: 112px; height: 112px; display: block; }}
+  .m-item b {{ font-size: 15px; margin-top: 5px; }}
+  .m-item small {{ font-size: 12px; color: #5b606e; font-weight: 600; }}
   .sticker-map {{ background: #f8f5ef; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }}
   .sm-title {{ font-size: 15px; }}
   .sm-how {{ margin: 4px 0 8px; font-size: 12px; line-height: 1.4; color: #3c404b; }}

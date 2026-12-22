@@ -31,6 +31,7 @@
 - **New `--reuse-qr` flag:** `python3 tools/build-cards.py --reuse-qr` rebuilds the layout without `AUTH_SECRET` by keeping the QR drawings from the last `local-cards/christmas-cards.html`.
 - **Why:** Edu asked for final print versions showing the exact fret and colour of each sticker.
 - **Checks:** rebuilt all 4 git-ignored PDFs; the fe/deia/edu QR SVGs are byte-identical to the previous build and still decode (Chromium `BarcodeDetector`) to production `?join=` links; each card fits one A4 page (3 / 2 / 1 / 1 pages); looked at the PNG and PDF renders. App code untouched, so the app test suite was not run.
+- **Follow-up, same day:** Edu saw a grey square behind each portrait in macOS Preview. Cause: `box-shadow` + `border-radius` on the avatar SVG, which Chromium prints as a soft mask that Preview (Quartz) shows as grey. Removed both (the SVG already draws its own ring) and enlarged portraits from 64 to 112 px. Checked with a Quartz render (`sips`): no grey box, no mask images left in the PDF, QR SVGs still byte-identical, one page per card. Copies of the Fê+Deia and Edu PDFs are on Edu's Desktop.
 - **Unverified / next:** Edu prints `local-cards/cartoes-grafica-Fe-Deia-A4.pdf` (Fê + Deia) and, if wanted, `cartao-casa-Edu-A4.pdf`. No real phone scan of the new printout yet.
 
 ## 2026-12-22 — O Sapo Não Lava o Pé Song Garden, left-hand visual, iOS hardening & fixed Christmas PDFs (Antigravity / Gemini)
