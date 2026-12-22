@@ -25,6 +25,14 @@
 - **Checks:** Rendered all 6 songs through Playwright `OfflineAudioContext` and listened to every MP3 by ear; visually inspected `tuner-portrait-360x640`, `tuner-landscape-780x360`, `garden-thumb-390x844`, and `garden-landscape-780x360`; passed syntax checks, 6/6 Node suites, and 16/16 Playwright suites (incl. `cantigas.py` `OfflineAudioContext` RMS/peak checks in Chromium + WebKit, `sing-along.py`, and `ios-gift-flow.py` 49/49).
 - **Next:** Reload once on Galaxy S23 so `uke-master-shell-v16` drops cached `v15` files and finishes `?code=TEST-UKE` auto-join; print `cartoes-grafica-Fe-Deia-A4.pdf` and grab 8–12 mm colored round stickers in Centro de Ribeirão Preto.
 
+## 2026-12-22 — Christmas cards: picture of where each sticker goes (Claude Code / Fable 5.2)
+
+- **What changed:** `tools/build-cards.py` now draws a player's-view neck on every card (same orientation as the app's `stickerBoard`: head on the left, Sol (G) on top) with the 4 numbered, coloured stickers, plus a legend: 1 Verde = corda Mi (E) casa 1 (F9) · 2 Amarelo = corda Lá (A) casa 1 (C7) · 3 Azul = corda Sol (G) casa 2 (Am) · 4 Vermelho = corda Lá (A) casa 3 (C). Positions match `STICKERS` in `js/data.js`. Numbers keep it readable if printed in grey.
+- **New `--reuse-qr` flag:** `python3 tools/build-cards.py --reuse-qr` rebuilds the layout without `AUTH_SECRET` by keeping the QR drawings from the last `local-cards/christmas-cards.html`.
+- **Why:** Edu asked for final print versions showing the exact fret and colour of each sticker.
+- **Checks:** rebuilt all 4 git-ignored PDFs; the fe/deia/edu QR SVGs are byte-identical to the previous build and still decode (Chromium `BarcodeDetector`) to production `?join=` links; each card fits one A4 page (3 / 2 / 1 / 1 pages); looked at the PNG and PDF renders. App code untouched, so the app test suite was not run.
+- **Unverified / next:** Edu prints `local-cards/cartoes-grafica-Fe-Deia-A4.pdf` (Fê + Deia) and, if wanted, `cartao-casa-Edu-A4.pdf`. No real phone scan of the new printout yet.
+
 ## 2026-12-22 — O Sapo Não Lava o Pé Song Garden, left-hand visual, iOS hardening & fixed Christmas PDFs (Antigravity / Gemini)
 
 - **Shipped to `main` / Vercel production** (see `git log -1` for exact hash); zero changes to `EDU-UKE`, `FE-UKE`, or `DEIA-UKE` production learner progress or QR tokens.

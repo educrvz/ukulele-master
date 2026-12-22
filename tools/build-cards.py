@@ -342,6 +342,76 @@ TEST_FAMILY = {
 }
 
 
+# Same four spots as STICKERS in js/data.js. String index: 0 = Sol (G), 1 = Dó (C), 2 = Mi (E), 3 = Lá (A).
+STICKER_SPOTS = [
+    {'n': 1, 'pt': 'Verde', 'hex': '#1ca858', 's': 2, 'f': 1, 'string': 'Mi (E)', 'chord': 'F9'},
+    {'n': 2, 'pt': 'Amarelo', 'hex': '#e5a912', 's': 3, 'f': 1, 'string': 'Lá (A)', 'chord': 'C7'},
+    {'n': 3, 'pt': 'Azul', 'hex': '#2e6ef5', 's': 0, 'f': 2, 'string': 'Sol (G)', 'chord': 'Am'},
+    {'n': 4, 'pt': 'Vermelho', 'hex': '#e04f3e', 's': 3, 'f': 3, 'string': 'Lá (A)', 'chord': 'C'},
+]
+STRING_NAMES = ['Sol (G)', 'Dó (C)', 'Mi (E)', 'Lá (A)']
+
+
+def sticker_neck_svg():
+    """Player's-view neck (same orientation as the app): head on the left, Sol (G) string on top."""
+    ys = [70, 108, 146, 184]
+    wires = [106, 236, 358, 472, 578]  # nut edge, then the metal bars closing casas 1-4
+    posts = [(62, 80), (40, 112), (40, 142), (62, 174)]
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 712 244" class="neck" role="img" '
+         'aria-label="Onde colar os 4 adesivos no braço do ukulele">']
+    o.append('<path d="M98 54 L34 42 Q16 44 16 62 V192 Q16 210 34 212 L98 200 Z" fill="#7a5238"/>')
+    o.append('<rect x="96" y="50" width="514" height="154" fill="#6b4630"/>')
+    o.append('<rect x="578" y="50" width="32" height="154" fill="#fffdf8" opacity=".45"/>')
+    for x in wires[1:]:
+        o.append(f'<rect x="{x - 2.5}" y="50" width="5" height="154" rx="2" fill="#d9d9d9"/>')
+    o.append('<rect x="96" y="47" width="11" height="160" rx="3" fill="#f6f1e4" stroke="#b9ad92"/>')
+    for i, y in enumerate(ys):
+        w = 3.4 if i == 1 else 2.4
+        px, py = posts[i]
+        o.append(f'<path d="M{px} {py} L101 {y} H610" fill="none" stroke="#f3ead6" stroke-width="{w}"/>')
+        o.append(f'<circle cx="{px}" cy="{py}" r="6.5" fill="#e9e2d0" stroke="#4a3122" stroke-width="1.5"/>')
+        o.append(f'<text x="620" y="{y + 5}" class="n-str">{STRING_NAMES[i]}</text>')
+    o.append('<text x="620" y="46" class="n-hint">corda de cima</text>')
+    o.append('<text x="620" y="212" class="n-hint">corda de baixo</text>')
+    o.append('<text x="56" y="30" class="n-cap" text-anchor="middle">cabeça</text>')
+    o.append('<text x="101" y="30" class="n-cap" text-anchor="start">pestana</text>')
+    o.append('<path d="M101 34 V45" stroke="#6b6f7b" stroke-width="1.2"/>')
+    for f in range(1, 5):
+        cx = (wires[f - 1] + wires[f]) / 2
+        cls = 'n-casa' if f <= 3 else 'n-casa off'
+        o.append(f'<text x="{cx}" y="230" class="{cls}" text-anchor="middle">casa {f}</text>')
+    for st in STICKER_SPOTS:
+        cx = (wires[st['f'] - 1] + wires[st['f']]) / 2
+        cy = ys[st['s']]
+        o.append(f'<circle cx="{cx}" cy="{cy}" r="16" fill="{st["hex"]}" stroke="#fff" stroke-width="3"/>')
+        o.append(f'<text x="{cx}" y="{cy + 5.5}" class="n-num" text-anchor="middle">{st["n"]}</text>')
+    o.append('</svg>')
+    return ''.join(o)
+
+
+def sticker_legend_html():
+    return ''.join(
+        f'<div class="lg" style="--c:{st["hex"]}"><span class="lg-dot">{st["n"]}</span>'
+        f'<div><b>{st["pt"]}</b><span>corda {st["string"]}</span><span>casa {st["f"]}</span>'
+        f'<small>acorde {st["chord"]}</small></div></div>'
+        for st in STICKER_SPOTS
+    )
+
+
+# Without AUTH_SECRET, `--reuse-qr` keeps the QR drawings of the last build (same invitations, new layout).
+QR_REUSE = {}
+
+
+def load_qr_from_last_build():
+    import re
+    src = (OUT_DIR / 'christmas-cards.html').read_text(encoding='utf-8')
+    for fid, svg in re.findall(r'id="card-([a-z]+)".*?(<svg [^>]*aria-label="QR Code">.*?</svg>)', src, flags=re.S):
+        QR_REUSE[fid] = svg
+    missing = [f['id'] for f in FAMILIES if f['id'] not in QR_REUSE]
+    if missing:
+        raise SystemExit(f'No QR to reuse for: {missing}')
+
+
 def build_html(secret, families=None):
     families = families if families is not None else FAMILIES
     cards_html = []
@@ -349,11 +419,15 @@ def build_html(secret, families=None):
     for fam in families:
         if fam['id'] == 'test':
             url = f'{BASE_URL}/?code=TEST-UKE'
+            qr = qr_svg(url, 148)
+        elif fam['id'] in QR_REUSE:
+            url = None  # checked against the last build's decoded QR instead
+            qr = QR_REUSE[fam['id']]
         else:
             tok = derive_join_token(secret, fam['id'])
             url = f'{BASE_URL}/?join={tok}'
+            qr = qr_svg(url, 148)
         urls[fam['id']] = url
-        qr = qr_svg(url, 148)
         avatars = ''.join(
             f'<div class="m-item"><div class="m-av">{read_avatar_inline(mid)}</div><b>{html.escape(mname)}</b><small>{html.escape(mrole)}</small></div>'
             for mid, mname, mrole in fam['members']
@@ -373,15 +447,15 @@ def build_html(secret, families=None):
             </div>
           </div>
           <div class="members">{avatars}</div>
+          <div class="sticker-map">
+            <b class="sm-title">Onde colar os 4 adesivos no braço do ukulele das crianças</b>
+            <p class="sm-how">Segure o ukulele como quem vai tocar e olhe o braço de cima: a corda de cima, perto do queixo, é a <b>Sol (G)</b>. <b>Casa 1</b> é o espaço entre a pestana (barra branca) e o primeiro traste de metal. Cole cada adesivo na madeira, embaixo da corda, no meio da casa.</p>
+            {sticker_neck_svg()}
+            <div class="legend">{sticker_legend_html()}</div>
+          </div>
           <div class="xcard-foot">
             <div class="stickers-mini">
-              <b>Mapa dos 4 Adesivos (casas 1–3):</b>
-              <div class="st-row">
-                <span class="st" style="--c:#1ca858">● Verde: Mi (E) casa 1</span>
-                <span class="st" style="--c:#2e6ef5">● Azul: Sol (G) casa 2</span>
-                <span class="st" style="--c:#e5a912">● Amarelo: Lá (A) casa 1</span>
-                <span class="st" style="--c:#e04f3e">● Vermelho: Lá (A) casa 3</span>
-              </div>
+              <b>Quem toca o quê:</b>
               <p class="tip">{html.escape(fam['tip'])}</p>
             </div>
             <div class="steps-mini">
@@ -417,7 +491,25 @@ def build_html(secret, families=None):
   .m-av svg {{ width: 64px; height: 64px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: block; }}
   .m-item b {{ font-size: 13px; margin-top: 3px; }}
   .m-item small {{ font-size: 11px; color: #5b606e; font-weight: 600; }}
-  .xcard-foot {{ display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; font-size: 12px; line-height: 1.4; }}
+  .sticker-map {{ background: #f8f5ef; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }}
+  .sm-title {{ font-size: 15px; }}
+  .sm-how {{ margin: 4px 0 8px; font-size: 12px; line-height: 1.4; color: #3c404b; }}
+  .neck {{ display: block; width: 100%; height: auto; }}
+  .neck text {{ font-family: inherit; }}
+  .n-str {{ font-size: 15px; font-weight: 800; fill: #1b1d24; }}
+  .n-hint {{ font-size: 11px; fill: #6b6f7b; }}
+  .n-cap {{ font-size: 12px; font-weight: 700; fill: #6b6f7b; }}
+  .n-casa {{ font-size: 14px; font-weight: 800; fill: #1b1d24; }}
+  .n-casa.off {{ font-weight: 600; fill: #9a9ea8; }}
+  .n-num {{ font-size: 16px; font-weight: 900; fill: #fff; }}
+  .legend {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }}
+  .lg {{ display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 2px solid var(--c); border-radius: 12px; padding: 7px 8px; }}
+  .lg-dot {{ flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--c); color: #fff; font-weight: 900; font-size: 14px; display: grid; place-items: center; }}
+  .lg div {{ display: flex; flex-direction: column; font-size: 12px; line-height: 1.3; }}
+  .lg b {{ font-size: 14px; color: var(--c); }}
+  .lg span {{ font-weight: 700; }}
+  .lg small {{ color: #6b6f7b; font-size: 11px; }}
+  .xcard-foot {{ display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; font-size: 12px; line-height: 1.4; }}
   .stickers-mini, .steps-mini {{ background: #f8f5ef; border-radius: 12px; padding: 10px 12px; }}
   .st-row {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }}
   .st {{ font-weight: 700; color: var(--c); background: #fff; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding: 2px 7px; border-radius: 99px; font-size: 11px; }}
@@ -473,8 +565,12 @@ def verify_and_render(html_path, urls, secret):
             }''', 'data:image/png;base64,' + base64.b64encode(qr_png.read_bytes()).decode('ascii'))
             if not bd_result.get('unsupported'):
                 vals = bd_result.get('values') or []
-                assert expected_url in vals, f'QR decode mismatch for {fid}'
-                print(f'QR BarcodeDetector verified [{fid}]: exact match')
+                if expected_url is None:
+                    assert len(vals) == 1 and vals[0].startswith(f'{BASE_URL}/?join='), f'Reused QR unreadable for {fid}'
+                    print(f'QR BarcodeDetector verified [{fid}]: reused invitation still decodes to a {BASE_URL}/?join= link')
+                else:
+                    assert expected_url in vals, f'QR decode mismatch for {fid}'
+                    print(f'QR BarcodeDetector verified [{fid}]: exact match')
             else:
                 print(f'QR rendered [{fid}] ({qr_png.name}) — BarcodeDetector unsupported in Chromium build, falling back to module roundtrip check')
             qr_png.unlink(missing_ok=True)
@@ -557,8 +653,10 @@ def main():
         build_test_card_only()
         return
     secret = os.environ.get('AUTH_SECRET', '')
-    if not secret:
-        print('Missing AUTH_SECRET in environment.', file=sys.stderr)
+    if not secret and '--reuse-qr' in sys.argv[1:]:
+        load_qr_from_last_build()
+    elif not secret:
+        print('Missing AUTH_SECRET in environment (or pass --reuse-qr to keep the last build\'s QR codes).', file=sys.stderr)
         sys.exit(1)
     self_test_qr()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
