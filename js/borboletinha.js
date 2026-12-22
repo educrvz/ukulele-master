@@ -15,21 +15,47 @@
   const attacks = [5,13,21,29,37,45,53,61,63,65].map((tick,i)=>({
     tick, chord:[1,2,5,6].includes(i)?'C7':'Fadd9', phrase:tick<32?0:1, accent:true
   }));
-  function vocal() {
-    return Promise.resolve(null);
+  const voiceBuffers = new Map();
+  function vocal(ctx,bpm) {
+    if(!this.hasVoice) return Promise.resolve(null);
+    const url='audio/'+this.id+'/voice-'+bpm+'.mp3';
+    if(!voiceBuffers.has(url)) {
+      voiceBuffers.set(url,fetch(url)
+        .then(r=>{if(!r.ok) throw Error('Vocal unavailable');return r.arrayBuffer();})
+        .then(bytes=>ctx.decodeAudioData(bytes))
+        .catch(()=>{voiceBuffers.delete(url);return null;}));
+    }
+    return voiceBuffers.get(url);
   }
 
   // A private output lets navigation stop even pre-scheduled notes.
-  function perform({ctx,bpm,from,to,voice,clicks,onTick,onEnd}) {
+  // Supports audioMode: 'both' (voice + subtle melody), 'melody' (melody only), 'backing' (ukulele only).
+  function perform({ctx,buffer,bpm,from,to,voice,audioMode,clicks,onTick,onEnd}) {
     const unit=30/bpm, start=ctx.currentTime+.1;
     // Start the waltz on ONE. The three pickup eighths enter after beat two.
     const lead=this.meter===3 ? 2 : 4;
     const offset=(this.downbeat-from+2*this.end)%2;
     const pickup=start+(2*lead-offset)*unit;
-    const bus=ctx.createGain(), guide=ctx.createGain(), band=Object.create(Snd), leadInst=Object.create(Snd);
-    bus.connect(Snd.out); guide.connect(bus); band.out=bus; leadInst.out=guide;
-    const vocalLevel=1;
-    guide.gain.value=voice ? vocalLevel : 0;
+    const bus=ctx.createGain(), vocalGain=ctx.createGain(), melodyGain=ctx.createGain();
+    const band=Object.create(Snd), leadInst=Object.create(Snd);
+    bus.connect(Snd.out); vocalGain.connect(bus); melodyGain.connect(bus);
+    band.out=bus; leadInst.out=melodyGain;
+    const hasBuf=Boolean(buffer);
+    const levels=m=>{
+      if(m==='backing') return [0,0];
+      if(m==='melody') return [0,1];
+      return [hasBuf?0.72:0, hasBuf?0.35:1];
+    };
+    const initial=audioMode || (voice===false ? 'backing' : (hasBuf ? 'both' : 'melody'));
+    const [vg,mg]=levels(initial);
+    vocalGain.gain.value=vg; melodyGain.gain.value=mg;
+    let source=null;
+    if(hasBuf) {
+      source=ctx.createBufferSource();
+      source.buffer=buffer;
+      source.connect(vocalGain);
+      source.start(pickup,from*unit,(to-from)*unit);
+    }
     for(let n=0;n<lead;n++) band.click(start+2*n*unit,n%this.meter===0);
     for(let tick=from+offset;tick<to;tick+=2) {
       const at=pickup+(tick-from)*unit;
@@ -50,7 +76,13 @@
     function stop() {
       if(closed) return;
       closed=true; cancelAnimationFrame(frame);
+      try { source?.stop(); } catch {}
       bus.disconnect();
+    }
+    function setAudioMode(m) {
+      const [nv,nm]=levels(m);
+      vocalGain.gain.setTargetAtTime(nv,ctx.currentTime,.018);
+      melodyGain.gain.setTargetAtTime(nm,ctx.currentTime,.018);
     }
     function update() {
       if(closed) return;
@@ -60,15 +92,15 @@
       frame=requestAnimationFrame(update);
     }
     update();
-    return {stop, setVoice(on){guide.gain.setTargetAtTime(on ? vocalLevel : 0,ctx.currentTime,.018);}};
+    return {stop, setAudioMode, setVoice(on){setAudioMode(on ? (hasBuf?'both':'melody') : 'backing');}};
   }
-  window.Borboletinha={id:'borboletinha',title:'Borboletinha',art:'garden',lines,attacks,vocal,perform,
+  window.Borboletinha={id:'borboletinha',title:'Borboletinha',art:'garden',hasVoice:false,lines,attacks,vocal,perform,
     downbeat:1,meter:2,tempo:[90,120],end:69,sections:[0,32,69],excerpts:[[0,16],[0,8],[8,16],[0,16]]};
   const book=[window.Borboletinha];
   for(const id of ['sapo','sapo-pe','pombinha','marcha','samba']) {
     const spec=window.CANTIGAS[id];
     const sections=id==='samba' ? [0,32,64,96,128,160,192] : [0,spec.split,spec.end];
-    const song={...spec,id,art:id,sections,downbeat:spec.downbeat ?? (id==='pombinha'?3:0),vocal,perform,
+    const song={...spec,id,art:id,hasVoice:false,sections,downbeat:spec.downbeat ?? (id==='pombinha'?3:0),vocal,perform,
       lines:spec.lines.map(([text,ticks,notes])=>({syllables:text.split('|'),ticks,notes})),
       attacks:spec.attacks.map(([tick,c])=>({tick,chord:c==='F'?'Fadd9':'C7',accent:true}))};
     book.push(song);

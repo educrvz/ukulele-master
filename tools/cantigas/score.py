@@ -40,6 +40,28 @@ def create(key, title, meter, bpm, split, excerpts, source, lines, downbeat=0):
 
 
 create(
+    "borboletinha",
+    "Borboletinha",
+    2,
+    [90, 120],
+    4,
+    [[0, 16], [0, 8], [8, 16], [0, 16]],
+    "https://pt.wikipedia.org/wiki/Borboletinha",
+    [
+        ("Bor|bo|le|ti|nha", [60, 62, 60, 65, 65], [0, 1, 3, 5, 6], 8, "3F"),
+        ("tá |na |co|zi|nha", [60, 62, 60, 64, 64], [0, 1, 3, 5, 6], 8, "3C"),
+        ("Fa|zen|do |cho|co|la|te", [60, 62, 62, 60, 60, 64, 64], [0, 1, 2, 3, 4, 5, 6], 8, "5C"),
+        ("pa|ra a |ma|dri|nha", [60, 62, 60, 65, 65], [0, 1, 3, 5, 6], 8, "3F"),
+        ("Po|ti-|po|ti", [60, 62, 60, 65], [0, 1, 3, 5], 8, "3F"),
+        ("per|na |de |pau", [60, 62, 60, 64], [0, 1, 3, 5], 8, "3C"),
+        ("O|lho |de |vi|dro", [60, 62, 60, 64, 64], [0, 1, 3, 5, 6], 7, "3C"),
+        ("e |na|riz |de |pi|ca-|pau", [60, 62, 62, 60, 60, 64, 65], [0, 1, 2, 3, 4, 5, 6], 8, "6F"),
+        ("Pau-|pau", [60, 65], [0, 2], 6, "0F 1F"),
+    ],
+    downbeat=1,
+)
+
+create(
     "sapo",
     "Sapo Cururu",
     2,

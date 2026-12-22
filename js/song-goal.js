@@ -686,6 +686,10 @@
           : `<span class="st-pill xs open-pill">○ ${T('Open', 'Solta')}</span>`)
         : '';
       const hasFrets = ch.frets.some((f) => f > 0);
+      const handChord = id === 'Fadd9' || id === 'C7' ? id : null;
+      const handBtn = handChord
+        ? `<button type="button" class="btn sm ghost fd-toggle" data-goal-act="hand-modal" data-hand-chord="${handChord}">🤚 ${T('Hand view', 'Ver mão')}</button>`
+        : '';
       const demoBtn = showDemoToggle && hasFrets && diagrams.fingerDemo
         ? `<button type="button" class="btn sm ghost fd-toggle${showChordDemo ? ' on' : ''}" data-goal-act="toggle-demo" aria-pressed="${showChordDemo ? 'true' : 'false'}">👆 ${showChordDemo ? T('Diagrams', 'Diagramas') : T('Watch fingers', 'Ver dedos')}</button>`
         : '';
@@ -695,7 +699,7 @@
       return `<div class="goal-diagram compact" ${highlightable ? `data-chord="${id}"` : ''}>
         <div class="dg-head">
           <h4>${esc(ch.label)} ${stBadge}</h4>
-          <div class="dg-head-acts">${demoBtn}<button type="button" class="hear-mini" data-act="hear" data-id="${id}" aria-label="${T('Hear', 'Ouvir')} ${esc(ch.label)}">${icon('vol')}</button></div>
+          <div class="dg-head-acts">${handBtn}${demoBtn}<button type="button" class="hear-mini" data-act="hear" data-id="${id}" aria-label="${T('Hear', 'Ouvir')} ${esc(ch.label)}">${icon('vol')}</button></div>
         </div>
         ${body}
         <p class="sound compact-sound">${diagrams.soundLine(ch)}</p>
@@ -716,7 +720,7 @@
       }
       if (s.kind === 'melody') return T('Play 3 notes one at a time on the bottom A (Lá) string: open, fret 2, then fret 3!', 'Toque 3 notas uma por vez na corda de baixo A (Lá): solta, casa 2 e depois casa 3!');
       if (s.kind === 'open') return T('Pluck from face to floor: G (Sol), C (Dó), E (Mi), A (Lá) — no fingers on frets.', 'Toque do rosto ao chão: G (Sol), C (Dó), E (Mi), A (Lá) — sem apertar casas.');
-      if (s.kind === 'downstrum') return T('Touch thumb to index lightly. Let the index nail peek out and brush down.', 'Encoste o polegar no indicador de leve. Deixe a unha do indicador à mostra e deslize para baixo.');
+      if (s.kind === 'downstrum') return T('Rest the soft side of your thumb on G (Sol) and brush gently down to A (Lá).', 'Apoie a polpa do polegar na corda G (Sol) e deslize com leveza até A (Lá).');
       if (s.kind === 'chord') return T(`Form ${name(s.chord)}. Pluck each string to check clarity, then four slow downstrums.`, `Monte ${name(s.chord)}. Toque cada corda para conferir o som e faça quatro batidas lentas.`);
       if (s.kind === 'change') return song?.beats === 3
         ? T(`Strum beats 1–2 on ${name(s.chords[0])}, switch on beat 3, then beats 1–2 on ${name(s.chords[1])}.`, `Toque nos tempos 1–2 em ${name(s.chords[0])}, troque no tempo 3, depois 1–2 em ${name(s.chords[1])}.`)
@@ -877,7 +881,7 @@
       }
       if (s.kind === 'press') {
         const demo = showChordDemo
-          ? `<img class="press-hand-img" src="art/left-hand-hold.webp" alt="${T('Left hand holding the ukulele neck: thumb behind, fingers arched in a C shape', 'Mão esquerda segurando o braço: polegar atrás e dedos curvados em C')}">`
+          ? `<figure class="hold-hand-card press-hand-card"><img class="press-hand-img" src="art/hand-f9.webp" alt="${T('Player view looking down at the left hand holding F9: ONLY index finger pressed on the E string at fret 1 on the green sticker, other three fingers lifted clear', 'Visão de cima da mão esquerda em F9: SÓ o indicador aperta a corda Mi (E), casa 1, no adesivo verde, com os outros três dedos levantados')}"><figcaption>${T('ONLY finger 1 (index) presses E (Mi), fret 1 (Green). Other 3 fingers stay lifted.', 'SÓ o dedo 1 (indicador) aperta Mi (E), casa 1 (Verde). Os outros 3 dedos ficam levantados.')}</figcaption></figure>`
           : (diagrams.fingerDemo
             ? diagrams.fingerDemo({ steps: [{ s: 2, f: 1, finger: 1, sticker: 'green' }], cls: 'press-guide' })
             : (diagrams.pressTipGuide ? diagrams.pressTipGuide() : ''));
@@ -908,13 +912,17 @@
         const neckSvg = s.fret > 0 && showChordDemo && diagrams.fingerDemo
           ? diagrams.fingerDemo({ steps: [{ s: s.string, f: s.fret, finger: s.finger || 1, sticker: s.sticker }] })
           : diagrams.neck({ frets: 5, dots: [dot], label: U.noteName(midi) });
+        const noteHandChord = s.string === 2 && s.fret === 1 ? 'Fadd9' : (s.string === 3 && s.fret === 1 ? 'C7' : null);
+        const noteHandBtn = noteHandChord
+          ? `<button type="button" class="btn sm ghost fd-toggle" data-goal-act="hand-modal" data-hand-chord="${noteHandChord}">🤚 ${T('Hand view', 'Ver mão')}</button>`
+          : '';
         const demoBtn = s.fret > 0 && diagrams.fingerDemo
           ? `<button type="button" class="btn sm ghost fd-toggle${showChordDemo ? ' on' : ''}" data-goal-act="toggle-demo">👆 ${showChordDemo ? T('Neck map', 'Mapa') : T('Watch finger', 'Ver dedo')}</button>`
           : '';
         return `<div class="goal-diagram compact note-card">
           <div class="dg-head">
             <h4>${esc(U.noteName(midi))} ${stPill}</h4>
-            <div class="dg-head-acts">${demoBtn}<button type="button" class="hear-mini" data-goal-act="hear-note" data-s="${s.string}" data-f="${s.fret}" aria-label="${T('Hear note', 'Ouvir nota')}">${icon('vol')}</button></div>
+            <div class="dg-head-acts">${noteHandBtn}${demoBtn}<button type="button" class="hear-mini" data-goal-act="hear-note" data-s="${s.string}" data-f="${s.fret}" aria-label="${T('Hear note', 'Ouvir nota')}">${icon('vol')}</button></div>
           </div>
           <figure class="open-neck stepper">${neckSvg}</figure>
           <p class="sound compact-sound">${s.fret === 0
@@ -955,7 +963,7 @@
         return `<div class="goal-diagram compact strum-card">
             ${diagrams.downstrumGuide()}
             <div class="strum-tips">
-              <span><b>1</b> ${T('Relax your wrist — let your index nail brush G→A', 'Pulso solto — a unha do indicador desliza de G→A')}</span>
+              <span><b>1</b> ${T('Relax your wrist — let your thumb pad brush G→A', 'Pulso solto — a polpa do polegar desliza de G→A')}</span>
               <span><b>2</b> ${T('Strum where the neck meets the body (not over the hole)', 'Toque onde o braço encontra o corpo (não sobre a boca)')}</span>
             </div>
           </div>
@@ -2076,6 +2084,31 @@
       if (act === 'toggle-demo') {
         showChordDemo = !showChordDemo;
         render(); return;
+      }
+
+      if (act === 'hand-modal') {
+        const chordId = b.dataset.handChord === 'C7' ? 'C7' : 'Fadd9';
+        let dlg = document.getElementById('goal-hand-dlg');
+        if (!dlg) {
+          dlg = document.createElement('dialog');
+          dlg.id = 'goal-hand-dlg';
+          dlg.className = 'hand-dlg';
+          document.body.appendChild(dlg);
+        }
+        const isC7 = chordId === 'C7';
+        dlg.setAttribute('aria-label', isC7 ? T('Holding C7 with one finger', 'Segurando C7 com um dedo') : T('Holding F9 with one finger', 'Segurando F9 com um dedo'));
+        dlg.innerHTML = isC7
+          ? `<h3>${T('Holding C7 · 1 finger (Yellow)', 'Segurando C7 · 1 dedo (Amarelo)')}</h3>
+             <img src="art/hand-c7.webp" alt="${T('Player view looking down at the left hand holding C7: ONLY index finger pressed on the bottom A string at fret 1 on the yellow sticker, other three fingers lifted clear', 'Visão de cima da mão esquerda em C7: SÓ o indicador aperta a corda de baixo Lá (A), casa 1, no adesivo amarelo, com os outros três dedos levantados')}">
+             <p>${T('Press ONLY finger 1 (index) on A (Lá), fret 1 (Yellow sticker). Keep the other 3 fingers lifted clear of the strings.', 'Aperte SÓ o dedo 1 (indicador) na corda Lá (A), casa 1 (adesivo Amarelo). Deixe os outros 3 dedos levantados, sem encostar nas cordas.')}</p>
+             <button type="button" class="btn big" data-close="1">${T('Got it', 'Entendi')}</button>`
+          : `<h3>${T('Holding F9 · 1 finger (Green)', 'Segurando F9 · 1 dedo (Verde)')}</h3>
+             <img src="art/hand-f9.webp" alt="${T('Player view looking down at the left hand holding F9: ONLY index finger pressed on the E string at fret 1 on the green sticker, other three fingers lifted clear', 'Visão de cima da mão esquerda em F9: SÓ o indicador aperta a corda Mi (E), casa 1, no adesivo verde, com os outros três dedos levantados')}">
+             <p>${T('Press ONLY finger 1 (index) on E (Mi), fret 1 (Green sticker). Keep the other 3 fingers lifted clear of the strings.', 'Aperte SÓ o dedo 1 (indicador) na corda Mi (E), casa 1 (adesivo Verde). Deixe os outros 3 dedos levantados, sem encostar nas cordas.')}</p>
+             <button type="button" class="btn big" data-close="1">${T('Got it', 'Entendi')}</button>`;
+        dlg.querySelector('[data-close]').onclick = () => dlg.close();
+        if (typeof dlg.showModal === 'function') dlg.showModal();
+        return;
       }
 
       if (act === 'toddler-pluck') {

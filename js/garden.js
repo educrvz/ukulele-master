@@ -48,9 +48,16 @@
     const home=()=>warm && minute && phase===1;
     const demo=()=>index===0 && !warm && !excerpt && phase===0;
     const alternate=()=>index===0 && !warm && !excerpt && phase<2 && technique===2;
-    const techniques=()=>[T('Thumb','Polegar'),T('Index','Indicador'),T('Down / up','Desce / sobe')];
+    const techniques=()=>[T('Thumb','Polegar'),T('Steady','Firme'),T('Down / up','Desce / sobe')];
     let part=0, parts=[null,null];
-    let excerpt=false, performanceTrack=null, voice=true, showLyrics=false;
+    let excerpt=false, performanceTrack=null, audioMode='both', showLyrics=false;
+    const effectiveMode=()=>song.hasVoice ? audioMode : (audioMode==='backing' ? 'backing' : 'melody');
+    const audioLabel=()=>{
+      const m=effectiveMode();
+      if(m==='both') return T('♪ Voice + Melody','♪ Voz + Melodia');
+      if(m==='melody') return song.hasVoice ? T('♪ Melody only','♪ Só melodia') : T('♪ Melody on','♪ Com melodia');
+      return song.hasVoice ? T('♪ Ukulele only','♪ Só ukulele') : T('♪ Melody off','♪ Sem melodia');
+    };
     const singing=()=>index>=4 || excerpt;
     const bounds=()=>excerpt ? song.excerpts[index] :
       index===4 ? song.sections.slice(part,part+2) : [0,song.end];
@@ -141,8 +148,8 @@
         if(phase===2) return T('Leave all strings open. Strum down across all four at your own pace.','Deixe as cordas soltas. Toque as quatro para baixo, no seu ritmo.');
         if(demo()) return [
           T('Use the soft part of your thumb. Play G, C, E, A separately, then join them in one slow sweep.','Com a polpa do polegar, toque Sol, Dó, Mi e Lá. Depois junte as quatro numa batida lenta.'),
-          T('Touch thumb to index lightly. Let the index nail peek out and brush down just past the fretboard.','Encoste o polegar no indicador de leve. Passe a unha do indicador para baixo logo após o último traste.'),
-          T('Turn your wrist gently. Nail down on the beat, soft fingertip up on “and” across the lower strings.','Gire o pulso de leve. Desça com a unha no tempo e suba com a polpa do indicador no “e” pelas cordas de baixo.')
+          T('Brush down steadily with the soft side of your thumb just past the fretboard. Count 1, 2, 3, 4.','Deslize para baixo com a polpa do polegar logo após o braço. Conte 1, 2, 3, 4.'),
+          T('Turn your wrist gently. Soft thumb down on each beat, light brush up on “and” across the lower strings.','Gire o pulso de leve. Desça com o polegar no tempo e suba de leve no “e” pelas cordas de baixo.')
         ][technique];
         if(alternate()) return T('Down on each number, up lightly on “and”. The mic check that follows uses downstrokes only.','Desça no número e suba de leve no “e”. No teste com microfone, só batidas para baixo.');
         const where=T('Downstrokes only. Lift back silently.','Só para baixo. Volte sem tocar.');
@@ -160,10 +167,11 @@
     const shape = e => e.chord || e.shape || e.to;
     function ribbon(seq, pos, hits=0) {
       // The middle pair of C7 strokes closes the first change and starts the return.
+      const safePos=Math.max(0,pos);
       const changing=index===3 && !excerpt;
-      const section=singing()?song.sections.findLast(n=>n<=seq[pos].tick):0;
+      const section=singing()?song.sections.findLast(n=>n<=seq[safePos].tick):0;
       const first=singing()?seq.findIndex(e=>e.tick>=section):0;
-      const start=changing ? (pos>=6 ? 4 : 0) : first+8*Math.floor((pos-first)/8);
+      const start=changing ? (safePos>=6 ? 4 : 0) : first+8*Math.floor((safePos-first)/8);
       const end=song.sections.find(n=>n>section);
       const row=seq.slice(start,start+(changing?6:8)).filter(e=>!singing() || e.tick<end);
       return row.map((e,j)=>{
@@ -177,9 +185,9 @@
     const bpm = () => home() ? 60 : singing() ? song.tempo[slow?0:1] : slow ? 52 : 68;
     function cue(e) {
       if(e.note && (demo() || home())) return T('Thumb · ','Polegar · ')+UKE.noteName(UKE.OPEN[e.note[0]],true);
-      if(e.up) return T('Up · finger pad','Suba · polpa do dedo');
+      if(e.up) return T('Up · light brush','Suba · toque leve');
       if(e.roll) return T('One slow sweep','Uma batida lenta');
-      if(alternate()) return T('Down · nail','Desça · unha');
+      if(alternate()) return T('Down · thumb','Desça · polegar');
       if(e.rest) return T('Move to ','Mude para ')+code(e.to);
       if(e.note) {
         const s=e.note[0];
@@ -230,9 +238,36 @@
         if(row) {row.classList.add('current');sheet.scrollTop=row.offsetTop-sheet.clientHeight/2+row.offsetHeight/2;}
       }
     }
+    function handDialog() {
+      if(index===2) {
+        return `<dialog class="hand-dlg" aria-label="${T('Holding C7 with one finger','Segurando C7 com um dedo')}">
+          <h3>${T('Holding C7 · 1 finger (Yellow)','Segurando C7 · 1 dedo (Amarelo)')}</h3>
+          <img src="art/hand-c7.webp" alt="${T('Player view looking down at the left hand holding C7: ONLY index finger pressed on the bottom A string at fret 1 on the yellow sticker, other three fingers lifted clear','Visão de cima da mão esquerda em C7: SÓ o indicador aperta a corda de baixo Lá (A), casa 1, no adesivo amarelo, com os outros três dedos levantados')}">
+          <p>${T('Press ONLY finger 1 (index) on A (Lá), fret 1 (Yellow sticker). Keep the other 3 fingers lifted clear of the strings.','Aperte SÓ o dedo 1 (indicador) na corda Lá (A), casa 1 (adesivo Amarelo). Deixe os outros 3 dedos levantados, sem encostar nas cordas.')}</p>
+          <button type="button" class="g-main" data-goal-act="garden" data-g="hand-close">${T('Got it','Entendi')}</button>
+        </dialog>`;
+      }
+      if(index===3) {
+        return `<dialog class="hand-dlg hand-dlg-wide" aria-label="${T('Switch between F9 and C7','Troque entre F9 e C7')}">
+          <h3>${T('F9 ↔ C7 · 1 finger each','F9 ↔ C7 · 1 dedo em cada')}</h3>
+          <div class="hand-dlg-pair">
+            <figure><img src="art/hand-f9.webp" alt="${T('F9: only index finger on E string fret 1 green sticker','F9: só o indicador na corda Mi, casa 1, adesivo verde')}"><figcaption><b class="f9-tag">1 · ${T('Green · F9','Verde · F9')}</b> — ${T('E (Mi), fret 1','Mi (E), casa 1')}</figcaption></figure>
+            <figure><img src="art/hand-c7.webp" alt="${T('C7: only index finger on A string fret 1 yellow sticker','C7: só o indicador na corda Lá, casa 1, adesivo amarelo')}"><figcaption><b class="c7-tag">2 · ${T('Yellow · C7','Amarelo · C7')}</b> — ${T('A (Lá), fret 1','Lá (A), casa 1')}</figcaption></figure>
+          </div>
+          <p>${T('Keep the same index finger curled and hop it one string between E (Green) and A (Yellow). Leave the other 3 fingers lifted.','Use o mesmo indicador curvado para pular uma corda entre Mi (Verde) e Lá (Amarelo). Deixe os outros 3 dedos levantados.')}</p>
+          <button type="button" class="g-main" data-goal-act="garden" data-g="hand-close">${T('Got it','Entendi')}</button>
+        </dialog>`;
+      }
+      return `<dialog class="hand-dlg" aria-label="${T('Holding F9 with one finger','Segurando F9 com um dedo')}">
+        <h3>${T('Holding F9 · 1 finger (Green)','Segurando F9 · 1 dedo (Verde)')}</h3>
+        <img src="art/hand-f9.webp" alt="${T('Player view looking down at the left hand holding F9: ONLY index finger pressed on the E string at fret 1 on the green sticker, other three fingers lifted clear','Visão de cima da mão esquerda em F9: SÓ o indicador aperta a corda Mi (E), casa 1, no adesivo verde, com os outros três dedos levantados')}">
+        <p>${T('Press ONLY finger 1 (index) on E (Mi), fret 1 (Green sticker). Keep the other 3 fingers lifted clear of the strings.','Aperte SÓ o dedo 1 (indicador) na corda Mi (E), casa 1 (adesivo Verde). Deixe os outros 3 dedos levantados, sem encostar nas cordas.')}</p>
+        <button type="button" class="g-main" data-goal-act="garden" data-g="hand-close">${T('Got it','Entendi')}</button>
+      </dialog>`;
+    }
     function lesson() {
       const seq=events(), first=seq[0];
-      const action = mode ? T('Stop','Parar') : home() ? T('Start 1 min','Iniciar 1 min') : singing() && phase<2 ? (voice?T('Sing together','Cantar junto'):T('Play backing','Tocar base')) : [T('Watch once','Ver uma vez'),T('Play with me','Toque comigo'),T('Start microphone','Ligar microfone')][phase];
+      const action = mode ? T('Stop','Parar') : home() ? T('Start 1 min','Iniciar 1 min') : singing() && phase<2 ? (effectiveMode()==='both'?T('Sing together','Cantar junto'):effectiveMode()==='melody'?T('Play with melody','Tocar com melodia'):T('Play backing','Tocar base')) : [T('Watch once','Ver uma vez'),T('Play with me','Toque comigo'),T('Start microphone','Ligar microfone')][phase];
       return `<section class="garden g-lesson ${singing()?'g-karaoke':''}">
         <div class="g-tools">${btn('map','‹ '+T('Garden','Jardim'))}
           <small>${warm?T('Warm-up','Aquecimento'):T('Lesson','Aula')+' '+(index+1)+'/6'}</small>
@@ -244,25 +279,20 @@
           ${demo() ? `<div class="g-grip">${techniques().map((label,k)=>btn('grip',label,'g-step',`data-grip="${k}" aria-pressed="${k===technique}" ${mode?'disabled':''}`)).join('')}</div>` : ''}
           <div class="g-caption" ${demo()?'hidden':''}><strong>${name(shape(first))}</strong>
           ${index===4 ? btn('part',T('Part ','Parte ')+String.fromCharCode(65+part)+' ⇄','g-link',mode?'disabled':'') : `<small>${index===5?T('Full song','Música inteira'):T('Face to floor','Do rosto ao chão')}</small>`}</div>
-          ${GardenNeck.render({chord:shape(first),pt:lang()==='pt',hand:home() || (index===0 && !warm && !excerpt),thumb:home() || (demo() && technique===0),alternate:alternate()})}
+          ${GardenNeck.render({chord:shape(first),pt:lang()==='pt',hand:home() || (index===0 && !warm && !excerpt),thumb:home() || (index===0 && !warm && !excerpt),alternate:alternate()})}
           ${index>=4 && phase<2 ? lyricSheet() : ''}
-          <div class="g-ribbon">${ribbon(seq,0)}</div>
+          <div class="g-ribbon">${ribbon(seq,mode==='play'?-1:0)}</div>
         </article>
         ${mode==='mic'?'<div class="g-progress" aria-hidden="true"><i></i></div>':''}
         <div class="g-controls"><div class="g-status" role="status">${feedback || (mode==='mic'?T('Listening…','Ouvindo…'):singing() && phase<2 ? song.meter+'/4 · '+(first.tick===bounds()[0]?T('Start together','Comecem juntos'):T('Sing first','Cante primeiro')) : cue(first))}</div>
-          ${singing() && phase<2 ? btn('voice',voice?T('♪ Melody on','♪ Com melodia'):T('♪ Melody off','♪ Sem melodia'),'g-voice',`aria-pressed="${voice}"`) : ''}
+          ${singing() && phase<2 ? btn('voice',audioLabel(),'g-voice',`aria-pressed="${effectiveMode()!=='backing'}" data-audio-mode="${effectiveMode()}"`) : ''}
           ${index>=4 && phase<2 ? btn('lyrics',showLyrics?T('Neck','Braço'):T('Lyrics','Letra'),'g-link',`aria-pressed="${showLyrics}"`) : ''}
           ${warm && !mode && phase<2 ? btn('minute',home()?T('Short practice','Treino curto'):T('1 min · Back to G','1 min · Volte à Sol')):''}
           ${!mode && index===0 && phase===1 && !warm && !excerpt ? btn('pattern',alternate()?T('Down only','Só para baixo'):T('Down / up','Desce / sobe')):''}
-          ${!mode && (index===1 || index===2) && !warm ? btn('hand-guide','🤚 '+T('Hand view','Ver mão')) : ''}
+          ${!mode && (index===1 || index===2 || index===3) && !warm ? btn('hand-guide','🤚 '+T('Hand view','Ver mão')) : ''}
           ${!mode && !singing() && !warm ? btn('excerpt',T('♪ In the song','♪ Na música')):''}
         </div>
-        <dialog class="hand-dlg" aria-label="${T('Left hand holding the ukulele','Mão esquerda segurando o ukulele')}">
-          <h3>${T('Looking down at your left hand','Visão de cima da mão esquerda')}</h3>
-          <img src="art/left-hand-hold.webp" alt="${T('Player view looking down at the left hand holding the ukulele neck, thumb behind the neck and four fingers arched over the frets','Visão do músico olhando de cima: polegar atrás do braço e os quatro dedos curvados sobre as casas')}">
-          <p>${T('Thumb gently on the back of the neck. Curl your fingers like little bridges over the frets.','Polegar leve atrás do braço. Curve os dedos como pequenas pontes sobre as casas.')}</p>
-          <button type="button" class="g-main" data-goal-act="garden" data-g="hand-close">${T('Got it','Entendi')}</button>
-        </dialog>
+        ${handDialog()}
         <div class="g-actions">
           ${btn(mode?'stop':phase===2?'listen':'play',UI.icon(mode?'stop':phase===2?'mic':'play')+' '+action,'g-main')}
           ${!mode && phase!==2 && !excerpt ? btn('next',phases()[phase+1]+' →') : ''}
@@ -326,13 +356,18 @@
         const [buffer]=await Promise.all([song.vocal(ctx,tempo),Snd.load()]);
         if(token!==gen) return;
         let played=-1;
-        performanceTrack=song.perform({ctx,buffer,bpm:tempo,from,to,voice,clicks:phase===1 || excerpt,
+        performanceTrack=song.perform({ctx,buffer,bpm:tempo,from,to,audioMode:effectiveMode(),clicks:phase===1 || excerpt,
           onTick(tick) {
             if(token!==gen) return;
-            if(tick<from) {status(T('Get ready','Prepare-se')+' · '+Math.min(song.meter===3?3:4,Math.ceil((from-tick)/2)));return;}
+            if(tick<from) {
+              if(played!==-2) {played=-2; const r=document.querySelector('.g-ribbon'); if(r) r.innerHTML=ribbon(seq,-1,0);}
+              status(T('Get ready','Prepare-se')+' · '+Math.min(song.meter===3?3:4,Math.ceil((from-tick)/2)));return;
+            }
             follow(tick);
             const i=seq.findLastIndex(e=>e.tick<=tick);
-            if(i!==played) {played=i;paint(seq,i,i,true);}
+            if(i<0) {
+              if(played!==-2) {played=-2; const r=document.querySelector('.g-ribbon'); if(r) r.innerHTML=ribbon(seq,-1,0);}
+            } else if(i!==played) {played=i;paint(seq,i,i,true);}
             const next=seq[i+1];
             if(i>=0 && tick-seq[i].tick<1) status('↓ '+code(seq[i].chord)+' · '+(i+1)+'/'+seq.length);
             else if(next) status(T('Next','A seguir')+' · '+code(next.chord)+' ↓');
@@ -355,6 +390,10 @@
       const token=gen, seq=events(), beat=60/bpm();
       mode='play'; render();
       const ctx=Snd.ensure();
+      if(ctx.state && ctx.state!=='running' && typeof ctx.resume==='function') {
+        try { await ctx.resume(); } catch {}
+      }
+      if(token!==gen) return;
       if(singing()) return sing(ctx,token,seq);
       await Snd.load(); if(token!==gen) return;
       const count=song.meter===3 && !warm && index===0 ? 3 : 4;
@@ -363,16 +402,20 @@
       const alternating=alternate();
       const timeOf=n=>origin+(count+n*(alternating && n>=0 ? .5 : 1))*beat;
       let i=-count;
-      const origin=ctx.currentTime+0.08;
+      const origin=ctx.currentTime+0.12;
       function tick() {
         if(token!==gen) return;
         const at=timeOf(i);
         const pos=i<0 ? i : i%seq.length, e=seq[pos];
         if(i>=seq.length*rounds) {
-          mode='';
-          if(demo() && technique<2) technique++;
-          else phase=Math.min(2,phase+1);
-          render(); return;
+          timer=setTimeout(()=>{
+            if(token!==gen) return;
+            mode='';
+            if(demo() && technique<2) technique++;
+            else phase=Math.min(2,phase+1);
+            render();
+          },Math.max(0,(at-ctx.currentTime)*1000));
+          return;
         }
         if(i<0 || (alternating ? i%2===0 : phase===1)) Snd.click(at,i===0 || i===-count || (!alternating && i%count===0));
         if(e?.note) Snd.pluck(UKE.OPEN[e.note[0]]+e.note[1],at,0.32,beat);
@@ -387,8 +430,11 @@
         else if(e?.chord) Snd.strum(UKE.CHORDS[e.chord].midi,at,e.up?'U':'D',i%count===0?0.25:0.2);
         timer=setTimeout(()=>{
           if(token!==gen) return;
-          if(i<0) status(T('Get ready','Prepare-se')+' · '+(-i));
-          else {
+          if(i<0) {
+            const r=document.querySelector('.g-ribbon');
+            if(r) r.innerHTML=ribbon(seq,-1,0);
+            status(T('Get ready','Prepare-se')+' · '+(-i));
+          } else {
             paint(seq,pos,pos,true);
             if(home()) {
               const label=pos===3?T('A → back to G','Lá → volte à Sol'):T(UKE.STR[pos],UKE.notePt(UKE.OPEN[pos]));
@@ -468,9 +514,14 @@
         return;
       }
       if(a==='voice') {
-        voice=!voice; performanceTrack?.setVoice(voice);
-        b.setAttribute('aria-pressed',String(voice));
-        b.textContent=voice?T('♪ Melody on','♪ Com melodia'):T('♪ Melody off','♪ Sem melodia');
+        const order=song.hasVoice ? ['both','melody','backing'] : ['melody','backing'];
+        const cur=effectiveMode();
+        audioMode=order[(order.indexOf(cur)+1)%order.length];
+        const next=effectiveMode();
+        performanceTrack?.setAudioMode?.(next);
+        b.setAttribute('aria-pressed',String(next!=='backing'));
+        b.dataset.audioMode=next;
+        b.textContent=audioLabel();
         return;
       }
       if(a==='minute'){stop();minute=!minute;phase=1;}

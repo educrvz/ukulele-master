@@ -474,7 +474,7 @@ with sync_playwright() as p:
         pg_s23.screenshot(path=str(shots_dir / 'tuner-landscape-780x360.png'))
     cx_s23.close()
 
-    # Garden Lesson 1 with new art/thumb.webp (portrait + landscape)
+    # Garden Lesson 1 with new art/thumb.webp (portrait + landscape + Down/up), Lesson 2 F9 timing + Hand view, Lesson 3 C7 Hand view, Lesson 4 pair Hand view
     cx_gt = cb.new_context(viewport={'width': 390, 'height': 844})
     pg_gt = cx_gt.new_page()
     pg_gt.on('pageerror', lambda e: errs.append(f'garden-thumb:{e}'))
@@ -486,14 +486,134 @@ with sync_playwright() as p:
     pg_gt.wait_for_selector('.gn-downstroke')
     thumb_ok = pg_gt.evaluate("() => document.querySelector('.gn-downstroke').decode().then(() => document.querySelector('.gn-downstroke').naturalWidth > 0 && document.querySelector('.gn-downstroke').getAttribute('src') === 'art/thumb.webp')")
     check(thumb_ok, 'new art/thumb.webp loads cleanly in Garden Lesson 1')
+    pg_gt.locator('[data-grip="2"]').click()
+    downup_ok = pg_gt.evaluate("() => [...document.querySelectorAll('.gn-downstroke,.gn-return')].every(im => im.getAttribute('src') === 'art/thumb.webp')")
+    check(downup_ok, 'Garden First strums Down/up uses art/thumb.webp (no old downstroke/upstroke)')
     if shots_dir:
         pg_gt.wait_for_timeout(150)
-        pg_gt.screenshot(path=str(shots_dir / 'garden-thumb-390x844.png'))
+        pg_gt.screenshot(path=str(shots_dir / 'garden-downup-390x844.png'))
     pg_gt.set_viewport_size({'width': 780, 'height': 360})
     if shots_dir:
         pg_gt.wait_for_timeout(150)
         pg_gt.screenshot(path=str(shots_dir / 'garden-landscape-780x360.png'))
+    pg_gt.set_viewport_size({'width': 390, 'height': 844})
+
+    # Lesson 2 (Green · F9): no red box during count-in, advances across beats, Hand view shows art/hand-f9.webp
+    pg_gt.locator('[data-g="map"]:visible').click()
+    pg_gt.locator('.g-stop[data-i="1"]:visible').click()
+    pg_gt.wait_for_selector('[data-g="hand-guide"]:visible')
+    pg_gt.locator('[data-g="hand-guide"]:visible').click()
+    f9_hand_ok = pg_gt.evaluate("() => { const im = document.querySelector('.hand-dlg img'); return im.decode().then(() => im.naturalWidth > 0 && im.getAttribute('src') === 'art/hand-f9.webp'); }")
+    check(f9_hand_ok, 'Garden Lesson 2 (F9) Hand view loads art/hand-f9.webp')
+    if shots_dir:
+        pg_gt.wait_for_timeout(120)
+        pg_gt.screenshot(path=str(shots_dir / 'garden-f9-hand-390x844.png'))
+    pg_gt.locator('[data-g="hand-close"]:visible').click()
+    pg_gt.evaluate("""() => {
+      window._beatLog = [];
+      const start = performance.now();
+      const ctx = { state: 'running', get currentTime() { return (performance.now() - start) / 40; }, resume: async () => {} };
+      Snd.ensure = () => ctx; Snd.load = async () => {};
+      Snd.click = () => {}; Snd.pluck = () => {}; Snd.strum = () => {};
+      const orig = window.setTimeout;
+      window.setTimeout = (fn, ms, ...args) => orig(() => {
+        const st = document.querySelector('.g-status')?.textContent || '';
+        const nowEl = document.querySelector('.g-beat.now');
+        const idx = nowEl ? [...document.querySelectorAll('.g-beat')].indexOf(nowEl) : -1;
+        fn();
+        const st2 = document.querySelector('.g-status')?.textContent || '';
+        const nowEl2 = document.querySelector('.g-beat.now');
+        const idx2 = nowEl2 ? [...document.querySelectorAll('.g-beat')].indexOf(nowEl2) : -1;
+        if (st2.includes('Get ready')) window._beatLog.push(['ready', idx2]);
+        else if (st2.includes('/8')) window._beatLog.push(['beat', idx2]);
+      }, ms / 25, ...args);
+    }""")
+    pg_gt.locator('[data-g="play"]:visible').click()
+    pg_gt.wait_for_selector('.g-step[data-i="1"][aria-pressed="true"]', timeout=6000)
+    beat_check = pg_gt.evaluate("""() => {
+      const readyOk = _beatLog.filter(x => x[0] === 'ready').every(x => x[1] === -1);
+      const raw = _beatLog.filter(x => x[0] === 'beat').map(x => x[1]);
+      const beats = raw.filter((v, i) => i === 0 || v !== raw[i - 1]);
+      return { readyOk, beats, count: _beatLog.filter(x => x[0] === 'ready').length };
+    }""")
+    check(beat_check['readyOk'] and beat_check['count'] >= 4 and beat_check['beats'] == list(range(8)),
+          f"Garden F9 count-in clears red box and steps 0..7 in sync ({beat_check})")
+    if shots_dir:
+        pg_gt.screenshot(path=str(shots_dir / 'garden-f9-lesson-390x844.png'))
+
+    # Lesson 3 (Yellow · C7) Hand view
+    pg_gt.locator('[data-g="map"]:visible').click()
+    pg_gt.locator('.g-stop[data-i="2"]:visible').click()
+    pg_gt.locator('[data-g="hand-guide"]:visible').click()
+    c7_hand_ok = pg_gt.evaluate("() => { const im = document.querySelector('.hand-dlg img'); return im.decode().then(() => im.naturalWidth > 0 && im.getAttribute('src') === 'art/hand-c7.webp'); }")
+    check(c7_hand_ok, 'Garden Lesson 3 (C7) Hand view loads art/hand-c7.webp')
+    if shots_dir:
+        pg_gt.wait_for_timeout(120)
+        pg_gt.screenshot(path=str(shots_dir / 'garden-c7-hand-390x844.png'))
+    pg_gt.locator('[data-g="hand-close"]:visible').click()
+
+    # Lesson 4 (Switch chords) pair Hand view
+    pg_gt.locator('[data-g="map"]:visible').click()
+    pg_gt.locator('.g-stop[data-i="3"]:visible').click()
+    pg_gt.locator('[data-g="hand-guide"]:visible').click()
+    pair_ok = pg_gt.evaluate("() => [...document.querySelectorAll('.hand-dlg img')].map(i => i.getAttribute('src'))")
+    check(pair_ok == ['art/hand-f9.webp', 'art/hand-c7.webp'], f'Garden Lesson 4 Hand view shows both F9 & C7 ({pair_ok})')
+    if shots_dir:
+        pg_gt.wait_for_timeout(120)
+        pg_gt.screenshot(path=str(shots_dir / 'garden-switch-hand-390x844.png'))
     cx_gt.close()
+
+    # Song Goal press (art/hand-f9.webp) & downstrum (art/thumb.webp) on Theo's ladder
+    cx_sg = cb.new_context(viewport={'width': 390, 'height': 844})
+    pg_sg = cx_sg.new_page()
+    pg_sg.on('pageerror', lambda e: errs.append(f'sg-hand:{e}'))
+    pg_sg.goto(base + '?profile=theo&nolog=1')
+    pg_sg.wait_for_load_state('domcontentloaded')
+    if pg_sg.locator('[data-act="lang"][data-l="en"]:visible').count():
+        pg_sg.locator('[data-act="lang"][data-l="en"]:visible').click()
+    if pg_sg.locator('[data-goal-act="tune-self"]:visible').count():
+        pg_sg.locator('[data-goal-act="tune-self"]:visible').click()
+    pg_sg.wait_for_selector('.stage-lesson')
+    saw_press = False
+    for _ in range(12):
+        if pg_sg.locator('.press-card').count():
+            pg_sg.locator('[data-goal-act="toggle-demo"]:visible').click()
+            press_ok = pg_sg.evaluate("() => document.querySelector('.press-hand-img').decode().then(() => document.querySelector('.press-hand-img').getAttribute('src') === 'art/hand-f9.webp')")
+            check(press_ok, 'Song Goal press lesson Hand view shows art/hand-f9.webp')
+            if shots_dir:
+                pg_sg.wait_for_timeout(120)
+                pg_sg.screenshot(path=str(shots_dir / 'songgoal-press-f9-390x844.png'))
+            saw_press = True
+            break
+        if pg_sg.locator('[data-goal-act="step-next"]:visible:not([disabled])').count():
+            pg_sg.locator('[data-goal-act="step-next"]:visible').click()
+        else:
+            break
+    check(saw_press, 'reached Song Goal press lesson on Theo')
+    # Also verify adult Song Goal downstrum loads art/thumb.webp
+    pg_sg.goto(base + '?profile=amanda&nolog=1')
+    pg_sg.wait_for_load_state('domcontentloaded')
+    if pg_sg.locator('[data-act="lang"][data-l="en"]:visible').count():
+        pg_sg.locator('[data-act="lang"][data-l="en"]:visible').click()
+    if pg_sg.locator('[data-goal-act="tune-self"]:visible').count():
+        pg_sg.locator('[data-goal-act="tune-self"]:visible').click()
+    pg_sg.wait_for_selector('.stage-lesson')
+    saw_down = False
+    for _ in range(6):
+        if pg_sg.locator('.strum-guide image').count():
+            href = pg_sg.locator('.strum-guide image').first.get_attribute('href')
+            check(href == 'art/thumb.webp', f'Song Goal downstrum uses art/thumb.webp ({href})')
+            if shots_dir:
+                pg_sg.wait_for_timeout(120)
+                pg_sg.screenshot(path=str(shots_dir / 'songgoal-downstrum-390x844.png'))
+            saw_down = True
+            break
+        if pg_sg.locator('[data-goal-act="step-next"]:visible:not([disabled])').count():
+            pg_sg.locator('[data-goal-act="step-next"]:visible').click()
+        else:
+            break
+    check(saw_down, 'reached Song Goal downstrum lesson on Amanda')
+    cx_sg.close()
 
     cb.close()
 

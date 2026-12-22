@@ -16,10 +16,14 @@ from scipy.ndimage import gaussian_filter1d as smooth
 from scipy.signal import butter, fftconvolve, sosfilt
 from score import songs
 
-if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--only"):
-    sys.exit("Usage: python tools/cantigas/build.py /path/to/faber.onnx [--only <key>]")
+args = sys.argv[1:]
+wav_only = "--wav" in args
+if wav_only:
+    args.remove("--wav")
+if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--only"):
+    sys.exit("Usage: python tools/cantigas/build.py /path/to/faber.onnx [--only <key>] [--wav]")
 
-only_key = sys.argv[3] if len(sys.argv) == 4 else None
+only_key = args[2] if len(args) == 3 else None
 selected = {only_key: songs[only_key]} if only_key else songs
 
 # Source renders are inputs for voice conversion. Never replace the finished
@@ -28,7 +32,7 @@ root = Path(tempfile.mkdtemp(prefix="cantigas-source-"))
 (root / "audio").mkdir()
 (root / "js").mkdir()
 print(f"Source guides and score: {root}", flush=True)
-v = PiperVoice.load(sys.argv[1], include_alignments=True)
+v = PiperVoice.load(args[0], include_alignments=True)
 work = tempfile.TemporaryDirectory()
 os.chdir(work.name)
 for key, s in selected.items():
@@ -186,23 +190,29 @@ for key, s in selected.items():
                 [round(np.mean(f0[pi == i] > 0), 2) for i in range(len(pitch))],
             )
         out = sosfilt(butter(2, 80, fs=fs, btype="highpass", output="sos"), out)
-        rng = np.random.default_rng(72)
-        ir = rng.normal(size=9000) * np.exp(-np.arange(9000) / 1740)
-        ir[:420] = 0
-        out += fftconvolve(out, ir / np.linalg.norm(ir))[: len(out)] * 0.078
-        out = np.tanh(out * 2.65) * 0.91
-        sf.write(f"{key}-{bpm}.wav", out, fs)
-        subprocess.run(
-            [
-                "lame",
-                "--silent",
-                "-b",
-                "80",
-                f"{key}-{bpm}.wav",
-                str(root / "audio" / key / f"guide-{bpm}.mp3"),
-            ],
-            check=True,
-        )
+        if wav_only:
+            # Clean, dry, un-clipped source WAV for ElevenLabs Speech-to-Speech (peak -1.5 dBFS).
+            peak = float(np.max(np.abs(out))) or 1.0
+            out = out * (0.84 / peak)
+            sf.write(str(root / "audio" / key / f"source-{bpm}.wav"), out, fs, subtype="PCM_16")
+        else:
+            rng = np.random.default_rng(72)
+            ir = rng.normal(size=9000) * np.exp(-np.arange(9000) / 1740)
+            ir[:420] = 0
+            out += fftconvolve(out, ir / np.linalg.norm(ir))[: len(out)] * 0.078
+            out = np.tanh(out * 2.65) * 0.91
+            sf.write(f"{key}-{bpm}.wav", out, fs)
+            subprocess.run(
+                [
+                    "lame",
+                    "--silent",
+                    "-b",
+                    "80",
+                    f"{key}-{bpm}.wav",
+                    str(root / "audio" / key / f"guide-{bpm}.mp3"),
+                ],
+                check=True,
+            )
 for key, s in selected.items():
     s["attacks"] = []
     for line in s["lines"]:

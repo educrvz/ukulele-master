@@ -507,6 +507,13 @@ dialog .card { margin-top: 0; }
   object-fit: contain; border-radius: 11px; margin: 0 auto;
 }
 .hold-hand-card figcaption { font-size: .78rem; color: var(--soft); font-weight: 700; line-height: 1.25; text-align: center; }
+.press-hand-card { border: 0; background: transparent; padding: 0; }
+.hand-dlg { border: 1px solid var(--line-d); border-radius: 22px; padding: 18px; max-width: 440px; width: calc(100% - 28px); background: var(--card); color: var(--ink); box-shadow: var(--shadow); text-align: center; }
+.hand-dlg::backdrop { background: #101b1a99; }
+.hand-dlg h3 { margin: 0 0 10px; font: 800 19px/1.2 var(--disp); }
+.hand-dlg img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+.hand-dlg p { margin: 10px 0 14px; color: var(--soft); font-size: 14px; line-height: 1.4; }
+.hand-dlg .btn.big { width: 100%; }
 .hold-compact { gap: 6px; }
 .hold-compact .posture-item { padding: 7px 12px; font-size: .88rem; border-radius: 13px; grid-template-columns: 30px 1fr; gap: 10px; }
 .hold-compact .posture-item b { width: 30px; height: 30px; font-size: .9rem; }

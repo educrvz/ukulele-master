@@ -159,11 +159,11 @@
     return neck({ dots, label: 'notes' });
   }
 
-  /* Animated illustration of an index-finger downstrum where the neck meets the body. */
+  /* Animated illustration of a relaxed thumb downstrum where the neck meets the body. */
   function downstrumGuide() {
     const Y = [44, 60, 76, 92];
-    let s = `<svg viewBox="0 0 360 132" class="dg strum-guide" role="img" aria-label="${T('Index finger brushing down across the four strings where the neck meets the body', 'Dedo indicador deslizando para baixo nas quatro cordas onde o braço encontra o corpo')}">`;
-    s += '<image href="art/downstroke.webp" x="2" y="6" width="120" height="120" style="clip-path:inset(0 round 12px);transform-box:fill-box"/>';
+    let s = `<svg viewBox="0 0 360 132" class="dg strum-guide" role="img" aria-label="${T('Thumb brushing down across the four strings where the neck meets the body', 'Polegar deslizando para baixo nas quatro cordas onde o braço encontra o corpo')}">`;
+    s += '<image href="art/thumb.webp" x="2" y="6" width="120" height="120" style="clip-path:inset(0 round 12px);transform-box:fill-box"/>';
     // Ukulele body curve & soundhole on right
     s += `<path d="M218 22 Q282 6 352 30 V106 Q282 128 218 114 Z" class="sg-body"/>`;
     s += `<circle cx="308" cy="68" r="28" class="sg-hole"/>`;

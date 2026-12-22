@@ -11,6 +11,21 @@
 | uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
 
+## 2026-12-22 — Unified thumb art, F9 highlight sync, chord-specific hand views & 3-mode audio (Antigravity / Gemini)
+
+- **Natural thumb art everywhere (`js/garden-neck.js`, `js/garden.js`, `js/diagrams.js`, `js/song-goal.js`, `sw.js`):**
+  - Replaced all remaining uses of `art/downstroke.webp` and `art/upstroke.webp` (incl. `First strums → Steady / Down / up` and Song Goal `downstrum`) with the natural lower-right-forearm `art/thumb.webp`, removed both old assets (`git rm`), and aligned all EN/PT cues to soft thumb-pad strumming.
+- **Fixed Garden red-box highlight timing (`js/garden.js`, `css/garden.css`):**
+  - `ribbon()` now handles `pos < 0` so box `0` (`↓ F9`) stays cleared during the 4-beat count-in and pre-chord pickups instead of freezing red for 5 beats; `play()` awaits `ctx.resume()`, adds `0.12s` mobile audio headroom, and holds the final beat for its full duration before advancing; `sing()` clears the highlight before the first chord attack; added subtle `@keyframes g-beat-pop` on `.g-beat.now`.
+- **Chord-specific 1-finger Hand Views across the app (`art/hand-f9.webp`, `art/hand-c7.webp`, `js/garden.js`, `js/song-goal.js`, `css/garden.css`, `css/style.css`, `sw.js`):**
+  - Built seamless Fret-1-accurate player's-POV cartoons showing **ONLY finger 1 (index)** pressing the target string (`E` Green sticker for F9, `A` Yellow sticker for C7) with crisp `G/C/E/A` pills, fret numbers `1/2/3`, and finger `1` badge.
+  - Wired into Garden Lesson 2 (`Green · F9`), Lesson 3 (`Yellow · C7`), Lesson 4 (`F9 ↔ C7` pair dialog), Song Goal `press` lesson (replacing generic 4-finger hover), and `🤚 Hand view` modal buttons on every F9/C7 chord & note card across adult and kid flows. Bumped `sw.js` `CACHE` to `uke-master-shell-v17`.
+- **3-mode song audio architecture & ElevenLabs Voice Changer v2 offline pipeline (`js/borboletinha.js`, `js/garden.js`, `tools/cantigas/`):**
+  - Upgraded `perform()` with independent `vocalGain` and `melodyGain` supporting `both` (*Voice + Melody*), `melody` (*Melody only*), and `backing` (*Ukulele only*), with seamless fallback to `Melody on/off` while `hasVoice: false`.
+  - Added `borboletinha` to `tools/cantigas/score.py`, added clean dry `--wav` output to `tools/cantigas/build.py`, and created `tools/cantigas/elevenlabs_convert.py` (`eleven_voice_changer_v2`, `voice_changer_mode=singing`, credit cap guard) ready to run as soon as Edu supplies a temporary limited ElevenLabs key.
+- **Checks:** JS/Python syntax checks, 6/6 Node suites, 16/16 Playwright suites (incl. `ios-gift-flow.py` 58/58 verifying F9 count-in clearing & `0..7` sync, `thumb.webp` everywhere, and `hand-f9.webp`/`hand-c7.webp` everywhere; `garden.py` `[0,0]` zero-scroll; `strumming.py`, `sing-along.py`, `cantigas.py` Chromium + WebKit). Visually inspected `garden-downup`, `garden-landscape`, `garden-f9-hand`, `garden-c7-hand`, `garden-switch-hand`, `songgoal-press-f9`, and `songgoal-downstrum` screenshots.
+- **Next:** Edu reloads once on Galaxy S23 for `uke-master-shell-v17` and provides a temporary limited ElevenLabs API key when ready so we can generate, ear-check, and enable `Voice + Melody` across all 6 songs.
+
 ## 2026-12-22 — Landscape & portrait tuner fixes, natural thumb art & acoustic cantiga melodies (Antigravity / Gemini)
 
 - **Portrait (`360×640`) & landscape (`780×360`) phone layouts (`css/style.css`, `css/garden.css`):**

@@ -56,11 +56,11 @@
     const direction = T('Face to floor', 'Do rosto ao chão');
     const description = ch.midi.map((m, i) => name(U.OPEN[i], pt) + ' → ' + name(m, pt)).join(', ');
     const finger = sticker ? T(`Index on ${name(U.OPEN[sticker.s], pt)}, fret 1`, `Indicador em ${name(U.OPEN[sticker.s], pt)}, casa 1`) : T('Open strings', 'Cordas soltas');
-    const brush = thumb ? T(' Brush down with your thumb pad, one string at a time.', ' Desça com a polpa do polegar, uma corda de cada vez.') : alternate ? T(' Brush down with the index nail and up with the pad.', ' Desça com a unha e suba com a polpa do indicador.') : showHand ? T(" Loose wrist. Brush down with the back of your index nail between the fretboard and soundhole.", " Pulso solto. Passe a unha do indicador para baixo entre o braço e a boca.") : "";
+    const brush = alternate ? T(' Brush down with the soft thumb pad and up lightly on the lower strings.', ' Desça com a polpa do polegar e suba de leve nas cordas de baixo.') : showHand ? T(' Loose wrist. Brush down across all four strings with the soft side of your thumb.', ' Pulso solto. Deslize a polpa do polegar para baixo nas quatro cordas.') : '';
     return `<div class="gn" role="img" aria-label="${ch.label}. ${finger}. ${direction}. ${description}.${brush}"
       data-chord="${ch.id}" data-pt="${pt}" data-hand="${showHand}" style="--gn-sticker:${sticker?.hex || 'var(--sea)'}">
       <div class="gn-layout" aria-hidden="true">
-        <div class="gn-aside">${showHand ? `<img class="gn-downstroke" src="art/${thumb?"thumb":"downstroke"}.webp" alt=""/>${alternate ? '<img class="gn-return" src="art/upstroke.webp" alt=""/>' : ""}` : chart(ch, pt)}</div>
+        <div class="gn-aside">${showHand ? `<img class="gn-downstroke" src="art/thumb.webp" alt=""/>${alternate ? '<img class="gn-return" src="art/thumb.webp" alt=""/>' : ''}` : chart(ch, pt)}</div>
         <div class="gn-view">
           <span class="gn-top">↑ ${T('Face', 'Rosto')}</span>
           <span class="gn-top gn-notes">${T('You hear', 'Som')}</span>
