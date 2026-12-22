@@ -2,13 +2,13 @@
    Strategy: network first for our own files (so a deploy shows up on the next online visit without any version bump),
    falling back to the cache when offline or slow. Fonts are cache first. Everything is precached on install,
    so the app works offline even if it was opened only once. */
-const CACHE = 'uke-master-shell-v13';
+const CACHE = 'uke-master-shell-v15';
 const SHELL = [
   'js/cantigas.js',
-  ...Object.entries({sapo:[68,80], pombinha:[90,108], marcha:[88,116], samba:[108,144]}).flatMap(([id,speeds])=>
+  ...Object.entries({sapo:[68,80], 'sapo-pe':[72,88], pombinha:[90,108], marcha:[88,116], samba:[108,144]}).flatMap(([id,speeds])=>
     ['art/'+id+'.webp', ...speeds.map(bpm=>'audio/'+id+'/guide-'+bpm+'.mp3')]),
   'js/borboletinha.js', 'audio/borboletinha/guide-90.mp3', 'audio/borboletinha/guide-120.mp3',
-  'css/games.css', 'css/garden-neck.css', 'css/garden.css', 'js/garden-neck.js', 'js/garden.js', 'art/upstroke.webp', 'art/thumb.webp', 'art/downstroke.webp', 'art/garden.webp', 'art/garden-phone.webp',
+  'css/games.css', 'css/garden-neck.css', 'css/garden.css', 'js/garden-neck.js', 'js/garden.js', 'art/left-hand-hold.webp', 'art/upstroke.webp', 'art/thumb.webp', 'art/downstroke.webp', 'art/garden.webp', 'art/garden-phone.webp',
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/migrate.js', 'js/profile.js', 'js/sync.js', 'js/log.js', 'js/dsp.js', 'js/data.js', 'js/diagrams.js', 'js/audio.js', 'js/mic.js', 'js/ui.js', 'js/pwa.js',
   'js/song-catalog.js', 'js/v2-engine.js', 'js/v2-ui.js', 'js/song-goal.js', 'js/app.js',
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (e) => {
     const key = req.mode === 'navigate' ? 'index.html' : url.pathname;
     try {
       const res = await Promise.race([fetch(req, { cache: 'no-cache' }), timeout(3500)]);
-      if (res && res.ok) cache.put(key, res.clone());
+      if (res && res.status === 200) cache.put(key, res.clone());
       return res;
     } catch (err) {
       const hit = (await cache.match(key)) || (await cache.match(req, { ignoreSearch: true }));

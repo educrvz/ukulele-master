@@ -181,9 +181,8 @@ body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
 .g-library {flex:none;text-align:left;padding:4px 0 8px}
 .g-library h2,.g-library p {margin:0 0 4px}
 .g-library p {color:var(--soft);font-size:14px}
-.g-library>div {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}
-.g-library .course-tile {grid-column:span 2;display:flex;justify-content:flex-start;align-items:end;min-width:0;min-height:135px;border:0;border-radius:19px;box-shadow:var(--shadow);padding:12px;text-align:left;background:linear-gradient(0deg,#14221fe8,transparent 75%),var(--cover) center/cover;color:#fff}
-.g-library .course-tile:nth-child(-n+2){grid-column:span 3}
+.g-library>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.g-library .course-tile {grid-column:span 1;display:flex;justify-content:flex-start;align-items:end;min-width:0;min-height:135px;border:0;border-radius:19px;box-shadow:var(--shadow);padding:12px;text-align:left;background:linear-gradient(0deg,#14221fe8,transparent 75%),var(--cover) center/cover;color:#fff}
 .g-library .course-tile b {display:block;font:800 clamp(17px,2.1vw,23px)/1.08 var(--disp);text-shadow:0 1px 4px #182521;margin:0 0 4px}
 .g-library .course-tile small {font:800 12px var(--body);color:#fff6cc;letter-spacing:.04em}
 .g-library .course-tile:hover {box-shadow:0 0 0 3px var(--sea)}
@@ -195,16 +194,22 @@ body:has(.garden, .garden-tuning, .stage-kidgame) .song-pill {min-height:44px}
 .g-mascot {text-align:center;font-size:38px;line-height:1.2}
 .g-line .g-mascot {position:absolute;left:50%;transform:translateX(-50%);font-size:21px}
 .g-meadow[data-art="sapo"] {background-position:90% 80%}
+.g-meadow[data-art="sapo-pe"] {background-position:82% 76%}
 .g-meadow[data-art="marcha"] {background-position:10% 84%}
 .g-meadow[data-art="pombinha"] {background-position:85% 15%}
 .g-meadow[data-art="samba"] {background-position:88% 74%}
 @media(max-width:600px){
   .g-library>div {grid-template-columns:1fr 1fr;gap:8px}
-  .g-library .course-tile,.g-library .course-tile:nth-child(-n+2) {grid-column:span 1;min-height:101px;padding:10px}
-  .g-library .course-tile:first-child {grid-column:span 2;min-height:88px}
+  .g-library .course-tile {grid-column:span 1;min-height:101px;padding:10px}
   .g-lyrics div {font-size:13px}
   .g-karaoke .g-controls .g-status {font-size:12px}
 }
+.hand-dlg {border:1px solid var(--line-d);border-radius:22px;padding:18px;max-width:440px;width:calc(100% - 28px);background:var(--card);color:var(--ink);box-shadow:var(--shadow);text-align:center}
+.hand-dlg::backdrop {background:#101b1a99}
+.hand-dlg h3 {margin:0 0 10px;font:800 19px/1.2 var(--disp)}
+.hand-dlg img {display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
+.hand-dlg p {margin:10px 0 14px;color:var(--soft);font-size:14px;line-height:1.4}
+.hand-dlg .g-main {width:100%}
 
 /* Read ahead without moving the instrument or the microphone controls. */
 .g-karaoke .g-words {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:0 0 6px}

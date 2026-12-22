@@ -7,12 +7,14 @@
     async start(onFrame, record) {
       if (this.stream) this.stop();
       const request = ++this.request;
-      const ctx = Snd.ensure();
+      Snd.setSession?.('play-and-record');
+      const ctx = Snd.ensure('play-and-record');
       this.opening = true;
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       } catch (err) {
+        if (request === this.request) Snd.setSession?.('playback');
         if (request !== this.request) return;
         throw err;
       } finally {
@@ -24,6 +26,7 @@
         return;
       }
       this.stream = stream;
+      if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
       try { this.listen(ctx, onFrame, record); }
       catch (err) { this.stop(); throw err; }
     },
@@ -75,11 +78,13 @@
       // session's tracks and assemble only this session's audio.
       const result = new Promise((res) => {
         if (rec && rec.state !== 'inactive') {
-          rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }));
+          rec.onstop = () => res(new Blob(chunks, { type: (chunks[0] && chunks[0].type) || rec.mimeType || 'audio/mp4' }));
           rec.stop();
         } else res(null);
       });
       if (stream) stream.getTracks().forEach((track) => track.stop());
+      Snd.setSession?.('playback');
+      if (Snd.ctx && Snd.ctx.state !== 'running') { try { Snd.ctx.resume().catch(() => {}); } catch (e) {} }
       return result;
     },
     get on() { return this.opening || !!this.timer; },

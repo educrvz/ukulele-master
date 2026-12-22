@@ -584,6 +584,7 @@
       <div class="col">
         <button type="button" class="btn big" data-act="lang" data-l="en">English</button>
         <button type="button" class="btn big sea" data-act="lang" data-l="pt">Português</button>
+        <button type="button" class="btn big ghost" data-act="open-account">🎄 Código da Família · Family Code</button>
       </div>
     </section>`;
   }
@@ -890,6 +891,7 @@
       const failed = () => {
         if (take !== fbTake) return;
         stopFbRec(false);
+        window.Snd?.setSession?.('playback');
         send.disabled = btn.disabled = false;
         btn.classList.remove('listening');
         btn.textContent = T('Record again', 'Gravar novamente');
@@ -897,12 +899,23 @@
       };
       try {
         send.disabled = btn.disabled = true;
+        window.Snd?.setSession?.('play-and-record');
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (take !== fbTake) { stream.getTracks().forEach(t => t.stop()); return; }
+        if (take !== fbTake) { stream.getTracks().forEach(t => t.stop()); window.Snd?.setSession?.('playback'); return; }
         btn.disabled = false;
-        const mimeType = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : 'audio/webm';
+        const pickMime = () => {
+          if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
+          const list = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2'];
+          return list.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || '';
+        };
+        const picked = pickMime();
         const fbChunks = [];
-        const mr = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 32000 });
+        let mr;
+        try {
+          mr = picked ? new MediaRecorder(stream, { mimeType: picked, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream);
+        } catch {
+          mr = picked ? new MediaRecorder(stream, { mimeType: picked }) : new MediaRecorder(stream);
+        }
         fbRec = mr;
         const started = Date.now();
         if (btn) { btn.classList.add('listening'); btn.textContent = '⏹ ' + T('Stop recording', 'Parar gravação'); }
@@ -919,11 +932,13 @@
         mr.onerror = failed;
         mr.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
+          window.Snd?.setSession?.('playback');
           if (take !== fbTake) return;
           if (fbTimer) { clearInterval(fbTimer); fbTimer = null; }
           btn.disabled = true;
-          const blob = new Blob(fbChunks, { type: mimeType });
-          const cleanMime = String(blob.type || mr.mimeType || mimeType).split(';')[0].trim().toLowerCase() || 'audio/webm';
+          let cleanMime = String(fbChunks[0]?.type || mr.mimeType || picked || 'audio/mp4').split(';')[0].trim().toLowerCase() || 'audio/mp4';
+          if (cleanMime === 'video/mp4') cleanMime = 'audio/mp4';
+          const blob = new Blob(fbChunks, { type: cleanMime });
           const secs = Math.max(1, Math.min(30, Math.round((Date.now() - started) / 1000)));
           const reader = new FileReader();
           if (!blob.size) return failed();
@@ -1206,10 +1221,13 @@
       const controls = [...form.querySelectorAll('button, input, textarea')];
       controls.forEach(el => { el.disabled = true; });
       btn.textContent = T('Sending…', 'Enviando…');
+      let fbAbort = null, fbAbortTimer = null;
       try {
+        fbAbort = new AbortController();
+        fbAbortTimer = setTimeout(() => fbAbort.abort(), 30000);
         const res = await fetch('/api/feedback', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload), signal: AbortSignal.timeout(30000)
+          body: JSON.stringify(payload), signal: fbAbort.signal
         });
         const receipt = await res.json();
         if (!res.ok || !receipt.ok || !receipt.savedDb || (payload.audioBase64 && !receipt.hasAudio)) throw Error('unconfirmed');
@@ -1221,6 +1239,8 @@
         controls.forEach(el => { el.disabled = false; });
         btn.textContent = T('Try again', 'Tentar novamente');
         status.textContent = T('Delivery unconfirmed. Your draft is still here. Try again or ask an adult to contact Edu.', 'Não conseguimos confirmar o envio. Seu rascunho continua aqui. Tente de novo ou peça a um adulto para falar com o Edu.');
+      } finally {
+        if (fbAbortTimer) clearTimeout(fbAbortTimer);
       }
     }
   });
@@ -1240,6 +1260,11 @@
   if (window.UkeSync) {
     UkeSync.initSession().then((res) => {
       if (res && res.joined) {
+        location.assign('./');
+        return;
+      }
+      if (!profile.signedIn && res && res.auth && res.auth.family && UkeSync.readAuth()?.family?.id) {
+        try { sessionStorage.setItem('uke-show-picker', '1'); } catch {}
         location.assign('./');
         return;
       }

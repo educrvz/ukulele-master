@@ -637,5 +637,57 @@
     return s + '</svg>';
   }
 
-  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, tabTimeline, adventurePath, tunerHeadstock, fingerDemo };
+  /* Right-hand PIMA guide: back-of-hand view looking down at the plucking hand (thumb p on left -> ring a on right, pinky resting). */
+  function pimaHand(activeRh) {
+    const strMap = { p: 'G', i: 'C', m: 'E', a: 'A' };
+    const on = (k) => (activeRh === k ? ' on' : '');
+    const badge = (k, cx, cy) => `<circle cx="${cx}" cy="${cy}" r="9.5" class="rh-bg"/><text x="${cx}" y="${cy + 3.5}" class="rh-let">${k}</text>`;
+    const strLbl = (k, x, y) => `<text x="${x}" y="${y}" class="rh-str">${strMap[k]}</text>`;
+    return `<svg viewBox="0 0 216 154" class="dg rh-hand" role="img" aria-label="${T('Right hand plucking fingers: p thumb (G), i index (C), m middle (E), a ring (A)', 'Dedos da mão direita: p polegar (G), i indicador (C), m médio (E), a anelar (A)')}">
+      <g class="rh-wrist" aria-hidden="true">
+        <path d="M84 152 L84 128 Q84 116 74 111 L156 111 Q148 118 148 128 L148 152 Z" class="rh-skin"/>
+        <path d="M84 152 L84 128 M148 152 L148 128" class="rh-line"/>
+        <rect x="80" y="143" width="72" height="10" rx="3" class="rh-cuff"/>
+      </g>
+      <g class="rh-pinky" aria-hidden="true">
+        <path d="M148 104 L152 67 Q154 57 161 58 Q169 59 167 70 L163 108 Z" class="rh-skin-dim"/>
+        <path d="M156 64 Q161 61 164 65 Q163 70 157 69 Z" class="rh-nail-dim"/>
+        <line x1="154" y1="80" x2="163" y2="81" class="rh-crease-dim"/>
+      </g>
+      <path d="M72 117 Q68 96 74 82 Q100 72 132 76 Q155 78 164 90 Q168 109 156 122 Q149 128 148 134 L84 134 Q82 126 72 117 Z" class="rh-skin rh-palm"/>
+      <path d="M72 117 Q82 126 84 134 M148 134 Q149 128 156 122 Q168 109 164 90" class="rh-line"/>
+      <g class="rh-f${on('i')}" data-rh="i">
+        <path d="M74 86 L74 44 Q74 31 84 31 Q94 31 94 44 L95 82 Z" class="rh-skin"/>
+        <path d="M78 39 Q84 34 90 39 Q90 45 84 46 Q78 45 78 39 Z" class="rh-nail"/>
+        <line x1="78" y1="73" x2="91" y2="73" class="rh-crease"/>
+        ${strLbl('i', 84, 21)}
+        ${badge('i', 84, 60)}
+      </g>
+      <g class="rh-f${on('m')}" data-rh="m">
+        <path d="M97 82 L98 34 Q98 20 109 20 Q120 20 120 34 L120 80 Z" class="rh-skin"/>
+        <path d="M103 28 Q109 23 115 28 Q115 35 109 36 Q103 35 103 28 Z" class="rh-nail"/>
+        <line x1="102" y1="68" x2="116" y2="68" class="rh-crease"/>
+        ${strLbl('m', 109, 12)}
+        ${badge('m', 109, 53)}
+      </g>
+      <g class="rh-f${on('a')}" data-rh="a">
+        <path d="M123 82 L126 44 Q127 32 137 32 Q147 33 146 46 L143 85 Z" class="rh-skin"/>
+        <path d="M131 40 Q137 35 142 40 Q142 46 136 47 Q130 46 131 40 Z" class="rh-nail"/>
+        <line x1="129" y1="72" x2="142" y2="73" class="rh-crease"/>
+        ${strLbl('a', 137, 22)}
+        ${badge('a', 135, 60)}
+      </g>
+      <g class="rh-f${on('p')}" data-rh="p">
+        <path d="M74 119 Q57 115 47 101 L33 78 Q27 65 37 60 Q47 55 54 67 L70 86 Q76 92 78 96 Z" class="rh-skin"/>
+        <path d="M35 67 Q40 61 47 64 Q49 71 43 74 Q37 73 35 67 Z" class="rh-nail"/>
+        <line x1="52" y1="93" x2="64" y2="85" class="rh-crease"/>
+        ${strLbl('p', 28, 49)}
+        ${badge('p', 52, 85)}
+      </g>
+      <path d="M76 95 Q84 106 81 120 M103 94 Q109 102 108 118 M129 95 Q131 103 128 117" class="rh-tendon" aria-hidden="true"/>
+      <path d="M76 83 Q84 79 93 82 M99 79 Q109 75 119 79 M124 81 Q134 78 142 83 M149 88 Q156 86 162 91" class="rh-knuckle" aria-hidden="true"/>
+    </svg>`;
+  }
+
+  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, tabTimeline, adventurePath, tunerHeadstock, fingerDemo, pimaHand };
 })();

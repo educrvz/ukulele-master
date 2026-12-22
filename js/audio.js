@@ -6,14 +6,22 @@
   const TUNE_CENTS = [-5, -8, -2, -11, -1, 0, 0, 0, 3, 4, 6, 8, 4];
   const Snd = {
     ctx: null, samples: null, loading: null, mode: 'loading',
-    ensure() {
+    setSession(type) {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== type) {
+          navigator.audioSession.type = type;
+        }
+      } catch (e) {}
+    },
+    ensure(sessionType) {
+      if (!window.Mic?.on) this.setSession(sessionType || 'playback');
       if (!this.ctx) {
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         this.out = this.ctx.createGain();
         this.out.gain.value = 0.9;
         this.out.connect(this.ctx.destination);
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') { try { this.ctx.resume().catch(() => {}); } catch (e) {} }
       return this.ctx;
     },
     load() {
@@ -112,6 +120,7 @@
       if (this.gen !== gen) return;
       this.loading = false;
       const c = Snd.ensure();
+      if (c.state !== 'running') { try { await c.resume(); } catch (e) {} }
       const o = opts || {};
       const slotDur = demo.notes ? 60 / bpm : 60 / bpm / 2;
       let k = 0, next = c.currentTime + 0.12;

@@ -41,7 +41,11 @@
     },
     async install(T) {
       if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; changed(); return; }
-      UI.toast(isIOS() ? T('In Safari: tap Share, then “Add to Home Screen”.', 'No Safari: toque em Compartilhar e depois em “Adicionar à Tela de Início”.')
+      const code = window.UkeProfile?.family?.joinCode || '';
+      const iosMsg = code
+        ? T(`In Safari: tap Share → “Add to Home Screen”. On first open, tap Family Code and enter ${code}.`, `No Safari: toque em Compartilhar → “Adicionar à Tela de Início”. Ao abrir pela 1ª vez, toque em Código da Família e digite ${code}.`)
+        : T('In Safari: tap Share, then “Add to Home Screen”.', 'No Safari: toque em Compartilhar e depois em “Adicionar à Tela de Início”.');
+      UI.toast(isIOS() ? iosMsg
         : T('Use your browser menu: “Install app”.', 'Use o menu do navegador: “Instalar app”.'), { label: 'OK', run() {} });
     },
     dismiss() { try { localStorage.setItem(DISMISS, '1'); } catch (e) {} },

@@ -175,12 +175,22 @@ function makeMockSql(seedSecret) {
   const sql = makeMockSql(secret);
   const ensureReady = async () => sql;
 
-  // 3. Seed roster covers all 3 families (12 learners) + Luca's kid-toddler
+  // 3. Seed roster covers all 4 families (3 Christmas + 1 isolated test sandbox = 16 learners) + toddler mode
   const seeds = dbMod.buildSeedFamilies(secret);
-  assert.strictEqual(seeds.reduce((n, f) => n + f.learners.length, 0), 12);
+  assert.strictEqual(seeds.reduce((n, f) => n + f.learners.length, 0), 16);
   const lucas = seeds.find((f) => f.id === 'deia').learners.find((l) => l.id === 'lucas');
   assert.strictEqual(lucas.mode, 'kid-toddler');
   assert.strictEqual(lucas.avatarUrl, 'avatars/lucas.svg');
+  const testFam = seeds.find((f) => f.id === 'test');
+  assert.ok(testFam && testFam.joinCode === 'TEST-UKE');
+  assert.deepStrictEqual(
+    testFam.learners.map((l) => l.mode).sort(),
+    ['kid-builder', 'kid-explorer', 'kid-toddler', 'mastery']
+  );
+  assert.strictEqual(
+    testFam.learners.find((l) => l.id === 'nino').state.goal.title,
+    'O Sapo Não Lava o Pé'
+  );
 
   // 4. Join by code (case-insensitive without hyphen) + scoped sync + add learner
   let r = mockRes();

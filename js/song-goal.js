@@ -472,8 +472,9 @@
           <p class="eyebrow">${T('Song goal', 'Meta musical')}</p>
           <h1>${T('Pick one song & a date', 'Escolha uma música e uma data')}</h1>
         </div>
+        ${!window.UkeProfile?.signedIn ? `<div style="text-align:center"><button type="button" class="btn sm ghost" data-act="open-account">🎄 ${T('Have a Family Code? Sign in →', 'Tem um Código da Família? Entrar →')}</button></div>` : ''}
         ${window.UkeProfile?.toddler ? '' : `<section class="g-library">
-          <h2>${T('One finger, five songs','Um dedo, cinco cantigas')}</h2>
+          <h2>${T('One finger, six songs','Um dedo, seis cantigas')}</h2>
           <p>${T('Six lessons each · Sing and play','Seis aulas por música · Cante e toque')}</p>
           <div>${window.SongBook.map((s,i)=>{
             const past=state().previousJourneys?.findLast(j=>j.goal?.song?.title===s.title && Garden.matches(j.goal));
@@ -864,20 +865,27 @@
         </div>`;
       }
       if (s.kind === 'hold') {
-        return `<div class="posture-grid">
+        return `<figure class="hold-hand-card">
+          <img src="art/left-hand-hold.webp" alt="${T('Two views of the left hand holding the ukulele neck: player view looking down with thumb behind and four fingers arched, and side C-shape cross-section', 'Duas vistas da mão esquerda segurando o braço do ukulele: visão de cima com polegar atrás e quatro dedos curvados, e corte lateral em C')}">
+          <figcaption>${T('Thumb behind the neck, 4 fingers arched in a relaxed C shape.', 'Polegar atrás do braço, 4 dedos curvados num C relaxado.')}</figcaption>
+        </figure>
+        <div class="posture-grid hold-compact">
           <div class="posture-item"><b>1</b><span>${T('Body rests gently against your chest', 'Corpo apoiado com leveza no peito')}</span></div>
           <div class="posture-item"><b>2</b><span>${T('Left hand supports the neck lightly', 'Mão esquerda apoia o braço sem apertar')}</span></div>
           <div class="posture-item"><b>3</b><span>${T('Shoulders down, right forearm over the body', 'Ombros soltos, antebraço direito sobre o corpo')}</span></div>
         </div>`;
       }
       if (s.kind === 'press') {
-        const demo = diagrams.fingerDemo
-          ? diagrams.fingerDemo({ steps: [{ s: 2, f: 1, finger: 1, sticker: 'green' }], cls: 'press-guide' })
-          : (diagrams.pressTipGuide ? diagrams.pressTipGuide() : '');
-        return `<div class="goal-diagram compact strum-card">
+        const demo = showChordDemo
+          ? `<img class="press-hand-img" src="art/left-hand-hold.webp" alt="${T('Left hand holding the ukulele neck: thumb behind, fingers arched in a C shape', 'Mão esquerda segurando o braço: polegar atrás e dedos curvados em C')}">`
+          : (diagrams.fingerDemo
+            ? diagrams.fingerDemo({ steps: [{ s: 2, f: 1, finger: 1, sticker: 'green' }], cls: 'press-guide' })
+            : (diagrams.pressTipGuide ? diagrams.pressTipGuide() : ''));
+        return `<div class="goal-diagram compact strum-card press-card">
+            <div class="dg-head-acts press-toggle-row"><button type="button" class="btn sm ghost fd-toggle${showChordDemo ? ' on' : ''}" data-goal-act="toggle-demo" aria-pressed="${showChordDemo ? 'true' : 'false'}">${showChordDemo ? `👆 ${T('Finger map', 'Mapa do dedo')}` : `🤚 ${T('Hand view', 'Ver mão')}`}</button></div>
             ${demo}
           </div>
-          <div class="posture-grid">
+          <div class="posture-grid hold-compact">
             <div class="posture-item"><b>1</b><span>${T('Thumb rests gently on the back of the neck', 'Polegar apoiado leve atrás do braço')}</span></div>
             <div class="posture-item"><b>2</b><span>${T('Curl 1 fingertip like a little bridge (not flat)', 'Curve 1 pontinha de dedo como uma ponte')}</span></div>
             <div class="posture-item"><b>3</b><span>${T('Press right behind the metal bar — clear bell sound!', 'Aperte logo atrás do ferro — som limpo de sino!')}</span></div>
@@ -1663,7 +1671,7 @@
             const okNow = (liveCheck.ok || []).slice();
             if (okNow.some((v, i) => v && !okBefore[i]) && !liveCheck.done) {
               if (window.UI) UI.buzz([18]);
-              if (window.Snd && Snd.pluck) Snd.pluck(84, 0.25);
+              if (window.Snd && Snd.pluck) Snd.pluck(84, Snd.ensure().currentTime + 0.01, 0.25, 0.45);
             }
             tuneCue(liveCheck, okNow.some((v, i) => v && !okBefore[i]));
             okBefore = okNow;

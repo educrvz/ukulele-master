@@ -424,10 +424,13 @@
   async function initSession() {
     const params = new URLSearchParams(location.search || '');
     const joinToken = params.get('join');
-    if (joinToken) {
+    const joinCode = params.get('code');
+    const sandboxCode = joinCode && joinCode.trim().toUpperCase() === 'TEST-UKE' ? 'TEST-UKE' : '';
+    if (joinToken || sandboxCode) {
       try {
-        await exchangeJoin({ token: joinToken });
+        await exchangeJoin(joinToken ? { token: joinToken } : { code: sandboxCode });
         params.delete('join');
+        params.delete('code');
         const nextUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + (location.hash || '');
         history.replaceState(null, '', nextUrl);
         return { joined: true, auth: readAuth() };

@@ -47,15 +47,16 @@ def check(engine):
         page.locator(".g-map [data-goal-act=remove]").click()
         page.wait_for_selector(".g-library")
 
-    assert page.locator(".course-tile").count() == 5
+    assert page.locator(".course-tile").count() == 6
     shot("library")
-    for key in ["sapo", "pombinha", "marcha", "samba"]:
+    for key in ["sapo", "sapo-pe", "pombinha", "marcha", "samba"]:
         choose(key)
         shot(key + "-map")
         info = page.evaluate(
             """async key=>{
               const song=SongBook.find(s=>s.id===key),ctx=Snd.ensure();
               if(key==='sapo' && (song.tempo.join()!=='68,80' || song.attacks[0].tick!==4)) throw Error('Sapo pickup');
+              if(key==='sapo-pe' && (song.tempo.join()!=='72,88' || song.attacks[0].tick!==1 || song.attacks.length!==7 || song.lines.length!==5)) throw Error('Sapo-pe schedule');
               if(key==='pombinha' && (song.tempo.join()!=='90,108' || song.attacks[0].tick!==3)) throw Error('Pombinha pickup');
               const res=await Promise.all(song.tempo.map(async bpm=>{
                 const audio=await song.vocal(ctx,bpm);
@@ -102,7 +103,7 @@ def check(engine):
         print(engine.name, key, info, flush=True)
     choose("sapo")
     assert page.locator(".g-stop.passed:visible").count() == 1
-    assert page.locator(".g-stars").inner_text().strip().endswith("4")
+    assert page.locator(".g-stars").inner_text().strip().endswith("5")
     assert not errors, errors
     browser.close()
 

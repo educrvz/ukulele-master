@@ -324,23 +324,46 @@ FAMILIES = [
 ]
 
 
-def build_html(secret):
+TEST_FAMILY = {
+    'id': 'test',
+    'title': 'Família Teste · Virgem',
+    'code': 'TEST-UKE',
+    'accent': '#0f766e',
+    'bg': '#ecfdf5',
+    'badge': '🧪 Teste Virgem · Ukulele Master',
+    'greeting': 'Sandbox isolado para testar o fluxo completo do zero no celular — sem mexer no progresso real de Edu, Amanda, Theo e Nino (nem de Fê e Deia).',
+    'members': [
+        ('edu', 'Edu (Teste)', 'Concert'),
+        ('theo', 'Theo (Teste) (7)', '1→2 Dedos'),
+        ('nino', 'Nino (Teste) (5)', 'Só 1 Dedo'),
+        ('lucas', 'Lucas (Teste) (2)', 'Cordas Mágicas'),
+    ],
+    'tip': 'Testa todos os 4 modos em português: adulto (Ainda Bem), ponte 1→2 (Asa Branca), Jardim 1 dedo (O Sapo Não Lava o Pé) e cordas mágicas (Lucas 2 anos). Para voltar à sua conta real: Avatar → Conta da Família → Sair (ou código EDU-UKE).',
+}
+
+
+def build_html(secret, families=None):
+    families = families if families is not None else FAMILIES
     cards_html = []
     urls = {}
-    for fam in FAMILIES:
-        tok = derive_join_token(secret, fam['id'])
-        url = f'{BASE_URL}/?join={tok}'
+    for fam in families:
+        if fam['id'] == 'test':
+            url = f'{BASE_URL}/?code=TEST-UKE'
+        else:
+            tok = derive_join_token(secret, fam['id'])
+            url = f'{BASE_URL}/?join={tok}'
         urls[fam['id']] = url
         qr = qr_svg(url, 148)
         avatars = ''.join(
             f'<div class="m-item"><div class="m-av">{read_avatar_inline(mid)}</div><b>{html.escape(mname)}</b><small>{html.escape(mrole)}</small></div>'
             for mid, mname, mrole in fam['members']
         )
+        badge = fam.get('badge', '🎄 Natal 2026 · Ukulele Master')
         cards_html.append(f'''
         <section class="xcard" id="card-{fam['id']}" style="--acc:{fam['accent']};--soft:{fam['bg']}">
           <div class="xcard-top">
             <div>
-              <span class="badge">🎄 Natal 2026 · Ukulele Master</span>
+              <span class="badge">{html.escape(badge)}</span>
               <h1>{html.escape(fam['title'])}</h1>
               <p class="greet">{html.escape(fam['greeting'])}</p>
             </div>
@@ -356,7 +379,7 @@ def build_html(secret):
               <div class="st-row">
                 <span class="st" style="--c:#1ca858">● Verde: Mi (E) casa 1</span>
                 <span class="st" style="--c:#2e6ef5">● Azul: Sol (G) casa 2</span>
-                <span class="st" style="--c:#e5a912">● Amarelo: Dó (C) casa 2</span>
+                <span class="st" style="--c:#e5a912">● Amarelo: Lá (A) casa 1</span>
                 <span class="st" style="--c:#e04f3e">● Vermelho: Lá (A) casa 3</span>
               </div>
               <p class="tip">{html.escape(fam['tip'])}</p>
@@ -400,7 +423,7 @@ def build_html(secret):
   .st {{ font-weight: 700; color: var(--c); background: #fff; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding: 2px 7px; border-radius: 99px; font-size: 11px; }}
   .tip {{ margin: 4px 0 0; color: #3c404b; }}
   ol {{ margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; color: #3c404b; }}
-  @media print {{ body {{ background: #fff; padding: 0; gap: 10mm; }} .xcard {{ box-shadow: none; }} }}
+  @media print {{ body {{ background: #fff; padding: 0; gap: 0; display: block; }} .xcard {{ width: 100%; box-shadow: none; margin: 0; break-after: page; page-break-after: always; }} .xcard:last-child {{ break-after: auto; page-break-after: auto; }} }}
 </style>
 </head>
 <body>
@@ -409,7 +432,19 @@ def build_html(secret):
 </html>''', urls
 
 
-def verify_and_render(html_path, urls):
+def render_pdf(browser, html_path, pdf_path):
+    pg = browser.new_page(viewport={'width': 900, 'height': 1400})
+    pg.goto(html_path.as_uri())
+    pg.pdf(
+        path=str(pdf_path),
+        format='A4',
+        print_background=True,
+        margin={'top': '10mm', 'right': '10mm', 'bottom': '10mm', 'left': '10mm'},
+    )
+    pg.close()
+
+
+def verify_and_render(html_path, urls, secret):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -443,6 +478,21 @@ def verify_and_render(html_path, urls):
             else:
                 print(f'QR rendered [{fid}] ({qr_png.name}) — BarcodeDetector unsupported in Chromium build, falling back to module roundtrip check')
             qr_png.unlink(missing_ok=True)
+        pg.close()
+
+        # Export all 4 A4 PDFs (one card per page)
+        by_id = {f['id']: f for f in FAMILIES}
+        for fname, subset in [
+            ('christmas-cards-A4.pdf', FAMILIES),
+            ('cartoes-grafica-Fe-Deia-A4.pdf', [by_id['fe'], by_id['deia']]),
+            ('cartao-casa-Edu-A4.pdf', [by_id['edu']]),
+            ('cartao-teste-virgem-A4.pdf', [TEST_FAMILY]),
+        ]:
+            tmp_html = OUT_DIR / f'_tmp_{fname}.html'
+            sub_doc, _ = build_html(secret, subset)
+            tmp_html.write_text(sub_doc, encoding='utf-8')
+            render_pdf(b, tmp_html, OUT_DIR / fname)
+            tmp_html.unlink(missing_ok=True)
         b.close()
 
 
@@ -457,18 +507,67 @@ def self_test_qr():
     assert all(m[2 + r][2 + c] == 1 for r in range(3) for c in range(3))
 
 
+def build_test_card_only():
+    from playwright.sync_api import sync_playwright
+    self_test_qr()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    doc, urls = build_html('', [TEST_FAMILY])
+    tmp_html = OUT_DIR / '_tmp_test_card.html'
+    tmp_html.write_text(doc, encoding='utf-8')
+    expected_url = urls['test']
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={'width': 900, 'height': 1400}, device_scale_factor=2)
+        pg.goto(tmp_html.resolve().as_uri())
+        card = pg.locator('#card-test')
+        png_path = OUT_DIR / 'card-test.png'
+        card.screenshot(path=str(png_path))
+        qr_svg_box = pg.locator('#card-test .qr-box svg')
+        qr_png = OUT_DIR / 'qr-test.png'
+        qr_svg_box.screenshot(path=str(qr_png))
+        bd_result = pg.evaluate('''async (imgDataUrl) => {
+          if (!('BarcodeDetector' in window)) return { unsupported: true };
+          try {
+            const det = new BarcodeDetector({ formats: ['qr_code'] });
+            const img = new Image();
+            img.src = imgDataUrl;
+            await img.decode();
+            const res = await det.detect(img);
+            return { unsupported: false, values: res.map(r => r.rawValue) };
+          } catch (e) {
+            return { unsupported: true, err: String(e) };
+          }
+        }''', 'data:image/png;base64,' + base64.b64encode(qr_png.read_bytes()).decode('ascii'))
+        if not bd_result.get('unsupported'):
+            vals = bd_result.get('values') or []
+            assert expected_url in vals, f'QR decode mismatch for test: {vals}'
+            print(f'QR BarcodeDetector verified [test]: exact match ({expected_url})')
+        else:
+            print(f'QR rendered [test] — BarcodeDetector unsupported, URL={expected_url}')
+        qr_png.unlink(missing_ok=True)
+        pg.close()
+        render_pdf(b, tmp_html, OUT_DIR / 'cartao-teste-virgem-A4.pdf')
+        b.close()
+    tmp_html.unlink(missing_ok=True)
+    print(f'Generated {OUT_DIR / "card-test.png"} and {OUT_DIR / "cartao-teste-virgem-A4.pdf"}')
+
+
 def main():
+    if '--test-card-only' in sys.argv[1:]:
+        build_test_card_only()
+        return
     secret = os.environ.get('AUTH_SECRET', '')
     if not secret:
         print('Missing AUTH_SECRET in environment.', file=sys.stderr)
         sys.exit(1)
     self_test_qr()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    doc, urls = build_html(secret)
+    all_fams = FAMILIES + [TEST_FAMILY]
+    doc, urls = build_html(secret, all_fams)
     html_path = OUT_DIR / 'christmas-cards.html'
     html_path.write_text(doc, encoding='utf-8')
-    verify_and_render(html_path, urls)
-    print(f'Generated {html_path} + card PNGs in {OUT_DIR}')
+    verify_and_render(html_path, urls, secret)
+    print(f'Generated {html_path}, card PNGs, and 4 A4 PDFs in {OUT_DIR}')
 
 
 if __name__ == '__main__':

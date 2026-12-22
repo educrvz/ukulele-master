@@ -2,7 +2,7 @@
 songs = {}
 
 
-def create(key, title, meter, bpm, split, excerpts, source, lines):
+def create(key, title, meter, bpm, split, excerpts, source, lines, downbeat=0):
     start = 0
     rows = []
     for text, notes, timing, length, accents in lines:
@@ -24,7 +24,7 @@ def create(key, title, meter, bpm, split, excerpts, source, lines):
             }
         )
         start += length
-    songs[key] = {
+    entry = {
         "title": title,
         "meter": meter,
         "tempo": bpm,
@@ -34,6 +34,9 @@ def create(key, title, meter, bpm, split, excerpts, source, lines):
         "source": source,
         "lines": rows,
     }
+    if downbeat:
+        entry["downbeat"] = downbeat
+    songs[key] = entry
 
 
 create(
@@ -296,4 +299,21 @@ create(
         ]
     )
     + chorus,
+)
+create(
+    "sapo-pe",
+    "O Sapo Não Lava o Pé",
+    2,
+    [72, 88],
+    2,
+    [[0, 16], [0, 8], [16, 23], [8, 16]],
+    "https://pt.wikipedia.org/wiki/O_Sapo_N%C3%A3o_Lava_o_P%C3%A9",
+    [
+        ("O |sa|po |não |la|va o |pé", [48, 53, 53, 48, 50, 48, 45], [0, 1, 2, 3, 3.5, 4, 5], 8, "1F"),
+        ("Não |la|va |por|que |não |quer", [48, 53, 53, 48, 50, 48, 46], [0, 1, 2, 3, 3.5, 4, 5], 8, "1F 6C"),
+        ("E|le |mo|ra |lá |na |la|go|a", [48, 48, 52, 52, 48, 50, 48, 52, 52], [0, 0.5, 1, 2, 3, 3.5, 4, 5, 6], 7, "2C"),
+        ("Não |la|va o |pé, |por|que |não |quer", [48, 50, 48, 52, 48, 50, 52, 53], [0, 0.5, 1, 2, 4, 4.5, 5, 6], 8, "3C 7F"),
+        ("Mas |que |chu|lé!", [48, 45, 48, 53], [0, 0.5, 1, 2], 7, "3F"),
+    ],
+    downbeat=1,
 )

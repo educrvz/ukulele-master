@@ -25,6 +25,11 @@
        It follows Play along, the mic check, or the learner's own ◀ ▶ / taps. Elements carry data-tab-idx. */
     const curStep = () => (active && active.slotIdx >= 0 ? active.slotIdx : (active && active.step) || 0);
     const FING = () => ({ p: T('thumb', 'polegar'), i: T('index', 'indicador'), m: T('middle', 'médio'), a: T('ring', 'anelar') });
+    function rhLabelText(rh) {
+      const f = FING()[rh];
+      const str = { p: 'G (Sol)', i: 'C (Dó)', m: 'E (Mi)', a: 'A (Lá)' }[rh];
+      return f ? `${rh} = ${f}${str ? ' · ' + str : ''}` : T('Slur (left hand)', 'Ligado (mão esquerda)');
+    }
     function stepWhere(e) {
       const where = e.f === 0 ? T('open', 'solta') : `${T('fret', 'casa')} ${e.f}`;
       const fing = FING()[e.rh];
@@ -55,6 +60,10 @@
       if (arrows.length === 2) { arrows[0].dataset.i = Math.max(0, idx - 1); arrows[1].dataset.i = (idx + 1) % events.length; }
       const strip = document.querySelector('.step-strip'), cur = strip && strip.querySelector('.step.on');
       if (cur) strip.scrollLeft = cur.offsetLeft - strip.offsetLeft - (strip.clientWidth - cur.offsetWidth) / 2;
+      const rh = events[idx]?.rh || '';
+      document.querySelectorAll('.stage-drill .rh-hand [data-rh]').forEach((el) => el.classList.toggle('on', el.dataset.rh === rh));
+      const rhLbl = document.querySelector('#rh-hand-lbl');
+      if (rhLbl) rhLbl.textContent = rhLabelText(rh);
     }
 
     function clearGameRest() {
@@ -313,6 +322,11 @@
       const curBpm = active.bpm || d.bpm || 70;
 
       let visualHTML = '';
+      const hasPima = Boolean((d.events || []).some((e) => ['p', 'i', 'm', 'a'].includes(e.rh)));
+      const curEv = d.events ? d.events[curStep()] : null;
+      const pimaHTML = hasPima && diagrams.pimaHand
+        ? `<div class="rh-hand-card">${diagrams.pimaHand(curEv?.rh || '')}<div class="rh-hand-info"><small>${T('Right hand', 'Mão direita')}</small><b id="rh-hand-lbl">${esc(rhLabelText(curEv?.rh || ''))}</b></div></div>`
+        : '';
       if (isStrum && groove) {
         const chId = active.chordId || d.chord || 'C';
         visualHTML = `<div class="gym-controls">
@@ -330,6 +344,7 @@
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
           <div class="tab-scroll stepper">${diagrams.tabTimeline(d.events, curStep())}</div>
+          ${pimaHTML}
           ${stepStrip(d.events)}`;
       } else if (d.kind === 'neck-drill' && d.events) {
         const cur = curStep();
@@ -343,6 +358,7 @@
             <span class="bpm sm-bpm"><button type="button" data-v2-act="drill-bpm" data-d="-4">−</button><b>${curBpm}</b><small>BPM</small><button type="button" data-v2-act="drill-bpm" data-d="4">+</button></span>
           </div>
           <div class="neck-scroll stepper">${diagrams.neck({ frets: d.frets || 5, dots, slurs: d.slurs || [], label: L(d.title) })}</div>
+          ${pimaHTML}
           ${stepStrip(d.events)}`;
       } else if (d.kind === 'chord-drill' && d.chord && CHORDS[d.chord]) {
         const ch = CHORDS[d.chord];

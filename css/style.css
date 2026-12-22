@@ -497,6 +497,24 @@ dialog .card { margin-top: 0; }
   background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 11px 14px; font-weight: 700; font-size: .95rem;
 }
 .posture-item b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--sea-soft); color: var(--sea); font: 800 1rem var(--disp); }
+.hold-hand-card {
+  margin: 0; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none;
+}
+.hold-hand-card img, .press-hand-img {
+  display: block; width: auto; max-width: 100%; max-height: clamp(130px, 24vh, 210px);
+  object-fit: contain; border-radius: 11px; margin: 0 auto;
+}
+.hold-hand-card figcaption { font-size: .78rem; color: var(--soft); font-weight: 700; line-height: 1.25; text-align: center; }
+.hold-compact { gap: 6px; }
+.hold-compact .posture-item { padding: 7px 12px; font-size: .88rem; border-radius: 13px; grid-template-columns: 30px 1fr; gap: 10px; }
+.hold-compact .posture-item b { width: 30px; height: 30px; font-size: .9rem; }
+.press-card { position: relative; }
+.press-toggle-row { justify-content: flex-end; }
+@media (max-width: 599px), (max-height: 850px) {
+  .hold-hand-card img, .press-hand-img { max-height: clamp(118px, 21vh, 178px); }
+  .hold-compact .posture-item { padding: 6px 10px; font-size: .84rem; }
+}
 .goal-diagram { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px; transition: border-color .15s, background .15s; }
 .goal-diagram.active-play { border-color: var(--sun); background: color-mix(in srgb, var(--sun-soft) 45%, var(--card)); }
 .dg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
@@ -767,7 +785,8 @@ details summary { cursor: pointer; font-weight: 800; }
 .sm-bpm button { width: 32px; height: 32px; min-height: 32px; }
 .strum-box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; overflow-x: auto; }
 .strum-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
-.neck-scroll, .tab-scroll { width: 100%; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
+.neck-scroll, .tab-scroll { flex: none; width: 100%; overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
+.stage-drill .neck-scroll svg.dg.neck:not(.neck-wide) { max-height: 164px; width: auto; max-width: 100%; margin: 0 auto; }
 .neck-wide { min-width: 510px; height: auto; display: block; }
 .tab-svg { min-width: 340px; height: auto; display: block; margin: 0 auto; }
 .dg-inlay { fill: var(--fretwire); opacity: .55; }
@@ -780,12 +799,12 @@ details summary { cursor: pointer; font-weight: 800; }
 .tab-rh { fill: var(--soft); font: 800 12px var(--body); text-anchor: middle; }
 .pima-pill { font-size: .78rem; font-weight: 800; color: var(--sea); background: var(--sea-soft); padding: 4px 10px; border-radius: 99px; }
 /* Step cursor: one note is always "play this now" */
-.step-now { display: flex; align-items: center; gap: 6px; margin: 8px 0 6px; }
+.step-now { flex: none; display: flex; align-items: center; gap: 6px; margin: 4px 0 4px; }
 .step-now p { flex: 1; margin: 0; text-align: center; font-size: .95rem; line-height: 1.3; }
 .step-now small { display: block; font-size: .78rem; color: var(--soft); }
 .step-count { display: inline-block; min-width: 2.6em; padding: 1px 6px; margin-right: 2px; border-radius: 99px; background: var(--coral); color: #fff; font-size: .8rem; }
 .step-arrow { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer; }
-.step-strip { list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 6px; overflow-x: auto; scroll-behavior: smooth; }
+.step-strip { flex: none; list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 6px; overflow-x: auto; scroll-behavior: smooth; }
 .step { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px 4px 6px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: .85rem; white-space: nowrap; cursor: pointer; transition: background .12s, border-color .12s; }
 .step-n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; background: var(--sea-soft); color: var(--sea); }
 .step.on { background: var(--sun-soft); border-color: var(--coral); }
@@ -1212,4 +1231,51 @@ body.has-nav .stage-body { gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .th-turn.up path, .th-turn.down path,
   .fd-single .fd-d0, .fd-seq .fd-finger, .fd-ripple { animation: none !important; transform: none !important; opacity: 1 !important; }
+}
+
+/* ───────── Right-hand PIMA finger guide (Scrawl 87) */
+.rh-hand-card {
+  flex: none; display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 5px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+}
+.rh-hand { width: auto; max-width: 138px; height: 86px; flex: none; }
+.rh-hand-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rh-hand-info small { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+.rh-hand-info b { font-size: .95rem; color: var(--ink); line-height: 1.25; }
+.rh-skin { fill: #f4c6a0; stroke: #8c5a3c; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rh-palm { stroke: none; }
+.rh-line { fill: none; stroke: #8c5a3c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rh-cuff { fill: var(--sea-soft); stroke: var(--sea); stroke-width: 1.6; }
+.rh-nail { fill: #fde9d8; stroke: #b07d5c; stroke-width: 1.2; }
+.rh-crease { stroke: #c4926f; stroke-width: 1.4; stroke-linecap: round; }
+.rh-tendon { fill: none; stroke: #d39f7b; stroke-width: 1.3; stroke-linecap: round; opacity: .75; }
+.rh-knuckle { fill: none; stroke: #b8815d; stroke-width: 1.4; stroke-linecap: round; opacity: .8; }
+.rh-skin-dim { fill: #e6cbb3; stroke: #9d7f6a; stroke-width: 1.6; stroke-linejoin: round; opacity: .68; }
+.rh-nail-dim { fill: #f4e4d6; stroke: #a88d79; stroke-width: 1; opacity: .68; }
+.rh-crease-dim { stroke: #b79c87; stroke-width: 1.2; stroke-linecap: round; opacity: .68; }
+.rh-bg { fill: #fffdf8; stroke: #8c5a3c; stroke-width: 1.5; }
+.rh-let { fill: #2a2320; font: 800 11px var(--body); text-anchor: middle; }
+.rh-str { fill: var(--soft); font: 800 10.5px var(--body); text-anchor: middle; }
+.rh-f.on .rh-skin { fill: #ffbfa8; stroke: var(--coral-d); stroke-width: 2.6; }
+.rh-f.on .rh-nail { fill: #fff1eb; stroke: var(--coral-d); stroke-width: 1.4; }
+.rh-f.on .rh-bg { fill: var(--coral-d); stroke: #fff; stroke-width: 1.8; }
+.rh-f.on .rh-let { fill: #fff; }
+.rh-f.on .rh-str { fill: var(--coral); font-size: 12px; }
+@media (min-width: 860px) {
+  .rh-hand { height: 96px; max-width: 152px; }
+  .rh-hand-card { gap: 18px; padding: 6px 16px; }
+}
+
+/* ───────── iOS Safari polish: prevent forced input zoom & fit short 390×664 tuner */
+@media (hover: none), (max-width: 859px) {
+  #profile,
+  .jam-picker-row select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea { font-size: 16px; }
+}
+@media (max-height: 700px) {
+  .tuner-headstock { max-height: 82px; margin-bottom: 0; }
+  .tuner-live { gap: 7px; }
+  .tpad { min-height: 62px; padding: 6px 4px; }
 }

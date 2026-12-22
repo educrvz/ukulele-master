@@ -35,7 +35,7 @@
   function create({state,render,save,lang,today,chime,goTab}) {
     let song=window.Borboletinha;
     const guide=()=>song.id==='borboletinha'?butterfly:
-      `<span class="flutter g-mascot" aria-hidden="true">${({sapo:'🐸',pombinha:'🕊️',marcha:'🥁',samba:'🪇'})[song.id]}</span>`;
+      `<span class="flutter g-mascot" aria-hidden="true">${({sapo:'🐸','sapo-pe':'🐸',pombinha:'🕊️',marcha:'🥁',samba:'🪇'})[song.id]}</span>`;
     const T = (en,pt) => lang()==='pt' ? pt : en;
     const title = s => T(s.en,s.pt);
     const gameLink = () => window.UkeProfile?.kid ? `<button class="g-link" data-v2-act="resume-games">${T('Mini-games','Mini-jogos')} ↗</button>` : '';
@@ -129,6 +129,7 @@
         if(excerpt && index===0) return T('Sing the first line and tap along with the beat.','Cante o primeiro verso e marque o pulso com a mão.');
         return ({
           sapo:bounds()[0]!==0 ? T('Sing and strum on the marked syllables.','Cante e bata nas sílabas marcadas.') : T('Sing first. Strum F9 on the last “ru” and follow the chord cues.','Comece cantando. Bata o F9 no último “ru” e siga as trocas.'),
+          'sapo-pe':T('Sing along and strum on the marked syllables — watch out for stinky feet!','Cante junto e bata nas sílabas marcadas — cuidado com o chulé!'),
           pombinha:T('Sway in three. Strum on the marked syllables.','Conte um, dois, três. Bata nas sílabas marcadas.'),
           marcha:T('March in twos. Keep the beat through the changes.','Marque um, dois. Mantenha o pulso nas trocas.'),
           samba:T('Sing the offbeats. Strum only on the marked syllables.','Cante os contratempos. Bata só nas sílabas marcadas.')
@@ -253,8 +254,15 @@
           ${index>=4 && phase<2 ? btn('lyrics',showLyrics?T('Neck','Braço'):T('Lyrics','Letra'),'g-link',`aria-pressed="${showLyrics}"`) : ''}
           ${warm && !mode && phase<2 ? btn('minute',home()?T('Short practice','Treino curto'):T('1 min · Back to G','1 min · Volte à Sol')):''}
           ${!mode && index===0 && phase===1 && !warm && !excerpt ? btn('pattern',alternate()?T('Down only','Só para baixo'):T('Down / up','Desce / sobe')):''}
+          ${!mode && (index===1 || index===2) && !warm ? btn('hand-guide','🤚 '+T('Hand view','Ver mão')) : ''}
           ${!mode && !singing() && !warm ? btn('excerpt',T('♪ In the song','♪ Na música')):''}
         </div>
+        <dialog class="hand-dlg" aria-label="${T('Left hand holding the ukulele','Mão esquerda segurando o ukulele')}">
+          <h3>${T('Looking down at your left hand','Visão de cima da mão esquerda')}</h3>
+          <img src="art/left-hand-hold.webp" alt="${T('Player view looking down at the left hand holding the ukulele neck, thumb behind the neck and four fingers arched over the frets','Visão do músico olhando de cima: polegar atrás do braço e os quatro dedos curvados sobre as casas')}">
+          <p>${T('Thumb gently on the back of the neck. Curl your fingers like little bridges over the frets.','Polegar leve atrás do braço. Curve os dedos como pequenas pontes sobre as casas.')}</p>
+          <button type="button" class="g-main" data-goal-act="garden" data-g="hand-close">${T('Got it','Entendi')}</button>
+        </dialog>
         <div class="g-actions">
           ${btn(mode?'stop':phase===2?'listen':'play',UI.icon(mode?'stop':phase===2?'mic':'play')+' '+action,'g-main')}
           ${!mode && phase!==2 && !excerpt ? btn('next',phases()[phase+1]+' →') : ''}
@@ -447,6 +455,16 @@
         if(showLyrics && row) row.parentElement.scrollTop=row.offsetTop-(row.parentElement.clientHeight-row.offsetHeight)/2;
         b.setAttribute('aria-pressed',String(showLyrics));
         b.textContent=showLyrics?T('Neck','Braço'):T('Lyrics','Letra');
+        return;
+      }
+      if(a==='hand-guide') {
+        const dlg=document.querySelector('.hand-dlg');
+        if(dlg && typeof dlg.showModal==='function') dlg.showModal();
+        return;
+      }
+      if(a==='hand-close') {
+        const dlg=document.querySelector('.hand-dlg');
+        if(dlg && dlg.open) dlg.close();
         return;
       }
       if(a==='voice') {

@@ -1,10 +1,11 @@
-# Five one-finger songs
+# Six one-finger songs
 
-The four additions follow the [Borboletinha pilot](borboletinha-pilot.md). Each uses the words and verse order of Edu’s corresponding local “adaptada_1 dedo” sheet. The teaching arrangements use Fadd9 (displayed as F9 in the course) and C7. Recordings and illustrations were created for this version. No scanned page or reference audio is bundled.
+The five additions follow the [Borboletinha pilot](borboletinha-pilot.md). Each uses the words and verse order of Edu’s corresponding local “adaptada_1 dedo” / “1dedo” sheet. The teaching arrangements use Fadd9 (displayed as F9 in the course) and C7. Recordings and illustrations were created for this version. No scanned page or reference audio is bundled.
 
 | Song | Practice / full BPM | What to listen for | Rhythm reference |
 |---|---|---|---|
 | Sapo Cururu | 68 / 80 | Sing the pickup, land F9 on the last “ru”, then switch on the call. | [Traditional variant](https://imslp.eu/files/imglnks/euimg/3/38/IMSLP860099-PMLP1353140-79._Rochedo_Sinh%C3%A1%2C_Sapo_Cururu.pdf) |
+| O Sapo Não Lava o Pé | 72 / 88 | Sing the “O” pickup, land F9 on “sa-” and “la-”, switch to C7 on “quer”, “mo-”, and “pé,”, finish with F9 on “lé!”. Offline Piper `pt_BR-faber-medium` + pyworld synthesis (no paid API). | Edu’s local 1-finger sheet (`F9` / `C7`, public domain) |
 | Pombinha Branca | 90 / 108 | Count three, sing the pickup before the first strum, finish with the spoken-style ending. | [Conservatório de Uberlândia, p. 55](https://conservatoriouberlandia.com.br/ckfinder/userfiles/files/CAC%20-%20APOSTILA%20-%20MU%CC%81SICAS%20EXTRAS_compressed-1.pdf#page=55) |
 | Marcha Soldado | 88 / 116 | Keep the marching pulse across the chord changes. | [UNESP, fig. 18](https://repositorio.unesp.br/server/api/core/bitstreams/2a798ece-3116-4573-a7fb-654ca4fe7976/content#page=191) |
 | Samba Lelê | 108 / 144 | Sing the offbeats over two simple strums per line, alternating three verses and three choruses. | [SBB score](https://sbb-musik.de/wp-content/uploads/2020/05/Samba-Lele-Fl-Ob.pdf), adapted to a beginner pulse in two |

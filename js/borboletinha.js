@@ -67,10 +67,10 @@
   window.Borboletinha={id:'borboletinha',title:'Borboletinha',art:'garden',lines,attacks,vocal,perform,
     downbeat:1,meter:2,tempo:[90,120],end:69,sections:[0,32,69],excerpts:[[0,16],[0,8],[8,16],[0,16]]};
   const book=[window.Borboletinha];
-  for(const id of ['sapo','pombinha','marcha','samba']) {
+  for(const id of ['sapo','sapo-pe','pombinha','marcha','samba']) {
     const spec=window.CANTIGAS[id];
     const sections=id==='samba' ? [0,64,128,192,256,320,384] : [0,spec.split,spec.end];
-    const song={...spec,id,art:id,sections,downbeat:id==='pombinha'?3:0,vocal,perform,
+    const song={...spec,id,art:id,sections,downbeat:spec.downbeat ?? (id==='pombinha'?3:0),vocal,perform,
       lines:spec.lines.map(([text,ticks])=>({syllables:text.split('|'),ticks})),
       attacks:spec.attacks.map(([tick,c])=>({tick,chord:c==='F'?'Fadd9':'C7',accent:true}))};
     book.push(song);

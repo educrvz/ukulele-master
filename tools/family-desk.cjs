@@ -14,8 +14,10 @@ const prefix = '/' + randomBytes(24).toString('hex') + '/';
 async function render(){
   const [learners,notes] = await sql.transaction([
     sql`select f.name as family, l.name, l.updated_at, left(l.state->'goal'->>'title',100) as song,
-      case when jsonb_typeof(l.state->'log')='array' then jsonb_array_length(l.state->'log') else 0 end as entries,
-      l.state->>'xp' as xp, l.state <> '{}'::jsonb as synced
+      case when jsonb_typeof(l.state->'goal'->'history')='array' then jsonb_array_length(l.state->'goal'->'history') else 0 end as goal_entries,
+      case when jsonb_typeof(l.state->'v2'->'history')='array' then jsonb_array_length(l.state->'v2'->'history') else 0 end as v2_entries,
+      coalesce(nullif(l.state->'v2'->>'stickersEarned','')::int, 0) as stars,
+      l.state <> '{}'::jsonb as synced
       from learners l join families f on f.id=l.family_id order by f.name,l.sort_order,l.name`,
     sql`select id,learner_name,mood,screen,song,note,created_at,audio_url is not null as voice
         from feedback_entries order by created_at desc limit 60`
@@ -41,7 +43,16 @@ async function render(){
     ${families.size} ${T('families','famílias')} · ${learners.length} ${T('learners','alunos')} · ${date(Date.now())}
     <section><main><h2>${T('Progress','Progresso')}</h2>
     <small>${T('Last sync, not last practice. Offline activity is missing until sync.','Última sincronização. A prática offline só aparece depois da sincronização.')}</small>
-    ${[...families].map(([name,rows])=>`<details open><summary>${esc(name)}</summary>${rows.map(l=>`<article class=row><b>${esc(l.name)}</b><div>${l.synced?`${esc(l.song || '—')} · ${l.entries} ${T('entries','registros')} · ${esc(l.xp || 0)} XP<small>${date(l.updated_at)}</small>`:`<em>${T('No synced data','Sem dados sincronizados')}</em>`}</div></article>`).join('')}</details>`).join('')}
+    ${[...families].map(([name,rows])=>`<details open><summary>${esc(name)}</summary>${rows.map(l=>{
+      const total = Number(l.goal_entries || 0) + Number(l.v2_entries || 0);
+      const stars = Number(l.stars || 0);
+      const info = !l.synced
+        ? `<em>${T('No synced data','Sem dados sincronizados')}</em>`
+        : (total > 0 || stars > 0)
+          ? `${esc(l.song || '—')} · ${total} ${T('check-ins','treinos')} · ⭐ ${stars}<small>${date(l.updated_at)}</small>`
+          : `${esc(l.song || '—')} · <em>${T('Ready (0 sessions yet)','Pronto (0 treinos ainda)')}</em><small>${date(l.updated_at)}</small>`;
+      return `<article class=row><b>${esc(l.name)}</b><div>${info}</div></article>`;
+    }).join('')}</details>`).join('')}
     </main><aside><h2>${T('Feedback','Mensagens')}</h2>${listening || T('No feedback received yet.','Nenhuma mensagem recebida ainda.')}<small>${T('Latest 60 submissions. Names are self-reported.','Últimos 60 envios. Nomes informados pelo aplicativo.')}</small></aside></section></html>`;
 }
 const server=http.createServer(async(req,res)=>{

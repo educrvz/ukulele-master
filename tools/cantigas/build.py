@@ -16,8 +16,11 @@ from scipy.ndimage import gaussian_filter1d as smooth
 from scipy.signal import butter, fftconvolve, sosfilt
 from score import songs
 
-if len(sys.argv) != 2:
-    sys.exit("Usage: python tools/cantigas/build.py /path/to/faber.onnx")
+if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != "--only"):
+    sys.exit("Usage: python tools/cantigas/build.py /path/to/faber.onnx [--only <key>]")
+
+only_key = sys.argv[3] if len(sys.argv) == 4 else None
+selected = {only_key: songs[only_key]} if only_key else songs
 
 # Source renders are inputs for voice conversion. Never replace the finished
 # ElevenLabs recordings or the browser score during a local rebuild.
@@ -28,7 +31,7 @@ print(f"Source guides and score: {root}", flush=True)
 v = PiperVoice.load(sys.argv[1], include_alignments=True)
 work = tempfile.TemporaryDirectory()
 os.chdir(work.name)
-for key, s in songs.items():
+for key, s in selected.items():
     for i, line in enumerate(s["lines"]):
         path = f"{key}{i}.npz"
         text = (
@@ -75,10 +78,14 @@ skip = {
     "pombinha15": [15, 27],
     "pombinha16": [22],
     "samba10": [5],
+    "sapo-pe0": [12, 21],
+    "sapo-pe1": [4, 23],
+    "sapo-pe3": [4, 13, 29],
 }
 
-for key, s in songs.items():
+for key, s in selected.items():
     lines = []
+    mismatches = False
     for j, line in enumerate(s["lines"]):
         ident = f"{key}{j}"
         a = np.load(ident + ".npz")
@@ -88,7 +95,11 @@ for key, s in songs.items():
             for i, p in enumerate(ph)
             if p[0] in "aɐeɛiɪoɔuʊə" and i not in skip.get(ident, [])
         ]
-        assert len(vowels) == len(line["ticks"]), ident
+        if len(vowels) != len(line["ticks"]):
+            print("MISMATCH", ident, len(vowels), len(line["ticks"]), [(i, str(p)) for i, p in enumerate(ph)], flush=True)
+            print("VOWEL_IDX", vowels, flush=True)
+            mismatches = True
+            continue
         starts = [1]
         for x, y in itertools.pairwise(vowels):
             k = x + 1
@@ -109,6 +120,8 @@ for key, s in songs.items():
         if key == "samba":
             beats[-1] = min(beats[-1], beats[-2] + 2.45)
         lines.append((starts, centres, beats, line["notes"]))
+    if mismatches:
+        sys.exit("Fix phoneme skip indices above")
     (root / "audio" / key).mkdir(exist_ok=True)
     for bpm in s["tempo"]:
         unit = 30 / bpm
@@ -190,7 +203,7 @@ for key, s in songs.items():
             ],
             check=True,
         )
-for key, s in songs.items():
+for key, s in selected.items():
     s["attacks"] = []
     for line in s["lines"]:
         for change in line.pop("changes").split():
@@ -206,7 +219,7 @@ for key, s in songs.items():
         + ": "
         + json.dumps(s, ensure_ascii=False).replace("], [", "],\n    [")
         + ",\n"
-        for key, s in songs.items()
+        for key, s in selected.items()
     )
     + "};\n"
 )
