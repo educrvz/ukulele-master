@@ -6,6 +6,14 @@ from playwright.sync_api import sync_playwright
 base = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/'
 checks = []
 
+def to_picker(pg, timeout=8000):
+    """After a join the one-time sticker guide may come first; confirm it and land on the picker."""
+    pg.wait_for_selector('.picker-dlg, .sticker-setup-dlg', timeout=timeout)
+    if pg.locator('.sticker-setup-dlg').count():
+        pg.locator('.sticker-setup-dlg [data-act="sticker-done"]').click()
+        pg.wait_for_selector('.picker-dlg', timeout=timeout)
+
+
 def check(cond, msg):
     assert cond, msg
     checks.append(msg)
@@ -91,7 +99,7 @@ with sync_playwright() as p:
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(base + '?join=DEIA_QR_TEST_TOKEN')
-    pg.wait_for_selector('.picker-dlg')
+    to_picker(pg)
     check('join=' not in pg.url, 'QR join token stripped cleanly from URL')
     check(pg.locator('.picker-card').count() == 4, 'Who is playing modal renders all 4 Deia family cards')
     check(pg.locator('.picker-card img[src="avatars/lucas.svg"]').count() == 1, 'cartoon avatar images load in picker')
@@ -131,7 +139,7 @@ with sync_playwright() as p:
     pg2.click('#peek [data-act="open-account"]')
     pg2.fill('#acc-code-form input[name="code"]', 'DEIA-UKE')
     pg2.click('#acc-code-form button[type="submit"]')
-    pg2.wait_for_selector('.picker-dlg')
+    to_picker(pg2)
     pg2.click('.picker-card[data-profile="julia"]')
     pg2.wait_for_function("window.__uke && UkeProfile.id === 'julia'")
     check(pg2.evaluate("__uke.S().goal.mastery.hold === 2"), 'Device 2 reflects progress synced from Device 1')

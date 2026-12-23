@@ -326,19 +326,19 @@ FAMILIES = [
 
 TEST_FAMILY = {
     'id': 'test',
-    'title': 'Família Teste · Virgem',
+    'title': 'Família Deia (teste)',
     'code': 'TEST-UKE',
     'accent': '#0f766e',
     'bg': '#ecfdf5',
-    'badge': '🧪 Teste Virgem · Ukulele Master',
-    'greeting': 'Sandbox isolado para testar o fluxo completo do zero no celular — sem mexer no progresso real de Edu, Amanda, Theo e Nino (nem de Fê e Deia).',
+    'badge': '🧪 Teste do zero · Ukulele Master',
+    'greeting': 'Cópia de teste da família da Deia: cada leitura deste QR recomeça do zero, como se fosse a primeira vez. Não mexe na conta real da Deia, da Fê nem na sua.',
     'members': [
-        ('edu', 'Edu (Teste)', 'Concert'),
-        ('theo', 'Theo (Teste) (7)', '1→2 Dedos'),
-        ('nino', 'Nino (Teste) (5)', 'Só 1 Dedo'),
-        ('lucas', 'Lucas (Teste) (2)', 'Cordas Mágicas'),
+        ('deia', 'Deia', 'Concert'),
+        ('augusto', 'Augusto', 'Concert'),
+        ('julia', 'Julia (8)', '1→2 Dedos'),
+        ('lucas', 'Lucas (2)', 'Cordas Mágicas'),
     ],
-    'tip': 'Testa todos os 4 modos em português: adulto (Ainda Bem), ponte 1→2 (Asa Branca), Jardim 1 dedo (O Sapo Não Lava o Pé) e cordas mágicas (Lucas 2 anos). Para voltar à sua conta real: Avatar → Conta da Família → Sair (ou código EDU-UKE).',
+    'tip': 'Mesmos 4 alunos e músicas do cartão da Deia. Para voltar à sua conta real: Avatar → Conta da Família → Sair (ou código EDU-UKE).',
 }
 
 
@@ -418,7 +418,7 @@ def build_html(secret, families=None):
     urls = {}
     for fam in families:
         if fam['id'] == 'test':
-            url = f'{BASE_URL}/?code=TEST-UKE'
+            url = f'{BASE_URL}/?code=TEST-UKE&fresh=1&as=deia'
             qr = qr_svg(url, 148)
         elif fam['id'] in QR_REUSE:
             url = None  # checked against the last build's decoded QR instead

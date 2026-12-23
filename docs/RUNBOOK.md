@@ -21,6 +21,7 @@ Saved progress belongs to the web address it was made on. Version 3 archives pri
 ### Vercel settings
 
 - Framework: none (static files plus `api/search.js`, `api/song.js`, `api/auth.js`, `api/sync.js`, `api/feedback.js`, and `api/log.js`; `package.json` holds server-only `@neondatabase/serverless` and `@vercel/blob`).
+- Test a family card from zero: scan `local-cards/card-test.png` (`?code=TEST-UKE&fresh=1&as=deia`, or `as=fe`). Each scan puts the sandbox family `test` back to the chosen family's seed roster (server: `resetSandbox` in `lib/db.js`; device: `wipeLocalFamily` in `js/sync.js`) and signs out other devices of the sandbox. Typing `TEST-UKE` by hand joins without resetting. Real families cannot be reset this way. Rebuild the card with `python3 tools/build-cards.py --test-card-only` (touches no real card).
 - Christmas cards & avatars: `tools/make-avatars.py` generates `avatars/*.svg`; `AUTH_SECRET=<secret> python3 tools/build-cards.py` generates git-ignored `local-cards/christmas-cards.html` + PNGs with Chromium-verified QR codes (`?join=` tokens matching `lib/auth-core.js`).
 - Production branch: `main`. Every push to `main` deploys to production; other branches get preview deployments.
 - Plan: Hobby. AI Gateway key and project budgets are each $2/day, with 50/75/100% key alerts. These are soft caps; a crossing request may finish. Do not enable automatic top-ups or overage.

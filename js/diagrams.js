@@ -246,6 +246,37 @@
     return s + '</svg>';
   }
 
+  /* One-time "stick the 4 stickers" guide. Same view and numbering as the printed Christmas card: head on the left,
+     G (Sol) on top. step 1–4 = the sticker to place now (earlier ones stay solid, later ones dashed); 0 or 5 = all four. */
+  const STICKER_ORDER = ['green', 'yellow', 'blue', 'red'];
+  function stickerSetup(step) {
+    const Y = [34, 68, 102, 136], nut = 74, fw = 68, frets = 3, right = nut + fw * frets;
+    const all = !(step >= 1 && step <= 4);
+    let s = `<svg viewBox="0 0 ${right + 20} 174" class="dg sticker-board sticker-setup" role="img" aria-label="${T('Where the 4 stickers go on the neck', 'Onde colar os 4 adesivos no braço')}">`;
+    s += `<rect x="${nut}" y="${Y[0] - 14}" width="${fw * frets}" height="${Y[3] - Y[0] + 28}" rx="8" class="dg-board"/>`;
+    for (let f = 1; f <= frets; f++) {
+      const x = nut + fw * f;
+      s += `<line x1="${x}" y1="${Y[0] - 14}" x2="${x}" y2="${Y[3] + 14}" class="dg-fret"/><text x="${x - fw / 2}" y="${Y[3] + 29}" class="dg-fnum">${T('fret', 'casa')} ${f}</text>`;
+    }
+    s += `<rect x="${nut - 6}" y="${Y[0] - 15}" width="7" height="${Y[3] - Y[0] + 30}" rx="2" class="dg-nut"/>`;
+    for (let i = 0; i < 4; i++) {
+      s += `<line x1="${nut}" y1="${Y[i]}" x2="${right}" y2="${Y[i]}" class="dg-line"/>`;
+      s += `<text x="6" y="${Y[i] + 5}" class="dg-lbl"><tspan class="b">${U.STR[i]}</tspan> (${U.notePt(U.OPEN[i])})</text>`;
+    }
+    STICKER_ORDER.forEach((id, i) => {
+      const st = U.STICKERS[id], n = i + 1, x = nut + fw * (st.f - 0.5), y = Y[st.s];
+      if (all || n < step) {
+        s += `<circle cx="${x}" cy="${y}" r="15" fill="${st.hex}"/><text x="${x}" y="${y + 5}" class="dg-fing">${n}</text>`;
+      } else if (n === step) {
+        s += `<circle cx="${x}" cy="${y}" r="23" fill="${st.hex}" opacity="0.25" class="st-halo"/>`;
+        s += `<circle cx="${x}" cy="${y}" r="16" fill="${st.hex}" class="st-dot on"/><text x="${x}" y="${y + 5}" class="dg-fing">${n}</text>`;
+      } else {
+        s += `<circle cx="${x}" cy="${y}" r="11" fill="${st.hex}" opacity="0.2" stroke="${st.hex}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+      }
+    });
+    return s + '</svg>';
+  }
+
   /* Compact 4-string ukulele TAB timeline for Edu's Acoustic Instrumental / Fingerstyle track.
      events: [{ s, f, rh?: 'p'|'i'|'m'|'a', slur?: 'P'|'H' }] */
   function tabTimeline(events, activeIdx) {
@@ -689,5 +720,5 @@
     </svg>`;
   }
 
-  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, tabTimeline, adventurePath, tunerHeadstock, fingerDemo, pimaHand };
+  window.DG = { FC, chordChart, chordNeck, neck, soundLine, strum, noteMap, pcColor, downstrumGuide, pressTipGuide, stickerBoard, stickerSetup, STICKER_ORDER, tabTimeline, adventurePath, tunerHeadstock, fingerDemo, pimaHand };
 })();

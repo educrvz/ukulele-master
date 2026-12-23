@@ -14,6 +14,14 @@ if '--shots' in args:
 base = args[0] if args else 'http://127.0.0.1:8765/'
 
 checks = []
+def to_picker(pg, timeout=8000):
+    """After a join the one-time sticker guide may come first; confirm it and land on the picker."""
+    pg.wait_for_selector('.picker-dlg, .sticker-setup-dlg', timeout=timeout)
+    if pg.locator('.sticker-setup-dlg').count():
+        pg.locator('.sticker-setup-dlg [data-act="sticker-done"]').click()
+        pg.wait_for_selector('.picker-dlg', timeout=timeout)
+
+
 def check(cond, msg):
     assert cond, msg
     checks.append(msg)
@@ -131,8 +139,9 @@ with sync_playwright() as p:
     check_visible_input_font_sizes(pg_pwa, 'iOS Account dialog')
     pg_pwa.fill('#acc-code-form input[name="code"]', 'FE-UKE')
     pg_pwa.click('#acc-code-form button[type="submit"]')
-    pg_pwa.wait_for_selector('.picker-dlg')
+    to_picker(pg_pwa)
     check(pg_pwa.locator('.picker-card').count() == 4, 'FE-UKE shows all 4 Fê family cards')
+    pg_pwa.wait_for_function("() => [...document.querySelectorAll('.picker-card img.av-img')].every(i => i.complete)")
     av_ok = pg_pwa.evaluate("() => [...document.querySelectorAll('.picker-card img.av-img')].every(i => i.complete && i.naturalWidth > 0)")
     check(av_ok, 'All 4 Fê SVG+WebP avatars render in WebKit')
 
@@ -151,7 +160,7 @@ with sync_playwright() as p:
     pg_itp = cx_itp.new_page()
     pg_itp.on('pageerror', lambda e: errs.append(f'itp:{e}'))
     pg_itp.goto(base + '?nolog=1')
-    pg_itp.wait_for_selector('.picker-dlg', timeout=8000)
+    to_picker(pg_itp)
     check(pg_itp.evaluate("UkeProfile.signedIn && UkeProfile.familyId === 'fe'"), 'ITP localStorage purge recovers Família Fê via cookie reload')
     cx_itp.close()
 
@@ -164,7 +173,7 @@ with sync_playwright() as p:
     pg_ios = cx_ios.new_page()
     pg_ios.on('pageerror', lambda e: errs.append(f'ios:{e}'))
     pg_ios.goto(base + '?join=TEST_FE&nolog=1')
-    pg_ios.wait_for_selector('.picker-dlg')
+    to_picker(pg_ios)
     pg_ios.click('.picker-card[data-profile="fe"]')
     pg_ios.wait_for_selector('.stage-tune')
     if shots_dir:
@@ -253,7 +262,7 @@ with sync_playwright() as p:
     pg_deia = cx_deia.new_page()
     pg_deia.on('pageerror', lambda e: errs.append(f'deia:{e}'))
     pg_deia.goto(base + '?join=TEST_DEIA&nolog=1')
-    pg_deia.wait_for_selector('.picker-dlg')
+    to_picker(pg_deia)
     for lid in ('deia', 'augusto', 'julia', 'lucas'):
         if pg_deia.locator('.picker-dlg').is_hidden():
             pg_deia.click('#top-picker')
@@ -325,7 +334,10 @@ with sync_playwright() as p:
         pg_p.click('#goal-setup button[type="submit"]')
         pg_p.click('[data-goal-act="tune-self"]')
         pg_p.click('[data-act="nav"][data-tab="skills"]')
-        pg_p.click('[data-v2-act="open-drill"][data-id="n-l0-open"]')
+        # The skill path sits in a collapsed section: open it as a learner would.
+        pg_p.wait_for_timeout(400)
+        pg_p.evaluate("() => document.querySelectorAll('[data-id=\"n-l0-open\"]').forEach((e) => { for (let d = e.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; })")
+        pg_p.locator('[data-v2-act="open-drill"][data-id="n-l0-open"]').locator('visible=true').last.click()
         pg_p.wait_for_selector('svg.rh-hand')
         # Verify stepping through p -> i -> m -> a highlights each finger cleanly
         expected = ['p', 'i', 'm', 'a']
@@ -376,7 +388,7 @@ with sync_playwright() as p:
     pg_m = cx_m.new_page()
     pg_m.on('pageerror', lambda e: errs.append(f'mathias-sapo-pe:{e}'))
     pg_m.goto(base + '?join=TEST_FE&nolog=1')
-    pg_m.wait_for_selector('.picker-dlg')
+    to_picker(pg_m)
     pg_m.click('.picker-card[data-profile="mathias"]')
     pg_m.wait_for_function("() => window.__uke && UkeProfile.id === 'mathias'")
     if pg_m.locator('[data-goal-act="tune-self"]').count():
@@ -429,7 +441,7 @@ with sync_playwright() as p:
         pg_c.on('pageerror', lambda e, cv=code_val: errs.append(f'code-{cv}:{e}'))
         pg_c.goto(base + f'?code={code_val}&nolog=1')
         if should_join:
-            pg_c.wait_for_selector('.picker-dlg')
+            to_picker(pg_c)
             check(len(seen_joins) == 1 and seen_joins[0].get('code') == 'TEST-UKE', f'?code=TEST-UKE auto-joins sandbox ({seen_joins})')
             check('code=' not in pg_c.url, f'?code= stripped from URL after join ({pg_c.url})')
         else:

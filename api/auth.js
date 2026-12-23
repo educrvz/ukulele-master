@@ -10,7 +10,7 @@ const {
   slug,
   cleanName,
 } = require('../lib/auth-core');
-const { ensureReady } = require('../lib/db');
+const { ensureReady, resetSandbox, SANDBOX_ID } = require('../lib/db');
 
 const MODES = new Set(['mastery', 'kid-builder', 'kid-explorer', 'kid-toddler']);
 const EMOJI = ['🐢', '🦊', '🐼', '🦄', '🐙', '🌈', '⭐', '🎈', '🐸', '🦁', '🌵', '🍉'];
@@ -180,6 +180,10 @@ async function handler(req, res, deps = {}) {
         : await sql`SELECT * FROM families WHERE REPLACE(UPPER(join_code), '-', '') = ${code} LIMIT 1`;
       const fam = rows[0];
       if (!fam) return res.status(404).json({ error: 'family_not_found' });
+      // Sandbox only: `fresh` puts the test family back to a first-scan state (never reachable for a real family).
+      if (fam.id === SANDBOX_ID && body.fresh) {
+        fam.name = await (deps.resetSandbox || resetSandbox)(sql, process.env.AUTH_SECRET || '', String(body.as || ''));
+      }
       const sessionToken = await issueSession(sql, fam.id, null, body.device);
       const learners = await listFamilyLearners(sql, fam.id);
       setSessionCookie(res, sessionToken);

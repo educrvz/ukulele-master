@@ -234,8 +234,28 @@
       }, payload))
     });
     const next = applyAuthResponse(res, { showPicker: true });
+    if (payload && payload.fresh && next && next.family) wipeLocalFamily(next.family.id);
     await pullAll({ quiet: true });
     return next;
+  }
+
+  /* Sandbox "first scan" reset: forget everything this device kept for that family (never called for a real family). */
+  function wipeLocalFamily(familyId) {
+    if (familyId !== 'test') return;
+    try {
+      const drop = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('uke-master-v1-' + familyId + '-') || k === 'uke-last-learner-' + familyId || k === 'uke-stickers-' + familyId)) drop.push(k);
+      }
+      drop.forEach((k) => localStorage.removeItem(k));
+      localStorage.removeItem(PENDING_KEY);
+    } catch { /* ignore */ }
+    try {
+      indexedDB.databases?.().then((dbs) => dbs.forEach((d) => {
+        if (d.name && d.name.startsWith('uke-master-' + familyId + '-')) indexedDB.deleteDatabase(d.name);
+      })).catch(() => {});
+    } catch { /* ignore */ }
   }
 
   async function loginWithCode(code) {
@@ -428,9 +448,12 @@
     const sandboxCode = joinCode && joinCode.trim().toUpperCase() === 'TEST-UKE' ? 'TEST-UKE' : '';
     if (joinToken || sandboxCode) {
       try {
-        await exchangeJoin(joinToken ? { token: joinToken } : { code: sandboxCode });
+        const fresh = sandboxCode && params.get('fresh') === '1';
+        await exchangeJoin(joinToken ? { token: joinToken } : (fresh ? { code: sandboxCode, fresh: true, as: params.get('as') || '' } : { code: sandboxCode }));
         params.delete('join');
         params.delete('code');
+        params.delete('fresh');
+        params.delete('as');
         const nextUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + (location.hash || '');
         history.replaceState(null, '', nextUrl);
         return { joined: true, auth: readAuth() };

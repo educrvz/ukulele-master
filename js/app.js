@@ -353,6 +353,77 @@
     btn.title = profile.family ? `${profile.family.name} · ${profile.name}` : profile.name;
   }
 
+  /* One-time sticker setup for the kids' ukulele. Kept per device and family, outside the saved progress. */
+  const STICKER_FLAG = 'uke-stickers-' + (profile.familyId || 'edu');
+  let stickerThenPicker = false;
+  const stickersDone = () => { try { return localStorage.getItem(STICKER_FLAG) === 'done'; } catch { return false; } };
+  const familyUsesStickers = () => profile.list().some((m) => m.kid && !m.toddler);
+  const STRING_SPOT = [
+    ['the top string, nearest your chin', 'a corda de cima, perto do queixo'],
+    ['the 2nd string from the top', 'a 2ª corda de cima para baixo'],
+    ['the 3rd string from the top', 'a 3ª corda de cima para baixo'],
+    ['the bottom string, nearest the floor', 'a corda de baixo, perto do chão'],
+  ];
+  const stickerLine = (st, n) => `<li><i class="st-num" style="--st:${st.hex}">${n}</i><span><b>${T(st.en, st.pt)}</b> · ${T('string', 'corda')} ${U.STR[st.s]} (${U.notePt(U.OPEN[st.s])}) · ${T('fret', 'casa')} ${st.f}</span></li>`;
+
+  function openStickerSetup(step, thenPicker) {
+    stopAll();
+    if (thenPicker !== undefined) stickerThenPicker = !!thenPicker;
+    const dlg = $('#peek');
+    const order = DG.STICKER_ORDER.map((id) => U.STICKERS[id]);
+    const n = Math.max(0, Math.min(5, Number(step) || 0));
+    let body;
+    if (n === 0) {
+      body = `<h3>🎨 ${T('Before playing: stick the 4 stickers', 'Antes de tocar: cole os 4 adesivos')}</h3>
+        <p>${T('A grown-up does this once, on the <b>kids’ ukulele</b> (the small one). It takes 2 minutes. The app then shows each chord as a colour to press.', 'Um adulto faz isso uma vez só, no <b>ukulele das crianças</b> (o pequeno). Leva 2 minutos. Depois o app mostra cada acorde como uma cor para apertar.')}</p>
+        <div class="sticker-guide-svg">${DG.stickerSetup(0)}</div>
+        <ul class="st-need">
+          <li>${T('You need 4 small round stickers (8–12 mm): green, yellow, blue and red.', 'Você precisa de 4 bolinhas adesivas pequenas (8 a 12 mm): verde, amarela, azul e vermelha.')}</li>
+          <li>${T('No stickers? Cut small pieces of coloured tape, or colour white labels with a marker.', 'Sem adesivo? Corte pedacinhos de fita colorida ou pinte etiquetas brancas com canetinha.')}</li>
+          <li>${T('Hold the ukulele as if you were going to play and look down at the neck: the picture shows exactly what you see.', 'Segure o ukulele como quem vai tocar e olhe o braço de cima: o desenho mostra exatamente o que você vê.')}</li>
+        </ul>
+        <div class="st-actions">
+          <button type="button" class="btn big" data-act="sticker-step" data-step="1">${T('Start · sticker 1', 'Começar · adesivo 1')}</button>
+          <div class="row wrap">
+            <button type="button" class="btn sm ghost" data-act="sticker-done">✓ ${T('Already on', 'Já estão colados')}</button>
+            <button type="button" class="btn sm ghost" data-act="closepeek">${T('Later', 'Depois')}</button>
+          </div>
+        </div>`;
+    } else if (n <= 4) {
+      const st = order[n - 1];
+      body = `<p class="st-count">${T('Sticker', 'Adesivo')} ${n} ${T('of', 'de')} 4</p>
+        <h3><i class="st-num" style="--st:${st.hex}">${n}</i> ${T(st.en, st.pt)}</h3>
+        <div class="sticker-guide-svg">${DG.stickerSetup(n)}</div>
+        <ul class="st-need">
+          <li><b>${T('String', 'Corda')} ${U.STR[st.s]} (${U.notePt(U.OPEN[st.s])})</b>: ${T(STRING_SPOT[st.s][0], STRING_SPOT[st.s][1])}.</li>
+          <li><b>${T('Fret', 'Casa')} ${st.f}</b>: ${st.f === 1
+            ? T('the space between the nut (the white bar at the top of the neck) and the 1st metal bar', 'o espaço entre a pestana (a barra branca no começo do braço) e o 1º traste de metal')
+            : T(`the space between metal bars ${st.f - 1} and ${st.f}`, `o espaço entre o ${st.f - 1}º e o ${st.f}º traste de metal`)}.</li>
+          <li>${T('Stick it on the wood, under the string, in the middle of that space.', 'Cole na madeira, embaixo da corda, no meio desse espaço.')}</li>
+        </ul>
+        <div class="st-actions">
+          <button type="button" class="btn big" data-act="sticker-step" data-step="${n + 1}">✓ ${n < 4 ? T('Done · next sticker', 'Colei · próximo adesivo') : T('Done · check all 4', 'Colei · conferir os 4')}</button>
+          <div class="row wrap">
+            <button type="button" class="btn sm ghost" data-act="sticker-step" data-step="${n - 1}">← ${T('Back', 'Voltar')}</button>
+          </div>
+        </div>`;
+    } else {
+      body = `<h3>🎉 ${T('All 4 stickers on', 'Os 4 adesivos colados')}</h3>
+        <p>${T('Check the neck against the picture. If one is off, peel it and move it.', 'Confira o braço com o desenho. Se algum ficou fora do lugar, descole e ajuste.')}</p>
+        <div class="sticker-guide-svg">${DG.stickerSetup(5)}</div>
+        <ol class="st-list">${order.map((st, i) => stickerLine(st, i + 1)).join('')}</ol>
+        <div class="st-actions">
+          <button type="button" class="btn big" data-act="sticker-done">${stickerThenPicker ? T('All good · choose who plays', 'Tudo certo · escolher quem vai tocar') : T('All good', 'Tudo certo')}</button>
+          <div class="row wrap">
+            <button type="button" class="btn sm ghost" data-act="sticker-step" data-step="4">← ${T('Back', 'Voltar')}</button>
+          </div>
+        </div>`;
+    }
+    dlg.innerHTML = `<div class="sticker-setup-dlg" data-step="${n}">${body}</div>`;
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+  }
+
   function openPickerDialog() {
     stopAll();
     const dlg = $('#peek');
@@ -371,6 +442,11 @@
           ${x.id === profile.id ? '<span class="picker-cur">✓</span>' : ''}
         </button>`).join('')}
       </div>
+      ${familyUsesStickers() ? `<button type="button" class="picker-stickers${stickersDone() ? ' done' : ''}" data-act="sticker-step" data-step="0">
+        <span class="ps-dots" aria-hidden="true">${DG.STICKER_ORDER.map((id) => `<i style="background:${U.STICKERS[id].hex}"></i>`).join('')}</span>
+        <span><b>${stickersDone() ? T('Sticker map', 'Mapa dos adesivos') : T('First time? Stick the 4 stickers', 'Primeira vez? Cole os 4 adesivos')}</b>
+        <small>${stickersDone() ? T('Where each colour goes on the kids’ ukulele', 'Onde fica cada cor no ukulele das crianças') : T('2 minutes, on the kids’ ukulele', '2 minutos, no ukulele das crianças')}</small></span>
+      </button>` : ''}
       <div class="row wrap" style="margin-top:12px">
         <button type="button" class="btn sm ghost" data-act="add-learner">＋ ${T('Add learner', 'Novo aluno')}</button>
         <button type="button" class="btn sm ghost" data-act="open-account">☁️ ${fam ? T('Family Account', 'Conta da Família') : T('Log in / Sync', 'Entrar / Sincronizar')}</button>
@@ -969,6 +1045,15 @@
       if (tm) tm.textContent = '';
       if (btn) { btn.classList.remove('listening'); btn.textContent = '🎙️ ' + T('Record voice note (up to 30s)', 'Gravar áudio (até 30s)'); }
     },
+    'sticker-step'(b) {
+      // Opened from the picker: go back to the picker when the guide closes.
+      const fromPicker = !!b.closest('.picker-dlg');
+      openStickerSetup(Number(b.dataset.step) || 0, fromPicker ? true : undefined);
+    },
+    'sticker-done'() {
+      try { localStorage.setItem(STICKER_FLAG, 'done'); } catch { /* ignore */ }
+      $('#peek').close();
+    },
     'open-picker': () => openPickerDialog(),
     'open-account': () => openAccountDialog(),
     'pick-learner'(b) {
@@ -1245,6 +1330,11 @@
     }
   });
   $('#peek')?.addEventListener('close', () => stopFbRec(false));
+  $('#peek')?.addEventListener('close', () => {
+    if (!stickerThenPicker) return;
+    stickerThenPicker = false;
+    setTimeout(openPickerDialog, 0);
+  });
   $('#lang').addEventListener('click', () => { setLang(S.lang === 'pt' ? 'en' : 'pt'); stopAll(); render(); });
 
   const net = () => document.body.classList.toggle('is-offline', !navigator.onLine);
@@ -1255,7 +1345,14 @@
   render();
   if (sessionStorage.getItem('uke-show-picker') === '1') {
     sessionStorage.removeItem('uke-show-picker');
-    openPickerDialog();
+    // Just joined a family: a grown-up sets up the kids' ukulele first, then picks who plays.
+    if (profile.signedIn && familyUsesStickers() && !stickersDone()) openStickerSetup(0, true);
+    else openPickerDialog();
+  } else if (profile.signedIn && profile.kid && !profile.toddler && !stickersDone() && !sessionStorage.getItem('uke-stickers-asked')
+    && !(S.goal?.history?.length || S.v2?.history?.length)) {
+    // A kid who has never played on this device: ask once per visit whether the stickers are on.
+    try { sessionStorage.setItem('uke-stickers-asked', '1'); } catch { /* ignore */ }
+    openStickerSetup(0, false);
   }
   if (window.UkeSync) {
     UkeSync.initSession().then((res) => {

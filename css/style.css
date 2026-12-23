@@ -850,6 +850,25 @@ details summary { cursor: pointer; font-weight: 800; }
 .st-pill.xs { padding: 1px 7px; font-size: .72rem; border-width: 1.5px; }
 .st-dot-sm { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--st, var(--sea)); }
 .st-pill.xs .st-dot-sm { width: 8px; height: 8px; }
+/* One-time sticker setup guide (family picker + first kid visit) */
+.sticker-setup-dlg { display: flex; flex-direction: column; gap: 10px; min-width: min(350px, 100%); max-width: 460px; }
+.sticker-setup-dlg h3 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+.sticker-setup-dlg p { margin: 0; }
+.sticker-setup-dlg .st-count { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+.sticker-setup-dlg .sticker-guide-svg { margin: 0; }
+.sticker-setup .dg-fnum { font-size: 10px; }
+.st-need, .st-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: .95rem; }
+.st-list { list-style: none; padding-left: 0; }
+.st-list li { display: flex; align-items: center; gap: 8px; }
+.st-num { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--st, var(--sea)); color: #fff; font-style: normal; font-weight: 800; font-size: .95rem; }
+.st-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.st-actions .btn.sm { min-height: 44px; }
+.picker-stickers { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border-radius: 16px; border: 1.5px solid var(--sea); background: var(--sea-soft); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.picker-stickers.done { border-color: var(--line-d); background: var(--raised); }
+.picker-stickers b { display: block; font-size: .98rem; line-height: 1.2; }
+.picker-stickers small { font-size: .78rem; color: var(--soft); }
+.ps-dots { display: grid; grid-template-columns: repeat(2, 12px); gap: 4px; flex: none; }
+.ps-dots i { width: 12px; height: 12px; border-radius: 50%; }
 .st-inline { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin-left: 4px; }
 .st-plus { font-weight: 800; color: var(--soft); }
 .open-pill { border-color: var(--sea); background: var(--sea-soft); }
@@ -1105,7 +1124,7 @@ body.has-nav .stage-body { gap: 6px; }
 .nav-u-av .av-wrap { border: 0; }
 .nav-acct { border-style: dashed; opacity: .9; }
 
-.picker-dlg, .account-dlg { display: flex; flex-direction: column; gap: 10px; min-width: min(350px, 86vw); max-width: 460px; }
+.picker-dlg, .account-dlg { display: flex; flex-direction: column; gap: 10px; min-width: min(350px, 100%); max-width: 460px; }
 .picker-head h3, .account-dlg h3 { margin: 0; font-size: 1.25rem; }
 .picker-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .picker-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: 16px; border: 1.5px solid var(--line-d); background: var(--raised); color: var(--ink); cursor: pointer; text-align: center; min-height: 104px; }

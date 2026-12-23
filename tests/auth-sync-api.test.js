@@ -201,6 +201,33 @@ function makeMockSql(seedSecret) {
   assert.strictEqual(r.out.body.learners.find((x) => x.id === 'lucas').toddler, true);
   const sessTok = r.out.body.sessionToken;
 
+  // Sandbox "start from zero": only TEST-UKE + fresh resets, and a real family can never be reset this way.
+  const resets = [];
+  const resetSandbox = async (_sql, _secret, as) => { resets.push(as); return 'Família Deia (teste)'; };
+  r = mockRes();
+  await authHandler({ method: 'POST', url: '/api/auth?action=join', body: { code: 'DEIA-UKE', fresh: true, as: 'deia' } }, r, { ensureReady, resetSandbox });
+  assert.strictEqual(r.out.statusCode, 200);
+  assert.deepStrictEqual(resets, []);
+  r = mockRes();
+  await authHandler({ method: 'POST', url: '/api/auth?action=join', body: { code: 'TEST-UKE' } }, r, { ensureReady, resetSandbox });
+  assert.deepStrictEqual(resets, []);
+  r = mockRes();
+  await authHandler({ method: 'POST', url: '/api/auth?action=join', body: { code: 'TEST-UKE', fresh: true, as: 'deia' } }, r, { ensureReady, resetSandbox });
+  assert.strictEqual(r.out.statusCode, 200);
+  assert.deepStrictEqual(resets, ['deia']);
+  assert.strictEqual(r.out.body.family.name, 'Família Deia (teste)');
+  // The real reset copies the chosen family's roster and seeds, and never names another family in its queries.
+  const ran = [];
+  const recSql = async (strings, ...vals) => { ran.push({ q: strings.join('?'), vals }); return []; };
+  assert.strictEqual(await dbMod.resetSandbox(recSql, secret, 'nope'), 'Família Deia (teste)');
+  assert.ok(ran.every((x) => x.vals.includes('test')));
+  const inserted = ran.filter((x) => /INSERT INTO learners/.test(x.q));
+  assert.deepStrictEqual(inserted.map((x) => x.vals[1]), ['deia', 'augusto', 'julia', 'lucas']);
+  assert.strictEqual(JSON.parse(inserted[2].vals[9]).goal.title, 'Asa Branca (Baião)');
+  ran.length = 0;
+  assert.strictEqual(await dbMod.resetSandbox(recSql, secret, 'fe'), 'Família Fê (teste)');
+  assert.deepStrictEqual(ran.filter((x) => /INSERT INTO learners/.test(x.q)).map((x) => x.vals[1]), ['fe', 'max', 'elena', 'mathias']);
+
   // Unauth sync denied
   r = mockRes();
   await syncHandler({ method: 'GET', url: '/api/sync', headers: {} }, r, { ensureReady });
