@@ -2,7 +2,11 @@
    the Notion database "Ukulele Master — app events". The site is public, so this route trusts nothing:
    strict shape checks, short strings, a fixed list of event types, and a per-instance daily row cap.
    Needs NOTION_LOG_TOKEN (an internal integration shared with that one database only) and NOTION_LOG_DB.
-   Without them it answers 503 and devices keep the events queued locally. */
+   Without them it answers 503 and devices keep the events queued locally.
+   2026-12-23: the route stays open (local learners who never signed in log too), but each row now says whether it
+   came from a signed-in family session: verified rows carry that family's id, the rest are marked "unverified". */
+const { ensureReady } = require('../lib/db');
+const { resolveSession } = require('./auth')._test;
 const TYPES = new Set(['checkin', 'error', 'feedback', 'open', 'song-lookup-failed', 'song-search-failed', 'learner-added', 'session']);
 const RESULTS = new Set(['easy', 'ok', 'hard', 'tuned', 'up', 'down']);
 const DAILY_ROWS = 400; // per warm instance; a family produces a few dozen a day
@@ -29,8 +33,9 @@ function toRow(batch, e) {
   const song = str(d.song, 120);
   const result = RESULTS.has(d.result) ? d.result : RESULTS.has(d.mood) ? d.mood : '';
   const evidence = d.evidence === 'mic' || d.evidence === 'self' ? d.evidence : '';
-  const details = Object.entries(d).filter(([k]) => !['song', 'result', 'mood', 'evidence'].includes(k))
-    .slice(0, 10).map(([k, v]) => `${str(k, 30)}: ${str(v, 300)}`).join(' · ').slice(0, 1800);
+  const origin = batch.verified ? `family: ${str(batch.familyId, 32)}` : 'unverified';
+  const details = [origin, ...Object.entries(d).filter(([k]) => !['song', 'result', 'mood', 'evidence'].includes(k))
+    .slice(0, 10).map(([k, v]) => `${str(k, 30)}: ${str(v, 300)}`)].join(' · ').slice(0, 1800);
   const label = { checkin: `${str(d.step, 40)} ${result}`, error: str(d.message, 80), feedback: `${result === 'up' ? '👍' : '👎'} ${str(d.note, 60)}`, open: 'opened the app', session: `${str(d.action, 20)} ${str(d.minutes, 3)} min` }[e.ev] || str(d.reason || d.query || d.id, 60);
   return {
     Event: { title: [{ text: { content: `${learner} · ${e.ev} · ${label}`.slice(0, 200) } }] },
@@ -63,7 +68,18 @@ async function createPage(token, db, properties, fetchImpl) {
   if (!r.ok) throw Object.assign(new Error(`notion ${r.status}`), { status: r.status });
 }
 
-async function handler(req, res, fetchImpl = fetch) {
+async function sessionFamily(req, getDb) {
+  try {
+    const sql = await getDb();
+    if (!sql) return null;
+    const sess = await resolveSession(sql, req);
+    return sess ? sess.family_id : null;
+  } catch {
+    return null;
+  }
+}
+
+async function handler(req, res, fetchImpl = fetch, deps = {}) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   let body = req.body;
@@ -71,9 +87,12 @@ async function handler(req, res, fetchImpl = fetch) {
   if (Buffer.isBuffer?.(body)) { try { body = JSON.parse(body.toString('utf8')); } catch { body = null; } }
   const batch = parseBatch(body);
   if (!batch) return res.status(400).json({ error: 'Bad batch' });
-  const rows = batch.events.map((e) => toRow(batch, e)).filter(Boolean);
   const token = process.env.NOTION_LOG_TOKEN, db = process.env.NOTION_LOG_DB;
   if (!token || !db) return res.status(503).json({ error: 'Logging not configured' });
+  const familyId = await sessionFamily(req, deps.ensureReady || ensureReady);
+  batch.verified = Boolean(familyId);
+  batch.familyId = familyId || '';
+  const rows = batch.events.map((e) => toRow(batch, e)).filter(Boolean);
   const allowed = takeRows(rows.length);
   // Over the cap: accept and drop, so devices do not retry forever. Errors still stay in the device's own log.
   const todo = rows.slice(0, allowed);
