@@ -17,10 +17,11 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 - `?date=YYYY-MM-DD` overrides "today" for deterministic planning tests. `?view=practice|goal|diary|skills|jam` opens a tab (needs an onboarded learner with a goal).
 - Full check before every push (all suites exit non-zero on failure):
   ```bash
+  BASE=http://127.0.0.1:8765/   # the server above must already be up (or your port)
   for t in tests/*.test.js; do node "$t" || echo "FAIL $t"; done
   for t in tests/*.py; do case "$t" in *shots.py|*fake-mic.py) continue;; esac; python3 "$t" "$BASE" || echo "FAIL $t"; done
   ```
-  with `BASE=http://127.0.0.1:8765/` (or your port). `python3 tests/smoke.py` must print "All checks passed.".
+  About 5 minutes. `python3 tests/smoke.py` alone must print "All checks passed.".
   No test needs real secrets or the network: the API tests mock `fetch` and set fake env values.
 - Visual check: `python3 tests/shots.py <folder> [tag] [base]` writes phone, desktop and dark-mode screenshots. Look at them.
 - Microphone work (`js/dsp.js`, `js/mic.js`): `python3 tests/fake-mic.py recording.wav [base]` replays a recording as
