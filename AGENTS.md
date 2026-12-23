@@ -48,3 +48,8 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 - Built-in curriculum songs remain public domain or original. Song goals may use any title, but store chord symbols and short section sequences only, with a source link; do not copy lyrics or full third-party chord sheets into the app.
 
 At the end of every run, follow the global "End of every run: update Notion" rule (Notion Task Database collection://31eeeae1-044a-800c-b3ee-000b62f0ae9f).
+
+## Cleanup backlog
+
+- `docs/cleanup-candidates.md` lists the dead-code candidates found by the 2026-12-23 audit. Consider them when you
+  touch those areas. Re-verify each one, and follow the file's archive steps (tag first, one small PR) before deleting anything.
