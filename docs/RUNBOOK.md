@@ -8,7 +8,7 @@
 | Code | https://github.com/educrvz/ukulele-master (public, branch `main`) |
 | Main hosting + branch previews | Vercel project `ukulele-master` in team `educrvzs-projects`, connected to the GitHub repo; deployment protection enabled |
 | Old public address | https://educrvz.github.io/ukulele-master/ redirects to the private app, transferring local progress in a URL fragment |
-| Local folder | `~/Documents/Codex/2026-11-23/i-want-you-to-create-a/work/ukulele-master` |
+| Local folder | `~/Documents/03 Software & AI/Claude/Code/ukulele-master` |
 | Learner's record | Notion: [Ukulele — lessons, visuals & progress](https://app.notion.com/p/417eeae1044a8102acf7dc2bdce60a7a) |
 | App guide in Notion | [Ukulele Master app — guide & documentation](https://app.notion.com/p/421eeae1044a8113b377fd6bcdeb3c94) |
 
@@ -48,11 +48,13 @@ Open http://127.0.0.1:8765/. The service worker also runs on localhost, so after
 
 ## Test
 
+The full check (prerequisites, `npm ci`, port override, loop over every suite) is in `AGENTS.md` → *Setup, run and test*. The quickest single check:
+
 ```bash
 python3 tests/smoke.py
 ```
 
-Must end with "All checks passed." It needs the local server above and Python Playwright with Chromium. It never opens a visible window. Run `node tests/v2.test.js`, `node tests/auth-sync-api.test.js`, `node tests/log-api.test.js`, `node tests/song-api.test.js`, `python3 tests/v2-ui.py`, `python3 tests/kids-session.py`, and `python3 tests/family-sync.py` after UI, sync, or API changes.
+Must end with "All checks passed." It needs the local server above and Python Playwright with Chromium. It never opens a visible window.
 
 For profile/storage changes also run `python3 tests/profiles.py` (must end with "All profile checks passed"). This verifies a synthetic 12/18 Edu journey, independent Theo setup/check-ins/recordings, concurrent tabs, backups and offline switching.
 
@@ -60,7 +62,7 @@ Run `python3 tests/theo-setup.py` for Theo's one-finger restart: Am/C only, 60 B
 
 ## Deploy
 
-1. Work on a branch, run the smoke test and song API test, inspect phone screenshots, then open a pull request.
+1. Run the full check (`AGENTS.md`) and inspect phone screenshots. A pull request is optional; do not ask Edu to test on a preview URL (separate origin, empty storage).
 2. Merge into `main`. Vercel deploys the static files and the function; GitHub Pages updates its redirect.
 3. Open the protected live URL and test a song lookup. Installed copies update themselves the next time they are opened online; a "New version ready" notice offers a reload.
 
@@ -86,7 +88,7 @@ Run `./macos/build-macos-app.sh` to compile and install `/Applications/Ukulele M
 
 ## Force every device to drop its cached files
 
-Only if a broken file got cached. Change the `CACHE` name in `sw.js` (currently `uke-master-shell-v16`) and deploy. New sound assets, avatar SVGs, or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
+Only if a broken file got cached. Change the `CACHE` name in `sw.js` and deploy. New sound assets, avatar SVGs, or JS scripts must be in `SHELL`. Dynamic `/api/` requests are never cached. Old caches are deleted when the new worker activates.
 
 ## Change the app icon
 
