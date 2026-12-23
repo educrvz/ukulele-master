@@ -15,7 +15,7 @@
 
 - **Why:** `AGENTS.md` mixed real rules with a file-by-file layout tour already in `docs/CONTEXT.md`/README, a duplicate of the global Notion end-of-run rule, and a partial test list that missed `npm ci` and the WebKit/port prerequisites.
 - **What:** `AGENTS.md` rewritten (7.3 KB → 5.8 KB): setup prerequisites (Node 24, Playwright Chromium + WebKit, `npm ci`), base-URL argument when port 8765 is busy, one loop that runs every suite, deploy preference, storage/SW/i18n/teaching rules kept. Removed the layout tour and the Notion duplicate. `docs/RUNBOOK.md`: fixed the stale local-folder path, dropped the stale "currently v16" cache name, pointed Test at the full check, and aligned Deploy step 1 with "ship to `main`, no preview testing". Backups of the old files are outside the repo (`.agent-ready-backups/2026-12-23/ukulele-master/`).
-- **Checks:** all 6 Node suites and all 17 Playwright suites passed in a fresh clone on port 8791; `tests/shots.py` wrote screenshots; then a second clean clone set up from `AGENTS.md` only and passed again.
+- **Checks:** all 6 Node suites and all 17 Playwright suites passed in a fresh clone on port 8791; `tests/shots.py` wrote screenshots; then a second clean clone set up from `AGENTS.md` only and passed again (full loop about 4 minutes; `tests/kids-session.py` failed once there and passed on two reruns, so it may be flaky).
 - **Not done:** no project-kit block added (repo never had one; the template's `.project-home.json`, `scripts/check.sh`, `.env.example` and vault do not exist here). No item changes. Notion: pending (logged once for the whole rollout).
 
 ## 2026-12-23 — Sticker setup guide and a from-zero copy of Deia's card (Claude Code / Fable 5.2)
