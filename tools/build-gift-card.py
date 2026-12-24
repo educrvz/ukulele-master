@@ -63,7 +63,7 @@ li i{{display:inline-block;width:44px;height:44px;border-radius:50%;color:#fff;f
 </style><body><div id="card">
 <span class="badge">🎄 Natal 2026 · Ukulele Master</span>
 <h1>Feliz Natal,<br><span>{name}!</span></h1>
-<p class="lead">Este ukulele é seu. E ele vem com um aplicativo só para você aprender a tocar a sua primeira música.</p>
+<p class="lead">Seu ukulele ganhou um presente: um aplicativo só seu, para você aprender a tocar a sua primeira música.</p>
 <div class="photos"><div class="big">{avatar}</div>
 <div class="say">Sua música:<br>{song} 🦋<small>Com um dedo só.<br>5 minutinhos por dia.</small></div></div>
 <div class="step"><div class="n">1</div><div class="body"><h2>Abra o aplicativo</h2><p>Toque no link que veio junto com este cartão. Em outro celular, aponte a câmera para o quadrado ao lado. Não precisa de senha nem de loja de aplicativos.</p></div><div class="qr">{cards.qr_svg(url, 220)}</div></div>
