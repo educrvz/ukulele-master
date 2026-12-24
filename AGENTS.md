@@ -4,7 +4,7 @@ A bilingual (English / Brazilian Portuguese) song-first ukulele practice app. In
 
 Live: https://ukulele-master-two.vercel.app/ · Repo: https://github.com/educrvz/ukulele-master
 
-Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `docs/RUNBOOK.md`.
+Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `docs/RUNBOOK.md`. For the big picture (who is who, what it can do, current state, decisions log) read the leader pack in `docs/leader/`; keep `docs/leader/owner/STATE.md` true when a session changes where things stand, and append Edu's decisions to `docs/leader/owner/HISTORY.md`. `docs/SUPPORT.md` is the only thing a family-facing support bot may say; never put family codes, QR links or names in it.
 
 ## Run and test
 - Serve: `python3 -m http.server 8765 --bind 127.0.0.1` in the repo root, then open `http://127.0.0.1:8765/`.

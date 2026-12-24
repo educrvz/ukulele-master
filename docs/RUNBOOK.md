@@ -36,6 +36,8 @@ Saved progress belongs to the web address it was made on. Version 3 archives pri
 
 The Desktop launcher Ukulele — Famílias runs `vercel env run -e production -- node tools/family-desk.cjs` from this checkout (Node 24, authenticated Vercel CLI). Add `--check` after the filename for a read-only health check without opening a window. No new credential is created. The CLI passes the existing project's environment to this local process. Do not point it at untrusted code. The launcher uses the installed nvm Node and cached Vercel CLI. Refresh those paths after upgrades.
 
+Since 2026-12-24 the view opens with five numbers (families signed in, phones or browsers, people who opened their profile, people with a saved practice, feedback messages) and a "Quem entrou" list: one line per device that scanned a card or typed a family code, with first and last sign-in. The test card is listed but not counted. `--check` prints the five numbers. Sign-ins without a device id (server checks) are left out. Family support for the families themselves: `docs/SUPPORT.md` (bot FAQ, draft, not connected) and `docs/leader/` (project leader pack).
+
 An ephemeral loopback URL expires when the 30-minute server shuts down. Keep it private. Click Refresh for current state, or relaunch after expiry. Only synced progress is visible. Activity is not inferred from an account creation timestamp. Messages are the last 60 self-reported submissions, newest first. No audio loads until requested. Never share learner data or recordings. If this fails, check Vercel login and database connectivity. To roll back the local dashboard, remove its shortcut and let the process expire. No migration or public route is involved.
 
 ## Run locally
