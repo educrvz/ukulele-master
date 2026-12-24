@@ -69,3 +69,7 @@ Three other voices sang *O Sapo Não Lava o Pé* at 100 BPM for comparison (`tes
 [SpicyUke’s five-minute routine](https://youtu.be/6sk68He4ahI?t=235) includes right-hand home position. Our optional **Back to G** exercise uses four count-in clicks and fourteen G–C–E–A cycles at 60 BPM. Return to G silently after each A. This is a beginner adaptation. The source also covers finger independence, chromatic coordination, diagonal press and release, and barre work. Keep those as later options outside the first song.
 
 Reviewed public video frames, chapter information and creator descriptions. Captions were unavailable. No video frames, soundtrack or paid tabs are distributed. Run `python3 tests/strumming.py http://127.0.0.1:8765/` to check the sequence, timing and practice history in two engines.
+
+## Measuring a sung take (2026-12-24)
+
+`tools/cantigas/judge.py <song> <vocals.mp3> <elevenlabs-key-file> [--from s --to s]` reports, for a voice-only track: the steady tempo that fits, how far syllables fall from that beat, the share of syllables on the score's note, and pitch movement. Separate the voice from any backing first (ElevenLabs `POST /v1/music/stem-separation`). Reference values for Borboletinha at full tempo: Galinha Pintadinha's singer 28 ms from the beat (their recordings are for measuring only and are never bundled); a track built from the score 90% on the tune. A take is worth Edu's ear only at 85% or more on the tune and 40 ms or less from the beat. The earlier "old voice" takes score 16% on the tune: they are rhythmic speech, not singing.

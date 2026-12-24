@@ -20,9 +20,9 @@ Dated claims: verify against `PROGRESS.md`, the Notion task and the operator vie
 | Item | Stands | Waits on |
 |---|---|---|
 | First real family use | cards printed; delivery at Christmas | Fê's and Deia's families |
-| Sung voice in the six cantigas | Edu rejected the voice-changer set and, on 24 Dec, every re-timed old take. Both routes abandoned; the app has no sung voice | Edu: a person sings to the click, or a score-driven singing synthesizer |
+| Sung voice in the six cantigas | No usable voice. Measured 24 Dec (`tools/cantigas/judge.py`): the old voice never sang the tune (16% of notes), the voice-changer one is on the tune but sounds fake, a singing model sounds natural but invents its own melody | Edu: is the singing model's voice acceptable; then find a way to hold it to the melody |
 | Other one-finger songs on file | local branch `songs/one-finger-pack` (not pushed): five public-domain songs scored and wired as garden paths without audio, three rights-uncertain ones scored outside Git, five not built; 13 uncertain spots listed in that branch's `docs/cantigas.md` | Edu: ear check of the voice approach, then of the uncertain lines |
-| Cecilia's gift (4th family, Portuguese only) | family live on production; card on Edu's Desktop (wording fixed: she already has a ukulele). Edu finds the painted portrait not like her; two regeneration attempts were refused by the image generator | Edu: a sharp face photo or another generator; then send card and link |
+| Cecilia's gift (4th family, Portuguese only) | family live; card wording fixed. Six new portrait options (ChatGPT and Gemini image models) on Edu's Desktop; none chosen, card still has the earlier portrait | Edu: pick a number; then send card and link |
 | Support by WhatsApp for the families | Live (support-agent `b9e2743`): six relatives' adults and Edu whitelisted in the ukulele's own list, plus Edu's test phone. The bot has no app access, so it cannot answer about anyone's account. No real message sent through yet | Edu: one test message |
 | Leader channel and Notion leader page | not created; "ukulele" is not yet a value of the Task Database "Leader" field | Edu: yes to create |
 | Practice events to Notion (uke-6) | `/api/log` answers 503 | Edu: `NOTION_LOG_TOKEN` |
