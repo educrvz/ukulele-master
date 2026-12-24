@@ -25,6 +25,24 @@
 - **Not checked:** the re-timed voices by ear; her flow on a real phone.
 - **Delegated, still running when this was written:** support-bot connection in `dccrvz/support-agent` (PR only, no merge, no numbers yet) and scores for the other one-finger songs (local branch, no push).
 
+## 2026-12-24 — Support pack prepared for the WhatsApp support service (Claude Code / Fable 5.2)
+
+- **Changed (docs only, `b6c4780`):** `docs/SUPPORT.md` now names the one check the support bot runs,
+  `support-entry` (it confirms a registered contact and reads nothing from the app), says how to work
+  a case, and forbids code changes from support. No application file was touched by this session.
+- **Why:** Edu said yes on 24 Dec to the chain bot → project leader → Edu. The service only accepts
+  "resolved" after a logged check in the same run, so a pack with no operation could answer nothing.
+- **In the support service:** [PR 32](https://github.com/dccrvz/support-agent/pull/32) registers the
+  project (ADR 0013 there). Not merged, nothing live, no phone number registered.
+- **Checks:** the service's suite passes (186 tests); against a clone of this repo the 11 topics are
+  read, an FAQ entry appends under `## FAQ`, and the leader pack is hidden from the bot.
+- **Not mine:** the uncommitted app changes in the working tree on 24 Dec (`css/style.css`,
+  `index.html`, `js/app.js`, `sw.js`, `avatars/cecilia.svg`, `js/solfege.js`, `tests/pt-only.py`,
+  `tools/add-family.cjs`) belong to another session; it logs them.
+- **Next:** review and merge PR 32, then numbers through a private card, `LEADER_PROJECTS`, one phone
+  test (order and commands in the support service's RUNBOOK, "Ukulele Master").
+  `docs/leader/owner/STATE.md` still says "not connected": update it when PR 32 merges.
+
 ## 2026-12-24 — Six cantigas sung again, in rhythm, local only (Claude Code / Fable 5.2)
 
 - **Why:** Edu wants the sung voice back, in the correct rhythm and the earlier voice, using this month's ElevenLabs credits, without releasing anything to the app yet.
