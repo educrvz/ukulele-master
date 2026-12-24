@@ -129,11 +129,13 @@
   const T = (en, pt) => (S.lang === 'pt' ? pt : en);
   const L = (o) => (o ? o[S.lang === 'pt' ? 'pt' : 'en'] : '');
   const setLang = (l) => {
+    if (S.ptOnly) l = 'pt'; // Portuguese-only learner (js/solfege.js): no English, no letter note names.
     U.lang = l;
     document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
     if (S.lang !== l) { S.lang = l; save(); }
   };
   U.lang = S.lang || 'en';
+  if (S.ptOnly) setLang('pt');
   UI.theme(S.theme);
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -610,6 +612,8 @@
     const hasGoal = Boolean(S.onboarded && S.goal);
     UI.wake(hasGoal);
     $('#lang').textContent = S.lang === 'pt' ? 'EN' : 'PT';
+    $('#lang').hidden = Boolean(S.ptOnly);
+    window.UkeSolfege?.set(Boolean(S.ptOnly));
     const meta = hasGoal ? goalAPI.headerMeta() : null;
     $('#top-brand').hidden = hasGoal;
     $('#top-song').hidden = !hasGoal;
