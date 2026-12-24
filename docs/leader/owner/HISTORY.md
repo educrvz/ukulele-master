@@ -1,5 +1,8 @@
 # Ukulele Master — decisions log (append-only, newest first)
 
+- **2026-12-24 · Edu:** Cecilia's picture must be made the same way as the family portraits (painted from photos), not drawn by hand.
+- **2026-12-24 · Edu:** the relatives' adults are whitelisted on the support bot; each may only ask about their own family's use. (The bot has no app access at all, which satisfies this.)
+- **2026-12-24 · Edu:** anything he should listen to must be playable from the chat; he will not look for files.
 - **2026-12-24 · Edu (night):** do not over-engineer the bot. It only has to give support here and he has to be
   able to test; ship now. And Cecilia's card gets one picture only, a cartoon of her in the Spider-Man outfit.
 - **2026-12-24 · Edu (evening, clarification):** one support bot serves many projects (library, 4CS, maybe Gilda,
