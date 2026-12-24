@@ -73,3 +73,7 @@ Reviewed public video frames, chapter information and creator descriptions. Capt
 ## Measuring a sung take (2026-12-24)
 
 `tools/cantigas/judge.py <song> <vocals.mp3> <elevenlabs-key-file> [--from s --to s]` reports, for a voice-only track: the steady tempo that fits, how far syllables fall from that beat, the share of syllables on the score's note, and pitch movement. Separate the voice from any backing first (ElevenLabs `POST /v1/music/stem-separation`). Reference values for Borboletinha at full tempo: Galinha Pintadinha's singer 28 ms from the beat (their recordings are for measuring only and are never bundled); a track built from the score 90% on the tune. A take is worth Edu's ear only at 85% or more on the tune and 40 ms or less from the beat. The earlier "old voice" takes score 16% on the tune: they are rhythmic speech, not singing.
+
+## Sung voice: closed (2026-12-24)
+
+Edu decided the app has no sung voice. Everything above about voices, takes and measuring is history; the scripts are in `archive/voices/` and the audio is outside the repo. Do not restart this without Edu asking.
