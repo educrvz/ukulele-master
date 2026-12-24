@@ -1,5 +1,9 @@
 # Ukulele Master — decisions log (append-only, newest first)
 
+- **2026-12-24 · Edu (evening, clarification):** one support bot serves many projects (library, 4CS, maybe Gilda,
+  the ukulele). Projects are told apart by the whitelisted phone numbers: a number on no list gets no answer; a
+  number on two lists is asked which project, or the bot works it out from the question. "Make sure everything is
+  safe and secure." So the ukulele does join the shared service; "separate" meant no mixing between projects.
 - **2026-12-24 · Edu (evening):** the ukulele is not related to 4CS in any way; keep it separate. It does not join
   the shared client support service. support-agent PR 32 is a draft on hold.
 - **2026-12-24 · Edu (afternoon):** the voice-changer voices are rejected ("fake"); keep the earlier voice and fix
