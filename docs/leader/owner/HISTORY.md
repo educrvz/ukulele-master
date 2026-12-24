@@ -1,5 +1,7 @@
 # Ukulele Master — decisions log (append-only, newest first)
 
+- **2026-12-24 · Edu (night):** do not over-engineer the bot. It only has to give support here and he has to be
+  able to test; ship now. And Cecilia's card gets one picture only, a cartoon of her in the Spider-Man outfit.
 - **2026-12-24 · Edu (evening, clarification):** one support bot serves many projects (library, 4CS, maybe Gilda,
   the ukulele). Projects are told apart by the whitelisted phone numbers: a number on no list gets no answer; a
   number on two lists is asked which project, or the bot works it out from the question. "Make sure everything is
