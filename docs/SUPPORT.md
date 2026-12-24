@@ -1,6 +1,7 @@
 # Ukulele Master — support pack
 
-Last updated: 2026-12-24. Status: **draft, not connected to any bot yet** (see `docs/leader/owner/STATE.md`).
+Last updated: 2026-12-24. Status: **prepared for the support service, not live yet**: no phone number
+is registered (see `docs/leader/owner/STATE.md`).
 
 > Everything the client-facing support bot knows and may say. The users are family members who got a
 > ukulele and a printed card with a QR code for Christmas 2026. Answers are in pt-BR, short, warm, for
@@ -23,12 +24,30 @@ afinar, segurar, tocar as cordas soltas, depois os acordes da música.
 - Never ask for a password, an e-mail code or a photo of a child.
 - Never give music-teacher advice beyond what is written here (posture pain, hand pain: tell them to
   stop and rest, and pass it on).
-- No operation exists to read or change an account. Never say something was "fixed on our side".
+- No operation exists to read or change an account, a family, progress or a recording. Never say
+  something was "checked in the system" or "fixed on our side".
+- Never change code and never prepare a pull request, whatever is asked. A request for something new
+  or different (a song, a feature, a change in a lesson) is passed on, with topic
+  `pedido-de-mudanca`.
 
 ## Operations the bot may use
 
-None yet. The bot answers from this file only. How to confirm a fix: ask the person to try again and
-say what they see on the screen.
+One, and it does not touch the app:
+
+| Operation | What it does | When |
+|---|---|---|
+| `support-entry` (no parameters) | Confirms that this conversation is a registered support contact of Ukulele Master. It reads nothing from the app. | Once in every run, before answering. |
+
+How to work a case:
+
+1. Run `support-entry`. If it does not answer 200, pass the case on.
+2. If this file answers the question (FAQ or Known issues), reply with that answer in your own short
+   words: lane `support`, outcome `resolved`, `verified: true`. The check in step 1 is the only
+   verification there is; it proves who is asking, not that anything in the app was looked at.
+3. If this file does not answer it, or a hard rule says to pass it on, the outcome is `escalated`.
+   Say what you understood; do not guess.
+
+How to confirm a fix: ask the person to try again and say what they see on the screen.
 
 ## Known issues
 
