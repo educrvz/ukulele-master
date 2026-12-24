@@ -69,6 +69,7 @@ for key, s in selected.items():
 # The phoneme indices depend on the Faber model and the punctuation above.
 fs = 22050
 skip = {
+    "borboletinha3": [7],
     "sapo7": [7],
     "marcha1": [19],
     "marcha2": [9],

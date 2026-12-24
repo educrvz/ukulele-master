@@ -20,8 +20,8 @@ Dated claims: verify against `PROGRESS.md`, the Notion task and the operator vie
 | Item | Stands | Waits on |
 |---|---|---|
 | First real family use | cards printed; delivery at Christmas | Fê's and Deia's families |
-| Sung voice in the six cantigas | removed 22 Dec; ElevenLabs voice-changer tool written, never run | Edu: a limited ElevenLabs key; ear check before any release |
-| Other one-finger course songs (about 27 more sheets) as modules with sung audio | not started; sheets are PDFs inside the Drive archive; each needs a syllable-by-syllable score | Edu: key; scope and order |
+| Sung voice in the six cantigas | removed from the app 22 Dec; on 24 Dec all six were sung again in "Voz A", rhythm-locked, both tempos, in `~/Music/Ukulele Master/Vozes 2026-12-24/` (not in the app). Method and measurements: `docs/cantigas.md` | Edu: listen, pick the voice and the octave for two songs; then a small release |
+| Other one-finger course songs (about 27 more sheets) as modules with sung audio | not started; sheets are PDFs inside the Drive archive; each needs a syllable-by-syllable score | Edu: which songs first; next session |
 | Support by WhatsApp (bot → leader → Edu) | `docs/SUPPORT.md` and this pack drafted; not connected to `dccrvz/support-agent`; no family phone registered | Edu: yes to connect, and which family phones |
 | Leader channel and Notion leader page | not created; "ukulele" is not yet a value of the Task Database "Leader" field | Edu: yes to create |
 | Practice events to Notion (uke-6) | `/api/log` answers 503 | Edu: `NOTION_LOG_TOKEN` |

@@ -234,7 +234,7 @@ def main() -> None:
     p.add_argument("--source-dir", help="Output directory printed by tools/cantigas/build.py --wav.")
     p.add_argument("--out-dir", default=str(DEFAULT_OUT), help="Target audio root (default: repo audio/).")
     p.add_argument("--max-credits", type=int, default=7500, help="Safety cap in estimated credits.")
-    p.add_argument("--pitch-shift", type=int, default=12, help="Semitone shift in singing mode (default 12 for female alto).")
+    p.add_argument("--pitch-shift", type=int, default=0, help="Extra semitone shift. Leave 0: the model already moves a low source up an octave into the target voice's range (measured 2026-12-24); 12 lands an octave too high.")
     p.add_argument("--both-tempos", action="store_true", help="Call STS for both slow and full tempos instead of atempo stretch.")
     args = p.parse_args()
 
