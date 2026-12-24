@@ -1,5 +1,10 @@
 # Ukulele Master — decisions log (append-only, newest first)
 
+- **2026-12-24 · Edu (afternoon):** the voice-changer voices are rejected ("fake"); keep the earlier voice and fix
+  its rhythm; no versions an octave higher. Build the other "1 dedo" songs on file. Yes to connecting the support
+  bot, with a short list of allowed WhatsApp numbers (numbers still to come).
+- **2026-12-24 · Edu:** one more gift, for Cecilia: lessons only in Portuguese, no English letters for the notes, a
+  digital card for her mom (not printed).
 - **2026-12-24 · Edu:** the family picker must only ever show one family's four people. A view
   across families is for Edu alone, in the administration (the Mac operator view).
 - **2026-12-24 · Edu:** the ukulele joins the support chain: WhatsApp support bot with an FAQ first,

@@ -5,7 +5,7 @@ Dated claims: verify against `PROGRESS.md`, the Notion task and the operator vie
 
 ## Now
 
-- **Live:** https://ukulele-master-two.vercel.app/ at commit `141ace4` plus docs. Freeze on 24–25 Dec:
+- **Live:** https://ukulele-master-two.vercel.app/ (`main`). Four families: the three Christmas ones and Cecilia's (added 24 Dec, outside the seed code). Freeze on 24–25 Dec:
   blockers only.
 - **Christmas gift flow, checked 24 Dec (headless, sandbox card):** scan → sticker guide (4 steps) →
   "Quem vai tocar?" with the right four people → every learner reaches a first lesson, for both
@@ -20,9 +20,10 @@ Dated claims: verify against `PROGRESS.md`, the Notion task and the operator vie
 | Item | Stands | Waits on |
 |---|---|---|
 | First real family use | cards printed; delivery at Christmas | Fê's and Deia's families |
-| Sung voice in the six cantigas | removed from the app 22 Dec; on 24 Dec all six were sung again in "Voz A", rhythm-locked, both tempos, in `~/Music/Ukulele Master/Vozes 2026-12-24/` (not in the app). Method and measurements: `docs/cantigas.md` | Edu: listen, pick the voice and the octave for two songs; then a small release |
-| Other one-finger course songs (about 27 more sheets) as modules with sung audio | not started; sheets are PDFs inside the Drive archive; each needs a syllable-by-syllable score | Edu: which songs first; next session |
-| Support by WhatsApp (bot → leader → Edu) | `docs/SUPPORT.md` and this pack drafted; not connected to `dccrvz/support-agent`; no family phone registered | Edu: yes to connect, and which family phones |
+| Sung voice in the six cantigas | Edu rejected the voice-changer set. Four songs' earlier takes are re-timed to the score (`voz-antiga no ritmo/` in Music, not in the app); Samba Lelê and O Sapo Não Lava o Pé need fresh takes. `docs/cantigas.md` | Edu: listen to the re-timed takes |
+| Other one-finger songs on file | scores being written on local branch `songs/one-finger-pack` (not pushed); audio after the voice approach is confirmed | Edu: ear check first |
+| Cecilia's gift (4th family, Portuguese only) | family live on production; card and link on Edu's Desktop | Edu: send it; confirm her age; say whether a painted portrait may be made from her photos |
+| Support by WhatsApp (bot → leader → Edu) | Edu said yes on 24 Dec. Connection being prepared as a pull request in `dccrvz/support-agent`; no family phone registered yet | Edu: the phone numbers to allow |
 | Leader channel and Notion leader page | not created; "ukulele" is not yet a value of the Task Database "Leader" field | Edu: yes to create |
 | Practice events to Notion (uke-6) | `/api/log` answers 503 | Edu: `NOTION_LOG_TOKEN` |
 | Microphone thresholds on a real ukulele (uke-1) | one possible miss, not located | Edu: next practice |

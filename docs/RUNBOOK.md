@@ -32,6 +32,16 @@ Saved progress belongs to the web address it was made on. Version 3 archives pri
 - Event log: `js/log.js` keeps each learner's last 200 events on the device (`uke-log-<id>`, also in the Diary backup) and sends them to `/api/log`, which writes rows to the Notion database [Ukulele Master — app events](https://app.notion.com/p/437eeae1044a8178990ff526b3c33c9d). Needs Vercel production env `NOTION_LOG_TOKEN` + `NOTION_LOG_DB`; without them the route returns 503 and devices keep events queued. Local runs (127.0.0.1) and `?nolog=1` never send.
 - `.vercel/` (local link file) is git-ignored. Re-link a fresh clone with `vercel link --yes --project ukulele-master --scope educrvzs-projects`.
 
+## Adding a gift family that is not in the seeds
+
+For one more person or house after the Christmas cards (first use: 2026-12-24). Nothing about them goes into Git.
+
+1. Write `local-cards/family-ID.json` (git-ignored): id, name, joinCode, defaultLang, learners with id, name, role, age, mode, avatarUrl, emoji and a starting `state` (copy the shape from `seedState` in `lib/db.js`). Add `"ptOnly": true` to a learner's state for Portuguese only with no letter note names (`js/solfege.js`).
+2. Add `avatars/ID.svg` for each learner (this file is public; a drawing, never a photo).
+3. `vercel env run -e production -- node tools/add-family.cjs local-cards/family-ID.json local-cards/ID-join-token.txt` (same Node and Vercel CLI as the family view). It creates the family with a random invite token and writes the token only to that file. Safe to run twice.
+4. `python3 tools/build-gift-card.py local-cards/family-ID.json local-cards/ID-join-token.txt local-cards/ref-photos/ID` builds `local-cards/cartao-ID.png` and `local-cards/ID-link.txt`. Send the picture and paste the link next to it: a QR on the same phone cannot be scanned.
+5. To take a family away again, delete its row from `families` (learners and sessions go with it).
+
 ## Family support on the operator Mac
 
 The Desktop launcher Ukulele — Famílias runs `vercel env run -e production -- node tools/family-desk.cjs` from this checkout (Node 24, authenticated Vercel CLI). Add `--check` after the filename for a read-only health check without opening a window. No new credential is created. The CLI passes the existing project's environment to this local process. Do not point it at untrusted code. The launcher uses the installed nvm Node and cached Vercel CLI. Refresh those paths after upgrades.

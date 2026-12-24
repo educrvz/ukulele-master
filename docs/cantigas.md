@@ -30,7 +30,17 @@ Listen with Edu for Brazilian pronunciation, regional melody, changes in vocal t
 
 In 6.1.1 the existing Style A vocals for Sapo Cururu and Pombinha Branca were rephrased locally at both tempos. Pitch adjustment follows the score while retaining pitch movement within each syllable. Pombinha keeps its spoken ending. Check the four-line neck view and the chord labels above each strummed syllable during playback and microphone practice.
 
-## Sung guides again · Voice A through the voice changer (24 Dec 2026, local only)
+## The earlier takes, put into the score's rhythm (24 Dec 2026, local only) — current approach
+
+Edu listened to the voice-changer set below and rejected it: fake-sounding, and worse an octave up. He prefers the earlier Style A takes, which are off rhythm. So the earlier takes are kept and only their timing is moved. Nothing is generated.
+
+- **Why they were off:** the takes were fitted to the score of 19 Dec, and the scores were corrected on 22 Dec. Measured against today's score, single syllables sit up to 0.4 s early or late; the typical attack misses its beat by 55–125 ms.
+- **Tool:** `tools/cantigas/align_voice.py SONG BPM reference.wav take.mp3 out.mp3 key-file`. It asks ElevenLabs forced alignment (free; lyrics plus audio in, a time for every letter out) where each syllable starts in the take, snaps that to the nearest audible attack, and re-times the take one syllable at a time with WSOLA (pitch and timbre unchanged, 44.1 kHz). Calibration on these takes: the attack sits about 20 ms from the syllable's first letter; the first vowel's mark comes 45–75 ms after the attack, and anchoring on it made the result worse than the original. Needs `librosa` and `pytsmod` in the cantigas environment.
+- **Takes used:** `git show 8251cd8^:audio/SONG/guide-BPM.mp3`. Old → new tempo: Borboletinha 90/120 → 90/120, Sapo Cururu 68/80 → 76/92, Marcha Soldado 88/116 → 92/120, Pombinha Branca 90/108 → 90/112.
+- **Result** (`~/Music/Ukulele Master/Vozes 2026-12-24/voz-antiga no ritmo/`, plus `com clique/` with a metronome): typical attack-to-beat miss fell from 55–125 ms to 20–35 ms on all eight tracks. Most syllables are sped up or slowed by a factor between 0.6 and 1.7, a few up to 2.4; whether that is audible is for Edu's ear, **nobody has listened yet**.
+- **Not covered:** Samba Lelê (the earlier take has a different structure, 107 s against 63 s) and O Sapo Não Lava o Pé (never had a Style A take). They and any new song need a fresh sung take in that style first (Eleven Music, as on 19 Dec; that method is not scripted in this repo), then this tool.
+
+## Rejected by Edu · Voice A through the voice changer (24 Dec 2026, local only)
 
 Edu asked for the sung voice back, in the correct rhythm, in the voice used before. Nothing here is in the app yet: the files are in `~/Music/Ukulele Master/Vozes 2026-12-24/` and wait for his ear.
 
