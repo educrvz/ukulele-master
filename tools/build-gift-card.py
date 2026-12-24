@@ -37,6 +37,7 @@ legend = ''.join(
     f'<li><i style="background:{st["hex"]}">{st["n"]}</i><b>{html.escape(st["pt"])}</b> corda {html.escape(pt_only(st["string"]))} · casa {st["f"]}</li>'
     for st in cards.STICKER_SPOTS)
 small = ''.join(f'<img src="{data_uri(p)}" alt="">' for p in photos[1:4])
+avatar = (ROOT / kid['avatarUrl']).read_text(encoding='utf-8')  # the one drawn picture; photos are not used on the card
 name = html.escape(kid['name'])
 song = html.escape(kid['state']['goal']['title'])
 
@@ -47,7 +48,7 @@ doc = f'''<!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
 h1{{font:800 92px/1.02 Georgia,"Times New Roman",serif;margin:26px 0 10px;color:#3b1730}} h1 span{{color:#d6468f}}
 .lead{{font-size:38px;line-height:1.3;margin:0 0 30px;max-width:900px}}
 .photos{{display:flex;align-items:center;gap:26px;margin:6px 0 36px}}
-.photos .big{{width:400px;height:400px;border-radius:50%;object-fit:cover;border:12px solid #fff;box-shadow:0 0 0 6px #d6468f}}
+.photos .big{{width:420px;height:420px;flex:none}} .photos .big svg{{width:100%;height:100%;display:block}}
 .photos .col{{display:flex;flex-direction:column;gap:18px}} .photos .col img{{width:170px;height:170px;border-radius:50%;object-fit:cover;border:8px solid #fff;box-shadow:0 0 0 4px #f4a9cc}}
 .photos .say{{flex:1;font:700 44px/1.2 Georgia,serif;color:#3b1730}} .photos .say small{{display:block;font:500 30px/1.3 -apple-system,sans-serif;color:#5b4a55;margin-top:14px}}
 .step{{background:#fff;border-radius:36px;padding:34px 38px;margin:0 0 26px;display:flex;gap:28px;align-items:flex-start;box-shadow:0 6px 0 #f1d9e6}}
@@ -63,7 +64,7 @@ li i{{display:inline-block;width:44px;height:44px;border-radius:50%;color:#fff;f
 <span class="badge">🎄 Natal 2026 · Ukulele Master</span>
 <h1>Feliz Natal,<br><span>{name}!</span></h1>
 <p class="lead">Este ukulele é seu. E ele vem com um aplicativo só para você aprender a tocar a sua primeira música.</p>
-<div class="photos"><img class="big" src="{data_uri(photos[0])}" alt=""><div class="col">{small[:0]}{''.join(f'<img src="{data_uri(p)}" alt="">' for p in photos[1:3])}</div>
+<div class="photos"><div class="big">{avatar}</div>
 <div class="say">Sua música:<br>{song} 🦋<small>Com um dedo só.<br>5 minutinhos por dia.</small></div></div>
 <div class="step"><div class="n">1</div><div class="body"><h2>Abra o aplicativo</h2><p>Toque no link que veio junto com este cartão. Em outro celular, aponte a câmera para o quadrado ao lado. Não precisa de senha nem de loja de aplicativos.</p></div><div class="qr">{cards.qr_svg(url, 220)}</div></div>
 <div class="step"><div class="n">2</div><div class="body"><h2>Um adulto cola 4 adesivos</h2><p>Bolinhas coloridas pequenas (ou pedacinhos de fita). Segure o ukulele como quem vai tocar e olhe o braço de cima. O aplicativo mostra um por um.</p>{neck}<ul>{legend}</ul></div></div>
