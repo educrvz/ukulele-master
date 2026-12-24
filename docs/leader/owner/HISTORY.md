@@ -1,5 +1,7 @@
 # Ukulele Master — decisions log (append-only, newest first)
 
+- **2026-12-24 · Edu (evening):** the ukulele is not related to 4CS in any way; keep it separate. It does not join
+  the shared client support service. support-agent PR 32 is a draft on hold.
 - **2026-12-24 · Edu (afternoon):** the voice-changer voices are rejected ("fake"); keep the earlier voice and fix
   its rhythm; no versions an octave higher. Build the other "1 dedo" songs on file. Yes to connecting the support
   bot, with a short list of allowed WhatsApp numbers (numbers still to come).
