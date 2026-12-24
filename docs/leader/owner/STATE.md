@@ -22,7 +22,7 @@ Dated claims: verify against `PROGRESS.md`, the Notion task and the operator vie
 | First real family use | cards printed; delivery at Christmas | Fê's and Deia's families |
 | Sung voice in the six cantigas | Closed by Edu on 24 Dec: no sung voice in the app. Audio archived outside the repo, scripts in `archive/voices/` | nobody; Edu to revoke the ElevenLabs key |
 | Other one-finger songs on file | local branch `songs/one-finger-pack` (not pushed): five public-domain songs scored and wired as garden paths without audio, three rights-uncertain ones scored outside Git, five not built; 13 uncertain spots listed in that branch's `docs/cantigas.md` | Edu: ear check of the voice approach, then of the uncertain lines |
-| Cecilia's gift (4th family, Portuguese only) | family live; card wording fixed. Six new portrait options (ChatGPT and Gemini image models) on Edu's Desktop; none chosen, card still has the earlier portrait | Edu: pick a number; then send card and link |
+| Cecilia's gift (4th family, Portuguese only) | family live; portrait chosen by Edu (24 Dec) and in the app; card with it on Edu's Desktop | Edu: send card and link to her mother; confirm her age (6 assumed) |
 | Support by WhatsApp for the families | Live (support-agent `b9e2743`): six relatives' adults and Edu whitelisted in the ukulele's own list, plus Edu's test phone. The bot has no app access, so it cannot answer about anyone's account. No real message sent through yet | Edu: one test message |
 | Leader channel and Notion leader page | not created; "ukulele" is not yet a value of the Task Database "Leader" field | Edu: yes to create |
 | Practice events to Notion (uke-6) | `/api/log` answers 503 | Edu: `NOTION_LOG_TOKEN` |

@@ -14,6 +14,12 @@
 | uke-10 | Sung voice back in the cantigas + modules and sung audio for the other one-finger course songs (local only, no release) | in progress | 2026-12-24 | `docs/cantigas.md` · `tools/cantigas/align_voice.py` | Edu rejected the voice-changer set (fake-sounding; no higher octaves) and prefers the earlier takes, which are off rhythm. Four songs' earlier takes are now re-timed to today's score at both tempos in `~/Music/Ukulele Master/Vozes 2026-12-24/voz-antiga no ritmo/` (not in the app). Samba Lelê and O Sapo Não Lava o Pé have no usable earlier take. Scores for the other one-finger songs are being written on local branch `songs/one-finger-pack` (worktree, not pushed). | Edu listens to `voz-antiga no ritmo/com clique/`. If good: generate fresh takes in that style for Samba Lelê, Sapo Não Lava o Pé and the new songs, re-time them, then wire the voices into the app. | Sung guides in the earlier voice, on the beat, ear-checked by Edu, for the six songs; scores + audio for the other one-finger songs built locally. | Edu — ear check of the re-timed takes | 2026-12-27 |
 | uke-11 | Cecilia's gift: own family, Portuguese-only lessons without letter note names, digital card | deployed | 2026-12-24 | `js/solfege.js` · `tools/add-family.cjs` · `tools/build-gift-card.py` · `tests/pt-only.py` | Family `cecilia` exists on production (one learner, one finger, Borboletinha, `ptOnly`). Card and invite link are on Edu's Desktop and in git-ignored `local-cards/`. Age 6, no other players and the song are assumptions; her in-app picture is a painted portrait made like the others (spider suit). | Edu sends the card picture and pastes the link to her mom. | Her mom opens the link, sticks the stickers, Cecilia reaches the first Borboletinha lesson; the private view shows the family signed in. | Edu — send the card; confirm age | 2026-12-27 |
 
+## 2026-12-24 — Cecilia's portrait chosen by Edu (Claude Code)
+
+- **Changed:** Edu picked option 4 (OpenAI GPT Image 2.6) from the six. Packed into `avatars/cecilia.svg` with `tools/pack-avatar.py`; card rebuilt with it and copied to the Desktop. Invite link unchanged.
+- **Checks:** `pt-only` (66) and `smoke` pass locally; her real link re-checked on production after the deploy.
+- **Next:** Edu sends the card and the link to her mother. Her age (6) is still an assumption.
+
 ## 2026-12-24 — Sung voice closed and archived (Claude Code)
 
 - **Why:** Edu: "We're done. I don't want any lyrics with voices." Archive everything generated; nothing of it in production.
