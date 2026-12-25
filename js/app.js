@@ -1449,8 +1449,9 @@
       }, 2000);
       return;
     }
-    // The clock starts at the first tap of a visit, not when the app was left open.
-    if (S.sessionMin && !sessionStart && !S.sessionDone && !$('#session-end')) {
+    // The clock starts at the first tap of a visit, not when the app was left open. Only a stop from today
+    // keeps it off: a stop left over from an earlier day must not switch the limit off.
+    if (S.sessionMin && !sessionStart && S.sessionDone !== today() && !$('#session-end')) {
       sessionStart = Date.now();
       if (window.UkeLog) UkeLog.log('session', { action: 'start', minutes: S.sessionMin });
       sessionTimer = setInterval(() => {
