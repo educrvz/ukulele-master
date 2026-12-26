@@ -4,6 +4,7 @@
    so the app works offline even if it was opened only once. */
 const CACHE = 'uke-master-shell-v17';
 const SHELL = [
+  'js/solfege.js',
   'js/cantigas.js',
   ...['sapo', 'sapo-pe', 'pombinha', 'marcha', 'samba'].map((id) => 'art/' + id + '.webp'),
   'js/borboletinha.js',

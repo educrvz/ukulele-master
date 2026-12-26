@@ -262,6 +262,23 @@ function makeMockSql(seedSecret) {
   assert.strictEqual(await dbMod.resetSandbox(recSql, secret, 'fe'), 'Família Fê (teste)');
   assert.deepStrictEqual(ran.filter((x) => /INSERT INTO learners/.test(x.q)).map((x) => x.vals[1]), ['fe', 'max', 'elena', 'mathias']);
 
+  // A cold start after a reset must not add the sandbox's own seed people back next to the borrowed roster.
+  const seedRun = async (sandboxHasPeople) => {
+    const got = [];
+    const sql = async (strings, ...vals) => {
+      const q = strings.join('?');
+      if (/SELECT 1 FROM learners/.test(q)) return sandboxHasPeople ? [{ '?column?': 1 }] : [];
+      if (/INSERT INTO learners/.test(q)) got.push(vals[0] + '/' + vals[1]);
+      return [];
+    };
+    await dbMod.ensureSeedFamilies(sql, secret);
+    return got;
+  };
+  const afterReset = await seedRun(true);
+  assert.ok(!afterReset.some((x) => x.startsWith('test/')), 'sandbox roster left alone once it has people');
+  assert.ok(afterReset.includes('fe/elena') && afterReset.includes('deia/julia'), 'real families still seeded');
+  assert.ok((await seedRun(false)).includes('test/edu'), 'empty sandbox still gets its seed roster');
+
   // Unauth sync denied
   r = mockRes();
   await syncHandler({ method: 'GET', url: '/api/sync', headers: {} }, r, { ensureReady });

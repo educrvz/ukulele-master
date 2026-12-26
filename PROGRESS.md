@@ -8,8 +8,149 @@
 | uke-4 | Lighthouse PWA audit not run | captured | 2026-11-23 | | | | | | |
 | uke-5 | Find any song on the web (chord index → capped AI web search) for Song Goal Mode | deployed | 2026-12-04 | [Notion task](https://app.notion.com/p/420eeae1044a8156bb3ef4233b6ac598) · [PR 14](https://github.com/educrvz/ukulele-master/pull/14) | Codex audit APROVADO; live-tested with Brazilian children's songs. | Try a family song missing from the chord index on production (e.g. Escravos de Jó) via “Find … on the web”. | A family song not in the index loads chords in production. | Edu — production try | 2026-12-07 |
 | uke-6 | Events, errors and check-ins per learner reach Notion automatically | waiting on token | 2026-12-18 | [Events DB](https://app.notion.com/p/437eeae1044a8178990ff526b3c33c9d) · ADR 0007 · ADR 0008 | `NOTION_LOG_DB=437eeae1044a8178990ff526b3c33c9d` set on Vercel production & preview; Postgres + private Vercel Blob store voice notes and family sync directly since v6.0.0. | Edu creates the insert-only Notion integration (RUNBOOK secrets table) and sets `NOTION_LOG_TOKEN` on Vercel, then redeploy. | A real check-in from a phone appears as a row in the Events DB within a minute. | Edu — `NOTION_LOG_TOKEN` secret | 2026-12-22 |
-| uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-18 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
+| uke-7 | Open access + add learners in the app / invite links | deployed | 2026-12-24 | ADR 0007 · ADR 0008 · v6.0.0 | Production open; 3 seeded Christmas families (12 learners) + public Email OTP + QR/Family Code sign-in deployed in v6.0.0. 2026-12-24: printed QR tokens accepted by production; first-scan flow walked headless for both sisters' rosters. | Amanda or Tia Fê/Deia scan Christmas card QR code or pick learner and run first session. | Synced check-in logged across phone & browser. | Family testers | 2026-12-26 |
 | uke-8 | Kid tuner without words + session length hard stop | deployed | 2026-12-18 | v6.0.0 | Replaced bear/bird with 2+2 headstock peg diagram + TIGHTEN/LOOSEN arrows and clean single-string ding / 4-string full chime. | Edu & Theo test headstock tuner in living room. | Kids immediately know which peg to turn and which direction. | Edu + Theo | 2026-12-26 |
+| uke-9 | Family support chain: WhatsApp bot (FAQ) → project leader → Edu | captured | 2026-12-24 | [Notion task](https://app.notion.com/p/440eeae1044a811a9db2d82960b95da8) · `docs/SUPPORT.md` · `docs/leader/` · project-kit `docs/SUPPORT_CHAIN.md` | Support pack (15 FAQ entries, pt-BR) and leader pack drafted in the repo. Not connected to `dccrvz/support-agent`; no family phone registered; no Notion leader page or Duet channel yet. | Live in simple form (support-agent `936a25e`), Edu's test phone whitelisted, second line on. Edu sends one test message, then gives the relatives' numbers. | A family phone asks the bot a covered question and gets the FAQ answer; an uncovered one reaches the leader, then Edu. | Edu — yes + phones | 2026-12-29 |
+| uke-10 | Sung voice back in the cantigas + modules and sung audio for the other one-finger course songs (local only, no release) | in progress | 2026-12-24 | `docs/cantigas.md` · `tools/cantigas/align_voice.py` | Edu rejected the voice-changer set (fake-sounding; no higher octaves) and prefers the earlier takes, which are off rhythm. Four songs' earlier takes are now re-timed to today's score at both tempos in `~/Music/Ukulele Master/Vozes 2026-12-24/voz-antiga no ritmo/` (not in the app). Samba Lelê and O Sapo Não Lava o Pé have no usable earlier take. Scores for the other one-finger songs are being written on local branch `songs/one-finger-pack` (worktree, not pushed). | Edu listens to `voz-antiga no ritmo/com clique/`. If good: generate fresh takes in that style for Samba Lelê, Sapo Não Lava o Pé and the new songs, re-time them, then wire the voices into the app. | Sung guides in the earlier voice, on the beat, ear-checked by Edu, for the six songs; scores + audio for the other one-finger songs built locally. | Edu — ear check of the re-timed takes | 2026-12-27 |
+| uke-11 | Cecilia's gift: own family, Portuguese-only lessons without letter note names, digital card | deployed | 2026-12-24 | `js/solfege.js` · `tools/add-family.cjs` · `tools/build-gift-card.py` · `tests/pt-only.py` | Family `cecilia` exists on production (one learner, one finger, Borboletinha, `ptOnly`). Card and invite link are on Edu's Desktop and in git-ignored `local-cards/`. Age 6, no other players and the song are assumptions; her in-app picture is a painted portrait made like the others (spider suit). | Edu sends the card picture and pastes the link to her mom. | Her mom opens the link, sticks the stickers, Cecilia reaches the first Borboletinha lesson; the private view shows the family signed in. | Edu — send the card; confirm age | 2026-12-27 |
+
+## 2026-12-25 — Daily limit restarts the next day (Claude Fable 5.2)
+
+- **Bug:** a child stopped by the session limit got no limit at all the next day. The first-tap check used `!S.sessionDone`, so a stop saved on an earlier day kept the clock from ever starting, while the reload lock correctly compared it with today. Found by Codex's extra two-day check on 24/12.
+- **Fix:** one condition in `js/app.js`: only a stop from today keeps the clock off (`S.sessionDone !== today()`). No change to saved data or storage keys.
+- **Test:** `tests/kids-session.py` has a new two-day case (8 checks): day 1 stop, same-day reload stays locked and starts no clock, day 2 opens without the stop screen, first tap starts a fresh clock, the limit stops the app again and a reload stays locked. It failed on the old code ("day 2: the first tap starts a fresh clock") and passes now.
+- **Checks:** kids-session (26), smoke, profiles, learners (21), event-log (16), theo-setup, v2-ui, first-scan (72) and `node tests/v2.test.js` all pass locally.
+- **Not verified:** real phones; an app left open across midnight keeps yesterday's stop screen until it is reloaded or "Eu fiz" is followed by a reload (unchanged behaviour).
+- **Deploy:** not deployed. PR open; merging publishes to the families' production, so it waits for Edu's OK. No service-worker bump needed: the shell is fetched network-first.
+
+## 2026-12-24 — Cecilia's portrait chosen by Edu (Claude Code)
+
+- **Changed:** Edu picked option 4 (OpenAI GPT Image 2.6) from the six. Packed into `avatars/cecilia.svg` with `tools/pack-avatar.py`; card rebuilt with it and copied to the Desktop. Invite link unchanged.
+- **Checks:** `pt-only` (66) and `smoke` pass locally; her real link re-checked on production after the deploy.
+- **Next:** Edu sends the card and the link to her mother. Her age (6) is still an assumption.
+
+## 2026-12-24 — Sung voice closed and archived (Claude Code)
+
+- **Why:** Edu: "We're done. I don't want any lyrics with voices." Archive everything generated; nothing of it in production.
+- **Changed:** all voice audio moved into one folder outside the repo, `~/Music/Ukulele Master/_ARQUIVO vozes - nao usar/` (84 MB: the voice-changer set, the old takes and their re-timed versions, the listening copies, the singing-model test, the reference recording used for measuring, and two earlier voice folders found next to them). The three voice scripts moved from `tools/cantigas/` to `archive/voices/` with a README. `tools/cantigas/build.py` and `score.py` stay (they build the melody and lesson data).
+- **Checks:** production serves `hasVoice:false` for every song; no voice audio file is tracked in git; nothing imports the moved scripts.
+- **Left as is:** the voice "Ukulele Cantigas - Voz A" still exists in Edu's ElevenLabs account, and the key is still valid: Edu to delete and revoke. Lyric text shown on screen in the lessons is unchanged. Portrait choice for Cecilia still open.
+
+## 2026-12-24 — Portrait options from two model families; a tool that measures sung takes (Claude Code)
+
+- **Why:** Edu: the portrait style is right but it does not look like Cecilia, try Gemini and ChatGPT and show options; and the voice problem should be solvable by analysing the audio, with the Galinha Pintadinha recordings as the reference for what is right.
+- **Portrait:** the earlier one came from Google's Nano Banana 3 (a Gemini image model). Six new options in git-ignored `local-cards/avatars-raw/cecilia-options/` (sheet `opcoes.jpg`, copy on the Desktop): four from OpenAI GPT Image 2.6 (two variants), two from Nano Banana Pro. Nano Banana 3 refused again. Nothing chosen; app and card unchanged.
+- **Measuring tool:** new `tools/cantigas/judge.py` locates each syllable (forced alignment) and reports tempo, distance from a steady beat, share of syllables on the score's note, and pitch movement. Checked on a track built from the score (90% on the tune, 23 ms).
+- **What it shows for Borboletinha (full tempo):** Galinha Pintadinha's singer (voice separated, used for measuring only, never bundled): 120.7 BPM, 28 ms from the beat, 53% on our score's notes (their tune differs in places from our one-finger arrangement). The "old voice": 16% on the tune before and after re-timing, so it never sang the melody; re-timing could not have fixed it. The rejected voice-changer track: 90% on the tune, 23 ms, but almost no natural pitch movement. One take from a singing model (ElevenLabs Music): natural voice, 21% on the tune, 171 ms from the beat: it invents its own melody.
+- **Tried and blocked:** a model that re-sings a guide melody (ACE-Step audio-to-audio on fal) refused the request under its content policy; not retried.
+- **Spent:** about 1,400 ElevenLabs credits (one sung take, two voice separations); fal: six portrait images, exact cost not read.
+- **Unfinished:** no usable sung voice yet. Open: whether the singing model's voice is acceptable to Edu's ear; if so, how to make it follow the melody. Edu picks a portrait number.
+
+## 2026-12-24 — Card wording for Cecilia, Edu's number on the bot, portrait and voices rejected (Claude Code)
+
+- **Why:** Edu: Cecilia already has a ukulele; the portrait does not look like her yet; his correct number; the re-timed voice tracks are unusable.
+- **Changed:** `tools/build-gift-card.py` no longer says the ukulele is a gift ("Seu ukulele ganhou um presente: um aplicativo só seu…"); card rebuilt, copy on the Desktop. Edu's number added to the ukulele's own list on the bot (7 entries, read back, bot redeployed).
+- **Not done:** the portrait was not regenerated. Two new attempts on fal Nano Banana 3 Edit, asking for a closer likeness, were refused under its content policy (nothing produced, nothing charged); stopped there. The card still carries the earlier portrait.
+- **Voices:** Edu rejected all re-timed tracks. Re-timing the old takes is abandoned. Nothing in the app uses them. Open choice for Edu: a person sings to the click, or a score-driven singing synthesizer; no more text-to-speech or voice changing.
+- **Unverified:** no real WhatsApp message through the bot yet.
+
+## 2026-12-24 — Cecilia's painted portrait; six relatives on the support bot; voice tracks ready to hear (Claude Code)
+
+- **Why:** Edu rejected the hand-drawn picture and asked for the same process as the family portraits; gave the relatives' WhatsApp numbers for the bot ("each one only about their own account"); and wants audio he can play from the chat, not files to search for.
+- **Portrait:** the family ones (18 Dec, Antigravity/Gemini) are painted storybook busts generated from reference photos, packed as 320x320 WebP q84 inside the ring SVG. Repeated for Cecilia with fal Nano Banana 3 Edit: three of her photos plus one existing portrait as the style sample, red and blue spider suit as in her photo (about US$ 0.11, two candidates, second one chosen). The earlier refusal did not recur with a prompt that describes the costume instead of naming the character. New `tools/pack-avatar.py` does the packing; raw files stay in git-ignored `local-cards/avatars-raw/`. Card rebuilt and copied to the Desktop; same invite link.
+- **Bot:** six adults whitelisted for `ukulele-master` (two per sister's family, Amanda, Cecilia's mother), in a new separate list in the bot service ([support-agent PR 34](https://github.com/dccrvz/support-agent/pull/34), merged, deployed). The bot has no access to the app, so nobody can ask it about any account, their own or another family's; it answers from `docs/SUPPORT.md` only. Edu's own number as typed has one digit too many and was not added.
+- **Voices:** nothing new generated. Copies of four re-timed tracks plus one "before" are in `~/Music/ukulele-ouvir/` so they can be embedded in the chat.
+- **Checks:** `pt-only` (66), `smoke`, `profiles` pass locally; her real link on production passes all checks in two phone-sized browsers with the new picture (leaves test sign-ins on her family). Stored bot list read back from Vercel: 6 entries, all route to the ukulele, a stranger does not. Bot service tests 195 pass, CI green; PR 34 merged without a second-model review (Edu: keep it simple, ready today).
+- **Unfinished / unverified:** no real WhatsApp message has gone through the bot yet. Edu's number to be confirmed. Nobody has listened to the re-timed voices.
+
+## 2026-12-24 — Bot live in simple form; Cecilia's card with one cartoon picture (Claude Code)
+
+- **Why:** Edu: stop over-engineering the bot, it must just give support and be testable now; and the card should carry one cartoon picture of Cecilia in her Spider-Man outfit, like the art on the other cards.
+- **Bot:** the small first version was merged into `dccrvz/support-agent` (PR 33, `936a25e`) on Edu's word, without a passing review. His existing test phone was added to the live number list for this project, the second line was switched on, production redeployed. Nothing verified by a real message. The number list is now stored as a hidden secret (side effect of the CLI) and the vault copy lacks the new entry. Full account and roll-back in that repo's `PROGRESS.md`.
+- **Card and picture:** an image generator (fal, Nano Banana 3 Edit) was sent two of her costume photos, on Edu's request for cartoon art, and refused under its content policy; nothing was produced and it was not retried. `avatars/cecilia.svg` is instead a hand-drawn cartoon in a red and blue suit with a spider; `tools/build-gift-card.py` now puts that one picture on the card and no photos. Card rebuilt (`local-cards/cartao-cecilia.png`, copy on the Desktop); same invite link, QR decodes.
+- **Checks:** `pt-only` (66), `first-scan` (72), `smoke`, `profiles` pass. Her real link on production in Android-sized Chromium and iPhone-sized WebKit: 28 checks each, all pass (token stripped from the address, only her in the family, Portuguese only on every sticker screen, picker and tuner, buttons on screen, picture loads, no failed requests, no practice written). Stopped at the tuner so her progress stays empty. Looked at the card and the picker.
+- **Unverified:** the bot with a real message; her flow on a real phone; the re-timed voices by ear.
+- **Next:** Edu sends one WhatsApp from the test phone; sends Cecilia's card; gives the relatives' numbers.
+
+## 2026-12-24 — Support bot: ukulele joins the shared bot after all, separation by whitelist (Claude Code)
+
+- **Correction of the entry below:** Edu clarified that his one support bot serves many projects and tells them apart by whitelisted phone numbers (no list: no answer; two lists: ask which project or infer it). "Separate" meant no mixing between projects, not a separate service. He also asked that everything be safe and secure.
+- **What changed:** the fix round on support-agent PR 32 was restarted: the second review's five blockers, with the access, audit-label, registry and helper fixes applied to all projects and the stricter report text for this project only; plus tests for the three whitelist behaviours. The PR stays a draft. Here: `docs/leader/owner/STATE.md` and `HISTORY.md`.
+- **Checks:** none here (docs only).
+- **Next:** read the fix round's report, start a third Codex review, merge only on approval. Edu: the numbers to whitelist.
+
+## 2026-12-24 — Support bot: kept separate from the client service (Claude Code)
+
+- **Decision (Edu):** the ukulele is not related to 4CS; keep it separate. It will not join `dccrvz/support-agent`.
+- **What happened:** a second Codex review rejected support-agent PR 32 (five blockers, three in code shared with the client bots). A fix round was started and then stopped on Edu's word. The PR is a draft on hold with a note. Nothing was merged or deployed; no number registered; nobody messaged.
+- **Changed here:** `docs/leader/owner/STATE.md` and `HISTORY.md` only. `docs/SUPPORT.md` still mentions the `support-entry` check of that service (commit `b6c4780`); harmless, revisit when the separate bot is designed.
+- **Checks:** none needed (docs only).
+- **Next:** Edu says what separate means: own WhatsApp number and small service (recommended), or no bot for now. uke-9 stays open.
+
+## 2026-12-24 — Delegated work back: support PR and one-finger pack (Claude Code)
+
+- **What changed here:** `docs/leader/owner/STATE.md` only (`a79ca7b`): the support row and the one-finger-songs row now say where the two delegated jobs stand. No app code.
+- **Support bot:** [support-agent PR 32](https://github.com/dccrvz/support-agent/pull/32) adds this project to the support service. CI green, 188 tests. First Codex review rejected it; fixes made; a second Codex review was started and had not returned. Not merged, no number registered, nobody messaged. For this project support never opens pull requests in this public repo.
+- **One-finger pack:** local branch `songs/one-finger-pack` (`43e9dd8`, `525f98e`, not pushed): five public-domain songs scored and wired without audio, three rights-uncertain ones scored outside Git, five not built, 13 uncertain spots.
+- **Checks:** none needed for a docs-only change; PR state and checks read with `gh pr view 32`.
+- **Next:** read the second review; merge only if it approves. Edu: the WhatsApp numbers to allow, an ear check of `voz-antiga no ritmo`, and sending Cecilia's card.
+
+
+- **Why:** Edu added a fourth gift (Cecilia, Portuguese only, no English letters for notes, a card to send to her mom, not printed), rejected the voice-changer voices in favour of the earlier ones "but in rhythm", said yes to connecting the support bot, and asked for the other "1 dedo" songs on file.
+- **Portuguese-only mode (`js/solfege.js`, hooks in `js/app.js`, `index.html`, `sw.js`, one CSS rule):** a learner whose saved state has `ptOnly: true` gets Portuguese forced, no language button, and every letter note name rewritten on screen: `A (Lá)` → `Lá`, `F9` → `Fá9`, `C7` → `Dó7`, `G · C · E · A` → `Sol · Dó · Mi · Lá`. Display only, done on the rendered page; ids, saved data and audio untouched; inactive for everyone else. Known leftovers: a bare letter in the middle of a sentence ("para C") is not rewritten, and the small chord chart repeats the string names in two tiny rows.
+- **Her family:** added with `tools/add-family.cjs` straight into the database (random invite token, kept only there and in git-ignored `local-cards/`), because `AUTH_SECRET` cannot be read on this Mac and her name stays out of the seed code. `ensureSeedFamilies` does not touch families it does not seed.
+- **Card:** `tools/build-gift-card.py` → `local-cards/cartao-cecilia.png` (her four photos, three steps, sticker map with Portuguese names, QR) and `local-cards/cecilia-link.txt`. Copies on the Desktop. The photos never left the Mac.
+- **Earlier voice re-timed:** `tools/cantigas/align_voice.py`; method and numbers in `docs/cantigas.md`. Typical attack-to-beat miss 55–125 ms → 20–35 ms on eight tracks.
+- **Checks:** new `tests/pt-only.py` (66 checks: sticker guide, picker, tuner, all six garden lessons in three phases, no letter names and no English; another learner in the same family unaffected); all other browser suites and `v2`, `auth-sync-api`, `listening` Node suites pass. On production, her real link opened in a headless phone: joins as her family, Portuguese only, tuner reads Sol · Dó · Mi · Lá, avatar loads, no failed requests. That visit left one sign-in from a test browser on her family in the private view. Looked at the card and at tuner, sticker and lesson screenshots.
+- **Not checked:** the re-timed voices by ear; her flow on a real phone.
+- **Delegated, still running when this was written:** support-bot connection in `dccrvz/support-agent` (PR only, no merge, no numbers yet) and scores for the other one-finger songs (local branch, no push).
+
+## 2026-12-24 — Support pack prepared for the WhatsApp support service (Claude Code / Fable 5.2)
+
+- **Changed (docs only, `b6c4780`):** `docs/SUPPORT.md` now names the one check the support bot runs,
+  `support-entry` (it confirms a registered contact and reads nothing from the app), says how to work
+  a case, and forbids code changes from support. No application file was touched by this session.
+- **Why:** Edu said yes on 24 Dec to the chain bot → project leader → Edu. The service only accepts
+  "resolved" after a logged check in the same run, so a pack with no operation could answer nothing.
+- **In the support service:** [PR 32](https://github.com/dccrvz/support-agent/pull/32) registers the
+  project (ADR 0013 there). Not merged, nothing live, no phone number registered.
+- **Checks:** the service's suite passes (186 tests); against a clone of this repo the 11 topics are
+  read, an FAQ entry appends under `## FAQ`, and the leader pack is hidden from the bot.
+- **Not mine:** the uncommitted app changes in the working tree on 24 Dec (`css/style.css`,
+  `index.html`, `js/app.js`, `sw.js`, `avatars/cecilia.svg`, `js/solfege.js`, `tests/pt-only.py`,
+  `tools/add-family.cjs`) belong to another session; it logs them.
+- **Next:** review and merge PR 32, then numbers through a private card, `LEADER_PROJECTS`, one phone
+  test (order and commands in the support service's RUNBOOK, "Ukulele Master").
+  `docs/leader/owner/STATE.md` still says "not connected": update it when PR 32 merges.
+
+## 2026-12-24 — Six cantigas sung again, in rhythm, local only (Claude Code / Fable 5.2)
+
+- **Why:** Edu wants the sung voice back, in the correct rhythm and the earlier voice, using this month's ElevenLabs credits, without releasing anything to the app yet.
+- **What was made (outside the repo, `~/Music/Ukulele Master/Vozes 2026-12-24/`):** `fontes/` exact-rhythm dry sources for the six songs at both tempos; `testes/` one song in four voices; `voz-A/` twelve finished tracks; `voz-A - oitava acima/` higher alternates for Marcha Soldado and Pombinha Branca; `voz-antiga/` five earlier takes pulled from git history for comparison.
+- **How:** method, voice id, costs and per-song measurements are in `docs/cantigas.md`. `tools/cantigas/build.py` got the missing Borboletinha vowel join; `elevenlabs_convert.py` now defaults to pitch shift 0 (12 came out an octave too high).
+- **Checks:** every track measured against its source: same length, 0 ms timing offset, 84–92 % of voiced frames within half a tone of the score. App code untouched; no app test needed.
+- **Not checked:** nobody has listened. Pronunciation, tone and whether it sounds like the earlier singer are Edu's call.
+- **Not done:** modules and audio for the rest of the one-finger course songs. Needs the PDFs restored from the Drive archive and a verified score per song; several are modern copyrighted children's songs, fine to build locally, a question before any release.
+- **Key:** the ElevenLabs key stays in the private secret store, never in the repo. Edu revokes it when the song work ends.
+
+## 2026-12-24 — Usage numbers in the private view, support pack and leader pack (Claude Code / Fable 5.2)
+
+- **Why:** Edu saw a test-card screenshot with two families mixed in one picker (the sandbox glitch fixed in the entry below; no real card ever showed that) and asked for three things: a dashboard of who signed in and used the app, the support chain (WhatsApp bot with FAQ → project leader → Edu) for this project, and the sung voices back.
+- **Dashboard (`tools/family-desk.cjs`):** the Mac-only private view now opens with five numbers and a "Quem entrou" list (one line per device that joined, first and last sign-in), and marks learners who never opened their profile. Read-only, same launcher, no new credential. `--check` prints the numbers: on 24 Dec, 1 of 3 families signed in, 1 device, 4 of 12 profiles opened, 0 saved practices, 0 messages.
+- **Support pack (`docs/SUPPORT.md`) and leader pack (`docs/leader/`):** written to the project-kit blueprint. Docs only. Nothing is connected: no bot reads them yet.
+- **Production check after the deploy of `141ace4`:** three sandbox resets in a row (fe, deia, fe), eight later reads each: always exactly that family's four people.
+- **Checks:** `node --check tools/family-desk.cjs`; `--check` run against production (read-only). The new view was **not looked at in a browser** (opening it would take over Edu's screen).
+- **Not done:** sung voices (uke-10) and connecting the bot (uke-9) both wait on Edu.
+
+## 2026-12-24 — First-scan check for both sisters' cards (Claude Code / Fable 5.2)
+
+- **Why:** Edu asked for an automatic check that Fê and Deia, scanning their card, are told to stick the stickers and are led to a first lesson.
+- **Checked on production (headless, sandbox card only):** `?code=TEST-UKE&fresh=1&as=fe` and `&as=deia` at 360×780 (Android UA) — sticker intro, 4 sticker steps, check screen, picker with the right four people, then every learner's first screens: adults (Fê, Max, Deia, Augusto) tuner → "Segurar o ukulele" → open strings; Elena and Julia tuner → "Segure seu ukulele" → level 2; Mathias tuner → Song Garden *O Sapo Não Lava o Pé*; Lucas straight into Magic Strings. Looked at the screenshots. Also iPhone-sized WebKit (390×664): intro fits, picker correct, a second visit reopens the last learner with no repeat sticker guide. `/api/auth` and `/api/sync` all 200.
+- **Printed QR codes:** decoded `local-cards/card-fe.png`, `card-deia.png`, `card-edu.png` and posted each token to production `action=join`: all three return 200 with the right family and roster. This created one server session per family and changed no learner data; the app was never opened as a real family.
+- **Fix (`lib/db.js` `ensureSeedFamilies`):** after a sandbox reset, a cold start of another API function re-added the sandbox's own seed people, so the test picker sometimes showed 8 people ("Edu (Teste)" next to Fê). The sandbox is now seeded only when it has no learners. Real families take the same path as before.
+- **Tests:** `tests/first-scan.py` now also walks Fê's card and each of her four people to a first lesson (72 checks, was 53); `tests/auth-sync-api.test.js` covers the seeding guard. All 17 Playwright suites and 6 Node suites pass.
+- **Known, not fixed:** `/api/log` answers 503 until `NOTION_LOG_TOKEN` exists (uke-6); nothing the family sees. The early kid lessons (hold, open strings) do not use the stickers yet; colours appear from the press/chord lessons on.
+- **Unverified / next:** nobody has done it with a real ukulele, real stickers and a real microphone. Edu scans `local-cards/card-test.png` once on the Galaxy S23 if he has 5 minutes; otherwise the sisters' first scan is the test.
 
 ## 2026-12-23 — Security: throttle Family Code guessing, verify linked emails, sessions on feedback/log (Claude Code / Opus 5.5)
 

@@ -1,4 +1,4 @@
-"""First scan of a family card: sandbox "start from zero" reset, sticker setup guide, then the family picker."""
+"""First scan of a family card: sandbox "start from zero" reset, sticker setup guide, the family picker, then each person's first lesson."""
 import json
 import pathlib
 import sys
@@ -43,7 +43,21 @@ STATES = {
     'lucas': seed('O Sapo Não Lava o Pé', 'Tradicional (1 dedo)', 5, 3),
 }
 
-def make_handler(joins, pushes):
+FE_FAMILY = {**FAMILY, 'name': 'Família Fê (teste)'}
+FE_LEARNERS = [
+    {'id': 'fe', 'name': 'Fê', 'role': 'adult', 'age': None, 'mode': 'mastery', 'kid': False, 'toddler': False, 'avatarUrl': 'avatars/fe.svg', 'emoji': '🌺', 'sortOrder': 0},
+    {'id': 'max', 'name': 'Max', 'role': 'adult', 'age': None, 'mode': 'mastery', 'kid': False, 'toddler': False, 'avatarUrl': 'avatars/max.svg', 'emoji': '🎸', 'sortOrder': 1},
+    {'id': 'elena', 'name': 'Elena', 'role': 'kid', 'age': 7, 'mode': 'kid-builder', 'kid': True, 'toddler': False, 'avatarUrl': 'avatars/elena.svg', 'emoji': '🦄', 'sortOrder': 2},
+    {'id': 'mathias', 'name': 'Mathias', 'role': 'kid', 'age': 5, 'mode': 'kid-explorer', 'kid': True, 'toddler': False, 'avatarUrl': 'avatars/mathias.svg', 'emoji': '🦕', 'sortOrder': 3},
+]
+FE_STATES = {
+    'fe': seed('Ainda Bem', 'Marisa Monte'),
+    'max': seed('Three Little Birds', 'Bob Marley & The Wailers'),
+    'elena': seed('Asa Branca (Baião)', 'Luiz Gonzaga (Excerpt)', 5, 5, 'kid-builder'),
+    'mathias': seed('O Sapo Não Lava o Pé', 'Tradicional (1 dedo)', 5, 5),
+}
+
+def make_handler(joins, pushes, FAMILY=FAMILY, LEARNERS=LEARNERS, STATES=STATES):
     def handle(route):
         url, req = route.request.url, route.request
         if '/api/auth' in url and 'action=join' in url and req.method == 'POST':
@@ -161,6 +175,46 @@ with sync_playwright() as p:
     pg.reload()
     pg.wait_for_timeout(500)
     check(pg.locator('.sticker-setup-dlg').count() == 0, 'the kid prompt shows once per visit, not on every reload')
+    cx.close()
+
+    # Fê's card: same guide, her own four people, and each of them lands on a first lesson they can start.
+    joins = []
+    cx = b.new_context(viewport={'width': 360, 'height': 780}, is_mobile=True, has_touch=True, service_workers='block')
+    cx.route('**/*', make_handler(joins, [], FE_FAMILY, FE_LEARNERS, FE_STATES))
+    pg = cx.new_page()
+    pg.on('pageerror', lambda e: errs.append(f'fe:{e}'))
+    pg.goto(base + '?code=TEST-UKE&fresh=1&as=fe&nolog=1')
+    pg.wait_for_selector('.sticker-setup-dlg')
+    check(joins and joins[0].get('as') == 'fe', f'[fe] fresh sandbox join asks for Fê\'s roster ({joins})')
+    check('cole os 4 adesivos' in pg.locator('.sticker-setup-dlg').inner_text(), '[fe] sticker intro shown first')
+    for n in range(1, 6):
+        pg.locator('.sticker-setup-dlg .btn.big').click()
+        pg.wait_for_selector(f'.sticker-setup-dlg[data-step="{n}"]')
+    pg.locator('[data-act="sticker-done"]').click()
+    pg.wait_for_selector('.picker-dlg:visible')
+    names = pg.locator('.picker-card b').all_inner_texts()
+    check(names == ['Fê', 'Max', 'Elena', 'Mathias'], f'[fe] picker lists Fê\'s family ({names})')
+    first = {
+        'fe': ('Segurar o ukulele com conforto', 'adult starts with holding the ukulele'),
+        'max': ('Segurar o ukulele com conforto', 'adult starts with holding the ukulele'),
+        'elena': ('Segure seu ukulele', 'kid starts with holding the ukulele'),
+        'mathias': ('O Sapo Não Lava o Pé', 'one-finger kid starts in his song garden'),
+    }
+    for lid, (want, why) in first.items():
+        if not pg.locator('.picker-dlg:visible').count():
+            pg.locator('#top-picker').click()
+            pg.wait_for_selector('.picker-dlg:visible')
+        pg.locator(f'.picker-card[data-profile="{lid}"]').click()
+        pg.wait_for_function(f"() => window.UkeProfile && window.UkeProfile.id === '{lid}' && !document.querySelector('dialog[open]')")
+        check(pg.evaluate('() => window.UkeProfile.key') == f'uke-master-v1-test-{lid}', f'[fe] {lid} saves under the sandbox key')
+        pg.wait_for_selector('.link-btn.strong')
+        check('Afine' in pg.locator('main').inner_text(), f'[fe] {lid} is asked to tune first')
+        pg.locator('.link-btn.strong').click()
+        pg.wait_for_function('(t) => document.querySelector("main").innerText.includes(t)', arg=want)
+        check(pg.locator('main button:visible').count() >= 1, f'[fe] {lid}: {why}, with a button to go on')
+        check(pg.evaluate('() => document.documentElement.scrollWidth <= innerWidth'), f'[fe] {lid}: no sideways scroll')
+        if shots_dir:
+            pg.screenshot(path=str(shots_dir / f'first-lesson-{lid}.png'))
     cx.close()
 
     # English strings exist too.

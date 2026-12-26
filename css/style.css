@@ -1349,3 +1349,6 @@ body.has-nav .stage-body { gap: 6px; }
   .stage-tune .stage-dock .btn.big { min-height: 44px; padding: 6px 14px; font-size: .92rem; }
   .stage-tune .dock-links { min-height: 36px; gap: 6px; }
 }
+
+/* Portuguese-only learner (js/solfege.js): the big label already reads "Sol", so the small repeat is dropped. */
+.pt-only .tpad small { display: none; }
