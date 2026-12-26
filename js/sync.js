@@ -285,11 +285,13 @@
     return next;
   }
 
-  async function linkEmail(email) {
+  /* Step 1 (no code): the server e-mails a 6-digit code and answers { pending: true }. Step 2 (code): saves the email. */
+  async function linkEmail(email, code) {
     const res = await api('/api/auth?action=link-email', {
       method: 'POST',
-      body: JSON.stringify({ email: String(email || '').trim() })
+      body: JSON.stringify(Object.assign({ email: String(email || '').trim() }, code ? { code: String(code).trim() } : {}))
     });
+    if (res.pending) return res;
     const cur = readAuth();
     if (cur && cur.family) {
       cur.family.email = res.email || cur.family.email;
