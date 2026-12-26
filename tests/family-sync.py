@@ -41,6 +41,8 @@ cloud_states = {
 }
 
 feedback_posts = []
+feedback_auth = []
+link_posts = []
 sync_posts = []
 
 def attach_routes(cx):
@@ -56,6 +58,19 @@ def attach_routes(cx):
                 }))
             else:
                 route.fulfill(status=200, content_type='application/json', body=json.dumps({'authenticated': False, 'syncConfigured': True, 'emailOtpReady': False}))
+            return
+        if 'action=join' in url and json.loads(req.post_data or '{}').get('code') == 'WRONG-UKE':
+            route.fulfill(status=429, content_type='application/json', body=json.dumps({'error': 'too_many_attempts', 'retryAfterMin': 15}))
+            return
+        if 'action=link-email' in url:
+            body = json.loads(req.post_data or '{}')
+            link_posts.append(body)
+            if body.get('email') == 'taken@example.com':
+                route.fulfill(status=409, content_type='application/json', body='{"error":"email_in_use"}')
+            elif not body.get('code'):
+                route.fulfill(status=200, content_type='application/json', body='{"ok":true,"pending":true}')
+            else:
+                route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'email': body['email'], 'extraEmails': [body['email']]}))
             return
         if 'action=join' in url:
             route.fulfill(status=200, content_type='application/json', body=json.dumps({
@@ -83,6 +98,7 @@ def attach_routes(cx):
 
     def handle_feedback(route):
         feedback_posts.append(json.loads(route.request.post_data or '{}'))
+        feedback_auth.append(route.request.headers.get('authorization', ''))
         saved = len(feedback_posts) > 1
         route.fulfill(status=202, content_type='application/json', body=json.dumps({'ok': True, 'savedDb': saved, 'hasAudio': saved and bool(feedback_posts[-1].get('audioBase64'))}))
 
@@ -137,6 +153,11 @@ with sync_playwright() as p:
     pg2.goto(base)
     pg2.click('#top-picker')
     pg2.click('#peek [data-act="open-account"]')
+    pg2.fill('#acc-code-form input[name="code"]', 'WRONG-UKE')
+    pg2.click('#acc-code-form button[type="submit"]')
+    pg2.wait_for_selector('#acc-code-msg:not(:empty)')
+    msg429 = pg2.inner_text('#acc-code-msg')
+    check('15' in msg429 and 'QR' in msg429, f'throttled code shows wait-or-scan-QR message: {msg429}')
     pg2.fill('#acc-code-form input[name="code"]', 'DEIA-UKE')
     pg2.click('#acc-code-form button[type="submit"]')
     to_picker(pg2)
@@ -152,6 +173,7 @@ with sync_playwright() as p:
     pg2.click('#feedback-form button[type="submit"]')
     pg2.wait_for_timeout(300)
     check(len(feedback_posts) == 1 and feedback_posts[0]['familyId'] == 'deia', 'Feedback posts familyId and note')
+    check(feedback_auth[0] == 'Bearer tok-deia', f'Feedback sends the family session: {feedback_auth}')
 
     pg2.wait_for_selector('#fb-status:not(:empty)')
     check(pg2.input_value('#feedback-form textarea') == 'Easy login', 'Unconfirmed delivery keeps the draft')
@@ -170,6 +192,27 @@ with sync_playwright() as p:
     pg2.click('#feedback-form [type="submit"]')
     pg2.wait_for_selector('#feedback-form', state='hidden')
     check(len(feedback_posts[-1]['audioBase64']) > 100, 'Recorded sample included in confirmed submission')
+
+    # Linking a parent email needs a code sent to that address; errors are explained
+    pg2.click('#top-picker')
+    pg2.click('#peek [data-act="open-account"]')
+    pg2.wait_for_selector('#acc-link-email-form')
+    check(pg2.locator('#acc-link-otp').is_hidden(), 'link-email code box starts hidden')
+    pg2.fill('#acc-link-email-form input[name="email"]', 'taken@example.com')
+    pg2.click('#acc-link-email-form button.ghost[type="submit"]')
+    pg2.wait_for_selector('#acc-link-msg:not(:empty)')
+    taken_msg = pg2.inner_text('#acc-link-msg')
+    check('outra família' in taken_msg or 'another family' in taken_msg, f'email in use is explained: {taken_msg}')
+    pg2.fill('#acc-link-email-form input[name="email"]', 'deia@example.com')
+    pg2.click('#acc-link-email-form button.ghost[type="submit"]')
+    pg2.wait_for_selector('#acc-link-otp:not([hidden])')
+    check(link_posts[-1] == {'email': 'deia@example.com'}, f'first step sends only the email: {link_posts[-1]}')
+    pg2.fill('#acc-link-otp input[name="otp"]', '123456')
+    pg2.click('#acc-link-otp button[type="submit"]')
+    pg2.wait_for_function("document.querySelector('#acc-link-msg').textContent.includes('✓')")
+    check(link_posts[-1] == {'email': 'deia@example.com', 'code': '123456'}, f'second step sends the code: {link_posts[-1]}')
+    check(pg2.evaluate("JSON.parse(localStorage.getItem('uke-auth')).family.email") == 'deia@example.com', 'linked email saved after the code')
+    pg2.click('#peek [data-act="closepeek"]')
 
     # Log out clears session cleanly
     pg2.click('#top-picker')

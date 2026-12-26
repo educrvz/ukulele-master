@@ -4,8 +4,10 @@
    - Postgres (`app_events`, lib/events.js), read by the private view on Edu's Mac. The family comes from the session.
    - the Notion database "Ukulele Master — app events", with NOTION_LOG_TOKEN (an internal integration shared with that
      one database only) and NOTION_LOG_DB.
-   With neither it answers 503 and devices keep the events queued locally. */
-const { getSql } = require('../lib/db');
+   With neither it answers 503 and devices keep the events queued locally.
+   2026-12-23: the route stays open (local learners who never signed in log too), but each Notion row now says whether it
+   came from a signed-in family session: verified rows carry that family's id, the rest are marked "unverified". */
+const { getSql, ensureReady } = require('../lib/db');
 const { eventId, storeEvents } = require('../lib/events');
 const { resolveSession } = require('./auth')._test;
 const TYPES = new Set(['checkin', 'error', 'feedback', 'open', 'song-lookup-failed', 'song-search-failed', 'learner-added', 'session']);
@@ -34,8 +36,9 @@ function toRow(batch, e) {
   const song = str(d.song, 120);
   const result = RESULTS.has(d.result) ? d.result : RESULTS.has(d.mood) ? d.mood : '';
   const evidence = d.evidence === 'mic' || d.evidence === 'self' ? d.evidence : '';
-  const details = Object.entries(d).filter(([k]) => !['song', 'result', 'mood', 'evidence'].includes(k))
-    .slice(0, 10).map(([k, v]) => `${str(k, 30)}: ${str(v, 300)}`).join(' · ').slice(0, 1800);
+  const origin = batch.verified ? `family: ${str(batch.familyId, 32)}` : 'unverified';
+  const details = [origin, ...Object.entries(d).filter(([k]) => !['song', 'result', 'mood', 'evidence'].includes(k))
+    .slice(0, 10).map(([k, v]) => `${str(k, 30)}: ${str(v, 300)}`)].join(' · ').slice(0, 1800);
   const label = { checkin: `${str(d.step, 40)} ${result}`, error: str(d.message, 80), feedback: `${result === 'up' ? '👍' : '👎'} ${str(d.note, 60)}`, open: 'opened the app', session: `${str(d.action, 20)} ${str(d.minutes, 3)} min` }[e.ev] || str(d.reason || d.query || d.id, 60);
   return {
     Event: { title: [{ text: { content: `${learner} · ${e.ev} · ${label}`.slice(0, 200) } }] },
@@ -71,13 +74,11 @@ function toRecord(batch, e) {
 }
 
 /* Returns the ids that were new, or null when the database is missing or failed. */
-async function saveToDb(req, batch, records, deps) {
+async function saveToDb(familyId, records, deps) {
   try {
     const sql = (deps.getSql || getSql)();
     if (!sql) return null;
-    let sess = null;
-    try { sess = await resolveSession(sql, req); } catch { /* no session: stored without a family */ }
-    return await (deps.storeEvents || storeEvents)(sql, sess ? sess.family_id : null, records);
+    return await (deps.storeEvents || storeEvents)(sql, familyId || null, records);
   } catch {
     return null;
   }
@@ -100,6 +101,18 @@ async function createPage(token, db, properties, fetchImpl) {
   if (!r.ok) throw Object.assign(new Error(`notion ${r.status}`), { status: r.status });
 }
 
+/* The family of a signed-in session, or null. Never taken from the request body. */
+async function sessionFamily(req, deps) {
+  try {
+    const sql = await (deps.ensureReady || ensureReady)();
+    if (!sql) return null;
+    const sess = await resolveSession(sql, req);
+    return sess ? sess.family_id : null;
+  } catch {
+    return null;
+  }
+}
+
 async function handler(req, res, fetchImpl = fetch, deps = {}) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -108,9 +121,12 @@ async function handler(req, res, fetchImpl = fetch, deps = {}) {
   if (Buffer.isBuffer?.(body)) { try { body = JSON.parse(body.toString('utf8')); } catch { body = null; } }
   const batch = parseBatch(body);
   if (!batch) return res.status(400).json({ error: 'Bad batch' });
+  const familyId = await sessionFamily(req, deps);
+  batch.verified = Boolean(familyId);
+  batch.familyId = familyId || '';
   const events = batch.events.filter((e) => toRow(batch, e));
   const records = events.map((e) => toRecord(batch, e));
-  const fresh = await saveToDb(req, batch, records, deps);
+  const fresh = await saveToDb(familyId, records, deps);
   const token = process.env.NOTION_LOG_TOKEN, db = process.env.NOTION_LOG_DB;
   if (!token || !db) {
     if (!fresh) return res.status(503).json({ error: 'Logging not configured' });

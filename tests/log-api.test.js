@@ -66,7 +66,8 @@ const batch = (events, extra) => ({ profile: 'theo', name: 'Theo', kid: true, de
   delete process.env.NOTION_LOG_TOKEN; delete process.env.NOTION_LOG_DB; usage.rows = 0;
   const saved = [], have = new Set();
   const storeEvents = async (sql, fam, rows) => { const fresh = rows.filter((x) => !have.has(x.id)); rows.forEach((x) => have.add(x.id)); saved.push({ fam, rows }); return new Set(fresh.map((x) => x.id)); };
-  const deps = { getSql: () => async () => [{ family_id: 'fam-1' }], storeEvents };
+  const fakeSql = async () => [{ family_id: 'fam-1' }];
+  const deps = { getSql: () => fakeSql, ensureReady: async () => fakeSql, storeEvents };
   const evs = [{ n: 1, ev: 'open', t: now }, { n: 2, ev: 'error', t: now, d: { kind: 'js', message: 'boom', at: 'app.js:1' } }, { n: 3, ev: 'nope', t: now }];
   const signed = { method: 'POST', headers: { authorization: 'Bearer abc' }, body: batch(evs, { familyId: 'someone-else' }) };
   r = res(); await handler(signed, r, okFetch, deps);

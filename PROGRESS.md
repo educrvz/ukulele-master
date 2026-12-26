@@ -27,6 +27,15 @@
 - **Overlap:** PR 18 also changes `api/log.js` and will conflict there; keep both its row tag and the database write. PR 19 also adds an entry here.
 - **Next:** see uke-12. Merging publishes the `/api/log` and `js/log.js` changes to the families' app.
 
+## 2026-12-25 — Daily limit restarts the next day (Claude Fable 5.2)
+
+- **Bug:** a child stopped by the session limit got no limit at all the next day. The first-tap check used `!S.sessionDone`, so a stop saved on an earlier day kept the clock from ever starting, while the reload lock correctly compared it with today. Found by Codex's extra two-day check on 24/12.
+- **Fix:** one condition in `js/app.js`: only a stop from today keeps the clock off (`S.sessionDone !== today()`). No change to saved data or storage keys.
+- **Test:** `tests/kids-session.py` has a new two-day case (8 checks): day 1 stop, same-day reload stays locked and starts no clock, day 2 opens without the stop screen, first tap starts a fresh clock, the limit stops the app again and a reload stays locked. It failed on the old code ("day 2: the first tap starts a fresh clock") and passes now.
+- **Checks:** kids-session (26), smoke, profiles, learners (21), event-log (16), theo-setup, v2-ui, first-scan (72) and `node tests/v2.test.js` all pass locally.
+- **Not verified:** real phones; an app left open across midnight keeps yesterday's stop screen until it is reloaded or "Eu fiz" is followed by a reload (unchanged behaviour).
+- **Deploy:** not deployed. PR open; merging publishes to the families' production, so it waits for Edu's OK. No service-worker bump needed: the shell is fetched network-first.
+
 ## 2026-12-24 — Cecilia's portrait chosen by Edu (Claude Code)
 
 - **Changed:** Edu picked option 4 (OpenAI GPT Image 2.6) from the six. Packed into `avatars/cecilia.svg` with `tools/pack-avatar.py`; card rebuilt with it and copied to the Desktop. Invite link unchanged.
@@ -155,6 +164,15 @@
 - **Tests:** `tests/first-scan.py` now also walks Fê's card and each of her four people to a first lesson (72 checks, was 53); `tests/auth-sync-api.test.js` covers the seeding guard. All 17 Playwright suites and 6 Node suites pass.
 - **Known, not fixed:** `/api/log` answers 503 until `NOTION_LOG_TOKEN` exists (uke-6); nothing the family sees. The early kid lessons (hold, open strings) do not use the stickers yet; colours appear from the press/chord lessons on.
 - **Unverified / next:** nobody has done it with a real ukulele, real stickers and a real microphone. Edu scans `local-cards/card-test.png` once on the Galaxy S23 if he has 5 minutes; otherwise the sisters' first scan is the test.
+
+## 2026-12-23 — Security: throttle Family Code guessing, verify linked emails, sessions on feedback/log (Claude Code / Opus 5.5)
+
+- **Why:** a read-only audit found that the real Family Codes are public (repo, printed cards, the app's own error text) and `POST /api/auth?action=join` had no attempt limit; `link-email` saved any address unverified and email login took the first matching family; `/api/feedback` accepted anonymous 2 MB uploads with a client-supplied `familyId`; `/api/log` rows could not tell real families from anyone else.
+- **What changed (branch `sec/auth-throttle`, not merged):** `api/auth.js` throttles wrong joins per hashed IP and globally (Postgres `join_failures`; valid QR tokens never throttled; storage errors fail open; kill switch `JOIN_THROTTLE=off`); sessions record `method` (`token` / `code` / `email`); `link-email` now needs a QR- or email-opened session, a 6-digit code mailed to the new address (`auth_codes.purpose = 'link:<family>'`, so it can never be used to sign in), and refuses an address another family already has; email login prefers the family whose primary email matches. `api/feedback.js` takes the family from the session, caps 30/session/day, keeps anonymous feedback (local learners) as `verified = false`, `family_id = NULL`, capped 10/IP and 60 total per day, checked before any upload. `api/log.js` tags each Notion row `family: <id>` or `unverified`. `lib/db.js` adds the columns/table idempotently and `resetSandbox` clears the sandbox's linked emails. UI: two-step link-email form with clear errors, a "too many tries, wait 15 min or scan the QR" message, feedback sends the Bearer token.
+- **Not changed:** join codes, join tokens, `AUTH_SECRET`, seed data, QR links, the TEST-UKE sandbox, sync, sticker guide.
+- **Checks:** 6/6 Node suites and 17/17 Playwright suites pass (incl. `first-scan.py` 53, `ios-gift-flow.py` 58, `family-sync.py` 23 with new throttle-message, Bearer-feedback and two-step link-email checks; `auth-sync-api.test.js` with new throttle, link-email, feedback and log cases). The new SQL also ran against a real Postgres (PGlite, outside the repo) starting from `origin/main`'s schema and data: migration twice, codes/tokens unchanged, legacy session kept, throttle, sandbox reset, link-email, feedback caps, log lookup.
+- **Next (Edu):** review and merge after the holidays or before, as he decides; after the holidays rotate the codes (SQL in the PR body) and remove them from docs/tests. Git history keeps the old codes public, so rotation, not deletion, is what closes it.
+
 ## 2026-12-23 — Dead-code audit: cleanup candidates recorded, nothing deleted (Claude Opus 5.5, T3 Code)
 
 - Added `docs/cleanup-candidates.md` with the proven and unproven deletion candidates for this repo from a

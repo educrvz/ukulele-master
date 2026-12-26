@@ -12,6 +12,15 @@ const {
 } = require('../lib/auth-core');
 const { ensureReady, resetSandbox, SANDBOX_ID } = require('../lib/db');
 
+/* Join throttle (2026-12-23): wrong Family Codes / tokens are counted per hashed IP in Postgres. A valid QR token always
+   works. A correct typed code works unless that same IP made JOIN_IP_MAX_FAILS wrong guesses in the window, or, while
+   the whole app sees JOIN_GLOBAL_MAX_FAILS wrong guesses (a spread-out attack), unless that IP made any wrong guess in
+   the window. Kill switch: env JOIN_THROTTLE=off. Any storage error fails open (never blocks a join). */
+const JOIN_WINDOW_MIN = 15;
+const JOIN_IP_MAX_FAILS = 10;
+const JOIN_GLOBAL_MAX_FAILS = 200;
+const OTP_MAX_PER_15MIN = 5;
+
 const MODES = new Set(['mastery', 'kid-builder', 'kid-explorer', 'kid-toddler']);
 const EMOJI = ['🐢', '🦊', '🐼', '🦄', '🐙', '🌈', '⭐', '🎈', '🐸', '🦁', '🌵', '🍉'];
 
@@ -71,11 +80,57 @@ function serializeLearner(r) {
   };
 }
 
+function clientIp(req) {
+  const h = req.headers || {};
+  const real = String(h['x-real-ip'] || '').trim();
+  if (real) return real.slice(0, 64);
+  const fwd = String(h['x-forwarded-for'] || '').split(',')[0].trim();
+  if (fwd) return fwd.slice(0, 64);
+  return String(req.socket?.remoteAddress || 'unknown').slice(0, 64);
+}
+
+const ipHashOf = (req) => hashToken(`ip:${clientIp(req)}`);
+
+async function joinThrottled(sql, ipHash) {
+  if (process.env.JOIN_THROTTLE === 'off') return false;
+  try {
+    const rows = await sql`
+      SELECT count(*) FILTER (WHERE ip_hash = ${ipHash})::int AS ip, count(*)::int AS total
+      FROM join_failures
+      WHERE created_at > now() - make_interval(mins => ${JOIN_WINDOW_MIN})
+    `;
+    const ip = rows[0]?.ip || 0;
+    const total = rows[0]?.total || 0;
+    if (ip >= JOIN_IP_MAX_FAILS) return true;
+    return total >= JOIN_GLOBAL_MAX_FAILS && ip > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function noteJoinFailure(sql, ipHash) {
+  if (process.env.JOIN_THROTTLE === 'off') return;
+  try {
+    await sql`INSERT INTO join_failures (ip_hash) VALUES (${ipHash})`;
+    await sql`DELETE FROM join_failures WHERE created_at < now() - interval '1 day'`;
+  } catch { /* throttling is best-effort; never turn a 404 into a 500 */ }
+}
+
+/* Another family already uses this address (as primary or extra email)? */
+async function emailTakenElsewhere(sql, email, familyId) {
+  const rows = await sql`
+    SELECT id FROM families
+    WHERE id <> ${familyId} AND (LOWER(COALESCE(email, '')) = ${email} OR extra_emails @> ${JSON.stringify([email])}::jsonb)
+    LIMIT 1
+  `;
+  return rows.length > 0;
+}
+
 async function resolveSession(sql, req) {
   const token = extractToken(req);
   if (!token) return null;
   const rows = await sql`
-    SELECT s.token_hash, s.family_id, s.email AS session_email, s.expires_at,
+    SELECT s.token_hash, s.family_id, s.email AS session_email, s.expires_at, s.method AS session_method,
            f.id, f.name, f.email, f.extra_emails, f.join_code, f.default_lang
     FROM sessions s
     JOIN families f ON f.id = s.family_id
@@ -95,18 +150,18 @@ async function listFamilyLearners(sql, familyId) {
   return rows.map(serializeLearner);
 }
 
-async function issueSession(sql, familyId, email, device) {
+async function issueSession(sql, familyId, email, device, method) {
   const raw = randomToken(32);
   const hash = hashToken(raw);
   const exp = new Date(Date.now() + SESSION_MAX_AGE * 1000).toISOString();
   await sql`
-    INSERT INTO sessions (token_hash, family_id, email, device, expires_at)
-    VALUES (${hash}, ${familyId}, ${email || null}, ${String(device || '').slice(0, 24) || null}, ${exp})
+    INSERT INTO sessions (token_hash, family_id, email, device, expires_at, method)
+    VALUES (${hash}, ${familyId}, ${email || null}, ${String(device || '').slice(0, 24) || null}, ${exp}, ${method || null})
   `;
   return raw;
 }
 
-async function sendOtpEmail(email, code, fetchImpl) {
+async function sendOtpEmail(email, code, fetchImpl, purpose = 'login') {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, reason: 'email_not_configured' };
   const from = process.env.RESEND_FROM || 'Ukulele Master <onboarding@resend.dev>';
@@ -116,8 +171,8 @@ async function sendOtpEmail(email, code, fetchImpl) {
     body: JSON.stringify({
       from,
       to: [email],
-      subject: `${code} — Ukulele Master login code`,
-      html: `<p style="font-family:sans-serif;font-size:16px">Seu código do <b>Ukulele Master</b> / Your login code:</p><p style="font-family:monospace;font-size:32px;font-weight:bold;letter-spacing:4px">${code}</p><p style="color:#666;font-size:13px">Válido por ${OTP_TTL_MIN} minutos · Valid for ${OTP_TTL_MIN} minutes.</p>`,
+      subject: purpose === 'link' ? `${code} — Ukulele Master: confirm this email` : `${code} — Ukulele Master login code`,
+      html: `<p style="font-family:sans-serif;font-size:16px">${purpose === 'link' ? 'Confirme este e-mail no <b>Ukulele Master</b> / Confirm this email:' : 'Seu código do <b>Ukulele Master</b> / Your login code:'}</p><p style="font-family:monospace;font-size:32px;font-weight:bold;letter-spacing:4px">${code}</p><p style="color:#666;font-size:13px">Válido por ${OTP_TTL_MIN} minutos · Valid for ${OTP_TTL_MIN} minutes.</p>`,
     }),
   });
   return { ok: r.ok, status: r.status };
@@ -175,16 +230,25 @@ async function handler(req, res, deps = {}) {
       const token = String(body.token || '').trim().slice(0, 64);
       const code = normalizeJoinCode(body.code || '');
       if (!token && !code) return res.status(400).json({ error: 'token_or_code_required' });
+      const ipHash = ipHashOf(req);
+      // A typed code is checked against the throttle first (no answer while throttled). A QR token never is.
+      if (!token && await joinThrottled(sql, ipHash)) {
+        res.setHeader('Retry-After', String(JOIN_WINDOW_MIN * 60));
+        return res.status(429).json({ error: 'too_many_attempts', retryAfterMin: JOIN_WINDOW_MIN });
+      }
       const rows = token
         ? await sql`SELECT * FROM families WHERE join_token = ${token} LIMIT 1`
         : await sql`SELECT * FROM families WHERE REPLACE(UPPER(join_code), '-', '') = ${code} LIMIT 1`;
       const fam = rows[0];
-      if (!fam) return res.status(404).json({ error: 'family_not_found' });
+      if (!fam) {
+        await noteJoinFailure(sql, ipHash);
+        return res.status(404).json({ error: 'family_not_found' });
+      }
       // Sandbox only: `fresh` puts the test family back to a first-scan state (never reachable for a real family).
       if (fam.id === SANDBOX_ID && body.fresh) {
         fam.name = await (deps.resetSandbox || resetSandbox)(sql, process.env.AUTH_SECRET || '', String(body.as || ''));
       }
-      const sessionToken = await issueSession(sql, fam.id, null, body.device);
+      const sessionToken = await issueSession(sql, fam.id, null, body.device, token ? 'token' : 'code');
       const learners = await listFamilyLearners(sql, fam.id);
       setSessionCookie(res, sessionToken);
       return res.status(200).json({ family: serializeFamily(fam), learners, sessionToken });
@@ -198,7 +262,7 @@ async function handler(req, res, deps = {}) {
         SELECT count(*)::int AS cnt FROM auth_codes
         WHERE email = ${email} AND created_at > now() - interval '15 minutes'
       `;
-      if ((recent[0]?.cnt || 0) >= 5) return res.status(429).json({ error: 'too_many_requests' });
+      if ((recent[0]?.cnt || 0) >= OTP_MAX_PER_15MIN) return res.status(429).json({ error: 'too_many_requests' });
       const otp = generateOtp();
       const codeHash = hashToken(`${email}:${otp}`);
       const exp = new Date(Date.now() + OTP_TTL_MIN * 60000).toISOString();
@@ -218,7 +282,7 @@ async function handler(req, res, deps = {}) {
       const pending = await sql`
         SELECT id, code_hash, expires_at, attempts, used
         FROM auth_codes
-        WHERE email = ${email} AND used = false
+        WHERE email = ${email} AND used = false AND purpose = 'login'
         ORDER BY created_at DESC
         LIMIT 1
       `;
@@ -235,6 +299,7 @@ async function handler(req, res, deps = {}) {
       const found = await sql`
         SELECT * FROM families
         WHERE LOWER(COALESCE(email, '')) = ${email} OR extra_emails @> ${JSON.stringify([email])}::jsonb
+        ORDER BY (LOWER(COALESCE(email, '')) = ${email}) DESC, created_at ASC
         LIMIT 1
       `;
       let fam = found[0];
@@ -261,17 +326,63 @@ async function handler(req, res, deps = {}) {
           ON CONFLICT (family_id, id) DO NOTHING
         `;
       }
-      const sessionToken = await issueSession(sql, fam.id, email, body.device);
+      const sessionToken = await issueSession(sql, fam.id, email, body.device, 'email');
       const learners = await listFamilyLearners(sql, fam.id);
       setSessionCookie(res, sessionToken);
       return res.status(200).json({ family: serializeFamily(fam), learners, sessionToken, isNewFamily });
     }
 
     if (action === 'link-email') {
+      // Two steps: {email} e-mails a 6-digit code to that address; {email, code} saves it. Only sessions opened by the
+      // printed QR token or by email sign-in may link an address (a typed Family Code is printed on the cards and in
+      // this public repo), and an address can belong to only one family. Without RESEND_API_KEY nothing can be
+      // verified, so nothing is saved.
       const sess = await resolveSession(sql, req);
       if (!sess) return res.status(401).json({ error: 'unauthorized' });
+      if (sess.session_method !== 'token' && sess.session_method !== 'email') {
+        return res.status(403).json({ error: 'link_needs_qr_or_email_session' });
+      }
+      if (!process.env.RESEND_API_KEY) return res.status(503).json({ error: 'email_not_configured' });
       const email = normalizeEmail(body.email);
       if (!email) return res.status(400).json({ error: 'invalid_email' });
+      if (await emailTakenElsewhere(sql, email, sess.family_id)) return res.status(409).json({ error: 'email_in_use' });
+      const purpose = `link:${sess.family_id}`;
+      const otpInput = String(body.code || '').replace(/\D/g, '').slice(0, 6);
+
+      if (!otpInput) {
+        const recent = await sql`
+          SELECT count(*)::int AS cnt FROM auth_codes
+          WHERE email = ${email} AND created_at > now() - interval '15 minutes'
+        `;
+        if ((recent[0]?.cnt || 0) >= OTP_MAX_PER_15MIN) return res.status(429).json({ error: 'too_many_requests' });
+        const otp = generateOtp();
+        const exp = new Date(Date.now() + OTP_TTL_MIN * 60000).toISOString();
+        await sql`
+          INSERT INTO auth_codes (email, code_hash, expires_at, purpose)
+          VALUES (${email}, ${hashToken(`${purpose}:${email}:${otp}`)}, ${exp}, ${purpose})
+        `;
+        const sent = await sendOtpEmail(email, otp, fetchImpl, 'link');
+        if (!sent.ok) return res.status(502).json({ error: 'email_send_failed' });
+        return res.status(200).json({ ok: true, pending: true });
+      }
+
+      if (otpInput.length !== 6) return res.status(400).json({ error: 'invalid_code' });
+      const pendingCodes = await sql`
+        SELECT id, code_hash, expires_at, attempts, used
+        FROM auth_codes
+        WHERE email = ${email} AND used = false AND purpose = ${purpose}
+        ORDER BY created_at DESC
+        LIMIT 1
+      `;
+      const rec = pendingCodes[0];
+      if (!rec || Date.parse(rec.expires_at) < Date.now() || rec.attempts >= 5) {
+        return res.status(401).json({ error: 'code_expired' });
+      }
+      if (rec.code_hash !== hashToken(`${purpose}:${email}:${otpInput}`)) {
+        await sql`UPDATE auth_codes SET attempts = attempts + 1 WHERE id = ${rec.id}`;
+        return res.status(401).json({ error: 'wrong_code' });
+      }
+      await sql`UPDATE auth_codes SET used = true WHERE id = ${rec.id}`;
       const curExtra = Array.isArray(sess.extra_emails) ? sess.extra_emails : [];
       const nextExtra = [...new Set([...curExtra, email])];
       const nextPrimary = sess.email || email;
@@ -320,4 +431,7 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-module.exports._test = { extractToken, resolveSession, parseBody };
+module.exports._test = {
+  extractToken, resolveSession, parseBody, clientIp, ipHashOf, joinThrottled,
+  JOIN_WINDOW_MIN, JOIN_IP_MAX_FAILS, JOIN_GLOBAL_MAX_FAILS,
+};

@@ -512,6 +512,10 @@
           <input class="field" type="email" name="email" placeholder="email@exemplo.com" required>
           <button type="submit" class="btn sm ghost">${T('Link email', 'Vincular')}</button>
         </div>
+        <div id="acc-link-otp" class="acc-inline" hidden style="margin-top:8px">
+          <input class="field" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456" aria-label="${T('6-digit code', 'Código de 6 dígitos')}">
+          <button type="submit" class="btn sm">${T('Confirm', 'Confirmar')}</button>
+        </div>
         <p id="acc-link-msg" class="hint"></p>
       </form>
       <div class="row wrap" style="margin-top:12px">
@@ -1253,8 +1257,10 @@
         await UkeSync.loginWithCode(code);
         sessionStorage.setItem('uke-show-picker', '1');
         location.assign('./');
-      } catch {
-        if (msg) msg.textContent = T('Family code not found. Check FE-UKE, DEIA-UKE or EDU-UKE.', 'Código não encontrado. Confira FE-UKE, DEIA-UKE ou EDU-UKE.');
+      } catch (err) {
+        if (msg) msg.textContent = err && err.status === 429
+          ? T('Too many tries. Wait 15 minutes, or scan the QR code on the card.', 'Muitas tentativas. Espere 15 minutos ou leia o QR code do cartão.')
+          : T('Family code not found. Check FE-UKE, DEIA-UKE or EDU-UKE.', 'Código não encontrado. Confira FE-UKE, DEIA-UKE ou EDU-UKE.');
       }
       return;
     }
@@ -1277,12 +1283,28 @@
     if (e.target.id === 'acc-link-email-form') {
       e.preventDefault();
       const email = e.target.elements.email.value.trim();
+      const otpBox = $('#acc-link-otp');
+      const otp = otpBox && !otpBox.hidden ? e.target.elements.otp.value.trim() : '';
       const msg = $('#acc-link-msg');
       try {
-        await UkeSync.linkEmail(email);
-        if (msg) msg.textContent = T('Email linked ✓', 'E-mail vinculado ✓');
-      } catch {
-        if (msg) msg.textContent = T('Valid email required.', 'Informe um e-mail válido.');
+        const res = await UkeSync.linkEmail(email, otp);
+        if (res && res.pending) {
+          if (otpBox) otpBox.hidden = false;
+          if (msg) msg.textContent = T('We sent a 6-digit code to that email. Type it here.', 'Enviamos um código de 6 dígitos para esse e-mail. Digite aqui.');
+        } else if (msg) {
+          if (otpBox) otpBox.hidden = true;
+          msg.textContent = T('Email linked ✓', 'E-mail vinculado ✓');
+        }
+      } catch (err) {
+        const why = err && err.message;
+        if (msg) msg.textContent = ({
+          email_not_configured: T('Linking an email is not available yet.', 'Vincular e-mail ainda não está disponível.'),
+          link_needs_qr_or_email_session: T('To link an email, open the app from the QR code on your card.', 'Para vincular um e-mail, abra o app pelo QR code do cartão.'),
+          email_in_use: T('This email is already linked to another family.', 'Este e-mail já está vinculado a outra família.'),
+          wrong_code: T('Wrong code. Try again.', 'Código errado. Tente de novo.'),
+          code_expired: T('That code expired. Tap Link email to get a new one.', 'Esse código expirou. Toque em Vincular para receber outro.'),
+          too_many_requests: T('Too many codes. Wait 15 minutes.', 'Muitos códigos. Espere 15 minutos.'),
+        })[why] || T('Valid email required.', 'Informe um e-mail válido.');
       }
       return;
     }
@@ -1314,8 +1336,9 @@
       try {
         fbAbort = new AbortController();
         fbAbortTimer = setTimeout(() => fbAbort.abort(), 30000);
+        const fbTok = window.UkeSync?.readAuth?.()?.sessionToken;
         const res = await fetch('/api/feedback', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...(fbTok ? { Authorization: 'Bearer ' + fbTok } : {}) },
           body: JSON.stringify(payload), signal: fbAbort.signal
         });
         const receipt = await res.json();
@@ -1449,8 +1472,9 @@
       }, 2000);
       return;
     }
-    // The clock starts at the first tap of a visit, not when the app was left open.
-    if (S.sessionMin && !sessionStart && !S.sessionDone && !$('#session-end')) {
+    // The clock starts at the first tap of a visit, not when the app was left open. Only a stop from today
+    // keeps it off: a stop left over from an earlier day must not switch the limit off.
+    if (S.sessionMin && !sessionStart && S.sessionDone !== today() && !$('#session-end')) {
       sessionStart = Date.now();
       if (window.UkeLog) UkeLog.log('session', { action: 'start', minutes: S.sessionMin });
       sessionTimer = setInterval(() => {
