@@ -1,12 +1,16 @@
 /* Per-learner event and error log (2026-12-15).
    Keeps the last 200 events in localStorage `uke-log-<profile>` (included in the Diary backup) and sends unsent
    events in small batches to /api/log, which files them in Edu's Notion so he can see practice and errors
-   without asking anyone for an export. Offline or failed sends stay queued and retry on the next visit.
+   without asking anyone for an export, and (since 2026-12-26) in the app's own database, where a repeated event is
+   stored once. Offline or failed sends stay queued and retry on the next visit.
    Never logs lyrics, recordings or free text beyond short error messages and feedback notes. */
 (function () {
   const profile = window.UkeProfile || { id: 'edu' };
   const KEY = 'uke-log-' + profile.id;
   const MAX = 200, BATCH = 25;
+  // Until 2026-12-26 a send on closing the app counted as delivered even when the server refused it. A new round
+  // makes each device offer its kept events once more; the server ignores the ones it already has.
+  const ROUND = 2;
   const version = () => (window.__uke && window.__uke.version) || '';
   const device = (() => {
     try {
@@ -15,7 +19,7 @@
       return d;
     } catch { return 'nostore'; }
   })();
-  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return { seq: o.seq || 0, sent: o.sent || 0, ev: Array.isArray(o.ev) ? o.ev : [] }; } catch { return { seq: 0, sent: 0, ev: [] }; } };
+  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return { seq: o.seq || 0, sent: o.r === ROUND ? o.sent || 0 : 0, r: ROUND, ev: Array.isArray(o.ev) ? o.ev : [] }; } catch { return { seq: 0, sent: 0, r: ROUND, ev: [] }; } };
   const write = (st) => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* storage full: drop silently */ } };
   const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
   // Local test runs and ?nolog=1 never send anything.
@@ -48,6 +52,9 @@
   }, true);
   addEventListener('unhandledrejection', (e) => error('promise', e.reason && (e.reason.message || e.reason)));
 
+  // iPhones can drop the session cookie, so the saved session goes along, as in js/sync.js.
+  const bearer = () => { try { const t = JSON.parse(localStorage.getItem('uke-auth') || '{}').sessionToken; return t ? { Authorization: 'Bearer ' + t } : {}; } catch { return {}; } };
+
   let timer = null, busy = false;
   function schedule(ms) {
     if (local || timer) return;
@@ -61,12 +68,13 @@
     const body = JSON.stringify({ profile: profile.id, name: profile.name, kid: !!profile.kid, device, events: pending });
     const upTo = pending[pending.length - 1].n;
     if (beacon && navigator.sendBeacon) {
-      if (navigator.sendBeacon('/api/log', new Blob([body], { type: 'application/json' }))) { const s = read(); s.sent = Math.max(s.sent, upTo); write(s); }
+      // A beacon has no answer, so the events stay queued and the next visit confirms them.
+      navigator.sendBeacon('/api/log', new Blob([body], { type: 'application/json' }));
       return;
     }
     busy = true;
     try {
-      const r = await fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true });
+      const r = await fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json', ...bearer() }, body, keepalive: true });
       // 2xx = stored (or deliberately dropped by the server cap); anything else stays queued.
       if (r.ok) { const s = read(); s.sent = Math.max(s.sent, upTo); write(s); if (st.ev.some((x) => x.n > upTo)) schedule(1500); }
     } catch { /* offline or blocked: retry later */ } finally { busy = false; }

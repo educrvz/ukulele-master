@@ -1,11 +1,14 @@
-/* Event and error sink (2026-12-15): devices POST small batches from js/log.js; each event becomes a row in
-   the Notion database "Ukulele Master — app events". The site is public, so this route trusts nothing:
-   strict shape checks, short strings, a fixed list of event types, and a per-instance daily row cap.
-   Needs NOTION_LOG_TOKEN (an internal integration shared with that one database only) and NOTION_LOG_DB.
-   Without them it answers 503 and devices keep the events queued locally.
-   2026-12-23: the route stays open (local learners who never signed in log too), but each row now says whether it
+/* Event and error sink (2026-12-15): devices POST small batches from js/log.js. The site is public, so this route
+   trusts nothing: strict shape checks, short strings, a fixed list of event types, and daily row caps.
+   Two places to keep an event, each optional (ADR 0009):
+   - Postgres (`app_events`, lib/events.js), read by the private view on Edu's Mac. The family comes from the session.
+   - the Notion database "Ukulele Master — app events", with NOTION_LOG_TOKEN (an internal integration shared with that
+     one database only) and NOTION_LOG_DB.
+   With neither it answers 503 and devices keep the events queued locally.
+   2026-12-23: the route stays open (local learners who never signed in log too), but each Notion row now says whether it
    came from a signed-in family session: verified rows carry that family's id, the rest are marked "unverified". */
-const { ensureReady } = require('../lib/db');
+const { getSql, ensureReady } = require('../lib/db');
+const { eventId, storeEvents } = require('../lib/events');
 const { resolveSession } = require('./auth')._test;
 const TYPES = new Set(['checkin', 'error', 'feedback', 'open', 'song-lookup-failed', 'song-search-failed', 'learner-added', 'session']);
 const RESULTS = new Set(['easy', 'ok', 'hard', 'tuned', 'up', 'down']);
@@ -51,6 +54,36 @@ function toRow(batch, e) {
   };
 }
 
+/* The same event as a database row, or null if it is not acceptable. */
+function toRecord(batch, e) {
+  if (!toRow(batch, e)) return null;
+  const d = e.d && typeof e.d === 'object' ? e.d : {};
+  const t = new Date(Date.parse(e.t)).toISOString();
+  const detail = {
+    error: `${str(d.message, 300)}${d.at ? ` (${str(d.at, 60)})` : ''}`,
+    feedback: '', // the message itself is already in feedback_entries
+    checkin: str(d.step, 60),
+    session: `${str(d.action, 20)} ${str(d.minutes, 3)}`,
+  }[e.ev] ?? str(d.query || d.reason || d.id, 200);
+  return {
+    id: eventId(batch.device, batch.profile, { n: e.n, ev: e.ev, t }),
+    learner_id: batch.profile, learner_name: batch.name, event: e.ev, kind: str(d.kind, 20),
+    song: str(d.song, 120), result: str(d.result || d.mood, 12), detail,
+    device: str(batch.device, 16), version: str(e.v, 12), happened_at: t,
+  };
+}
+
+/* Returns the ids that were new, or null when the database is missing or failed. */
+async function saveToDb(familyId, records, deps) {
+  try {
+    const sql = (deps.getSql || getSql)();
+    if (!sql) return null;
+    return await (deps.storeEvents || storeEvents)(sql, familyId || null, records);
+  } catch {
+    return null;
+  }
+}
+
 function parseBatch(body) {
   if (!body || typeof body !== 'object') return null;
   const profile = str(body.profile, 24);
@@ -68,9 +101,10 @@ async function createPage(token, db, properties, fetchImpl) {
   if (!r.ok) throw Object.assign(new Error(`notion ${r.status}`), { status: r.status });
 }
 
-async function sessionFamily(req, getDb) {
+/* The family of a signed-in session, or null. Never taken from the request body. */
+async function sessionFamily(req, deps) {
   try {
-    const sql = await getDb();
+    const sql = await (deps.ensureReady || ensureReady)();
     if (!sql) return null;
     const sess = await resolveSession(sql, req);
     return sess ? sess.family_id : null;
@@ -87,12 +121,19 @@ async function handler(req, res, fetchImpl = fetch, deps = {}) {
   if (Buffer.isBuffer?.(body)) { try { body = JSON.parse(body.toString('utf8')); } catch { body = null; } }
   const batch = parseBatch(body);
   if (!batch) return res.status(400).json({ error: 'Bad batch' });
-  const token = process.env.NOTION_LOG_TOKEN, db = process.env.NOTION_LOG_DB;
-  if (!token || !db) return res.status(503).json({ error: 'Logging not configured' });
-  const familyId = await sessionFamily(req, deps.ensureReady || ensureReady);
+  const familyId = await sessionFamily(req, deps);
   batch.verified = Boolean(familyId);
   batch.familyId = familyId || '';
-  const rows = batch.events.map((e) => toRow(batch, e)).filter(Boolean);
+  const events = batch.events.filter((e) => toRow(batch, e));
+  const records = events.map((e) => toRecord(batch, e));
+  const fresh = await saveToDb(familyId, records, deps);
+  const token = process.env.NOTION_LOG_TOKEN, db = process.env.NOTION_LOG_DB;
+  if (!token || !db) {
+    if (!fresh) return res.status(503).json({ error: 'Logging not configured' });
+    return res.status(202).json({ stored: fresh.size, dropped: batch.events.length - events.length });
+  }
+  // Notion has no duplicate check of its own: with the database on, only events it had not seen go there.
+  const rows = events.filter((e, i) => !fresh || fresh.has(records[i].id)).map((e) => toRow(batch, e));
   const allowed = takeRows(rows.length);
   // Over the cap: accept and drop, so devices do not retry forever. Errors still stay in the device's own log.
   const todo = rows.slice(0, allowed);
@@ -100,10 +141,10 @@ async function handler(req, res, fetchImpl = fetch, deps = {}) {
     for (let i = 0; i < todo.length; i += 3) await Promise.all(todo.slice(i, i + 3).map((p) => createPage(token, db, p, fetchImpl)));
   } catch (err) {
     usage.rows -= allowed; // nothing is double-counted when the device retries
-    return res.status(502).json({ error: 'Notion write failed' });
+    if (!fresh) return res.status(502).json({ error: 'Notion write failed' });
   }
   return res.status(202).json({ stored: todo.length, dropped: batch.events.length - todo.length });
 }
 
 module.exports = handler;
-module.exports._test = { toRow, parseBatch, takeRows, usage, DAILY_ROWS, createPage };
+module.exports._test = { toRow, toRecord, parseBatch, takeRows, usage, DAILY_ROWS, createPage };
