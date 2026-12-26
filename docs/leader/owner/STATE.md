@@ -25,7 +25,8 @@ Dated claims: verify against `PROGRESS.md`, the Notion task and the operator vie
 | Cecilia's gift (4th family, Portuguese only) | family live; portrait chosen by Edu (24 Dec) and in the app; card with it on Edu's Desktop | Edu: send card and link to her mother; confirm her age (6 assumed) |
 | Support by WhatsApp for the families | Live (support-agent `b9e2743`): six relatives' adults and Edu whitelisted in the ukulele's own list, plus Edu's test phone. The bot has no app access, so it cannot answer about anyone's account. No real message sent through yet | Edu: one test message |
 | Leader channel and Notion leader page | not created; "ukulele" is not yet a value of the Task Database "Leader" field | Edu: yes to create |
-| Practice events to Notion (uke-6) | `/api/log` answers 503 | Edu: `NOTION_LOG_TOKEN` |
+| Dashboard of who uses the app (uke-12) | built on branch `feat/family-dashboard`, not published; app errors reach it only after publishing | Mac: browser suites; Edu: look at it, then OK to publish |
+| Practice events to Notion (uke-6) | `/api/log` answers 503; no longer needed for the dashboard (ADR 0009) | Edu: `NOTION_LOG_TOKEN`, optional |
 | Microphone thresholds on a real ukulele (uke-1) | one possible miss, not located | Edu: next practice |
 | Dead-code cleanup | candidates listed in `docs/cleanup-candidates.md`, nothing deleted | nobody; do after the freeze |
 

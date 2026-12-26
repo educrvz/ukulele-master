@@ -1,5 +1,7 @@
 # Ukulele Master — decisions log (append-only, newest first)
 
+- **2026-12-26 · Edu:** wants a dashboard of who has been using the app and whether they had problems, so he can
+  reach out, tell them about updates or check in. He sends the messages himself.
 - **2026-12-24 · Edu:** no sung voice in the app, ever, unless he asks again. All generated voice material is archived and stays out of production.
 - **2026-12-24 · Edu:** Cecilia's picture must be made the same way as the family portraits (painted from photos), not drawn by hand.
 - **2026-12-24 · Edu:** the relatives' adults are whitelisted on the support bot; each may only ask about their own family's use. (The bot has no app access at all, which satisfies this.)

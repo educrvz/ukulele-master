@@ -27,6 +27,7 @@ Read first: the newest entries in `PROGRESS.md`, then `docs/CONTEXT.md` and `doc
 - `js/v2-engine.js` + `js/v2-ui.js`: V2 Mastery Lab (4 pillars: Hands, Neck, Groove, Acoustic Instrumental I1–I6), 12-fret Note Hunter, Generalized 1-Finger Song Auto-Arranger (`Fadd9/C7` & `Am/C`), Kid Mode (Theo & Nino mini-games + 4-sticker map), and same-key Family Jam Co-Play.
 - `js/song-goal.js`: main song curriculum, Song Adventure Path, 3-tier song grooves, 1-finger toggle. `js/app.js`: views, first-class responsive navigation (5-tab bottom bar on phone, left sidebar on desktop >= 860 px with bottom learner switcher above *Song Plan & Grooves*), progress.
 - `api/search.js`: song and artist suggestions from the chord index. `api/song.js`: server-only chord lookup and AI Gateway fallback. Never expose the key in browser code or Git.
+- `js/log.js` → `api/log.js` → `lib/events.js`: app events and errors, stored in Postgres (ADR 0009) and optionally Notion. `tools/family-desk.cjs` + `tools/family-desk-view.cjs`: the private family view on Edu's Mac; `--demo` shows made-up families. When touching these, run `node tests/family-desk.test.js`, `node tests/event-queue.test.js` and `node tests/log-api.test.js`. Never put a real name, family code or phone number in them.
 - `sw.js` + `js/pwa.js` + `manifest.webmanifest` + `icons/`: install and offline support.
 - `tools/make-icons.py`: regenerate PNG icons after editing `icons/icon.svg`.
 
