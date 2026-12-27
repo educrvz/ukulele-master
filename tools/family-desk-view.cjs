@@ -104,7 +104,7 @@ function messages(fam, now = Date.now()) {
 }
 
 /* ---- HTML ---- */
-function render(m, { en = false, demo = false } = {}) {
+function render(m, { en = false, demo = false, icon = '' } = {}) {
   const T = (a, b) => (en ? a : b);
   const loc = en ? 'en-GB' : 'pt-BR';
   const stamp = (x) => new Date(x).toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short', timeZone: TZ });
@@ -157,7 +157,7 @@ function render(m, { en = false, demo = false } = {}) {
   const logins = (f) => (f.logins.length
     ? f.logins.map((s) => `<li>${esc(deviceName(s.device, en))} · ${T('first', 'primeira entrada')} ${stamp(s.first)}${s.joins > 1 ? ` · ${T('last', 'última')} ${stamp(s.last)} · ${s.joins}×` : ''}</li>`).join('')
     : `<li>${T('None', 'Nenhuma')}</li>`);
-  const family = (f) => `<article class="fam ${f.status}"><header><h2>${esc(f.name)}</h2><span class=pill>${STATUS[f.status][0]} ${STATUS[f.status][1]}</span></header>
+  const family = (f) => `<article class="fam ${f.status}" id="family-${esc(f.id)}"><header><h2>${esc(f.name)}</h2><span class=pill>${STATUS[f.status][0]} ${STATUS[f.status][1]}</span></header>
     <p>${reason(f)}</p>
     ${f.problems.length ? `<ul class=issues>${f.problems.slice(0, 6).map(issue).join('')}</ul>${f.problems.length > 6 ? `<small>+ ${f.problems.length - 6}</small>` : ''}` : ''}
     <div class=scroll><table><thead><tr><th>${T('Who', 'Quem')}</th><th>${T('Last use', 'Último uso')}</th><th>${T('Practice days', 'Dias com treino')}</th><th>${T('In total', 'No total')}</th></tr></thead><tbody>${f.people.map(person).join('')}</tbody></table></div>
@@ -174,6 +174,13 @@ function render(m, { en = false, demo = false } = {}) {
     [quiet, quiet === 1 ? T(`family quiet for ${QUIET_DAYS} days or more`, `família parada há ${QUIET_DAYS} dias ou mais`) : T(`families quiet for ${QUIET_DAYS} days or more`, `famílias paradas há ${QUIET_DAYS} dias ou mais`)],
     [m.notes.length, m.notes.length === 1 ? T('message received', 'mensagem recebida') : T('messages received', 'mensagens recebidas')],
   ].map(([n, label]) => `<div class=tile><b>${esc(n)}</b><small>${label}</small></div>`).join('');
+  const followups = fams.filter((f) => f.status === 'problem' || (f.id !== OPERATOR && f.status === 'quiet'));
+  const recentNotes = m.notes.filter((n) => n.family_id !== SANDBOX && m.now - ms(n.created_at) < PROBLEM_DAYS * DAY);
+  const actions = followups.map((f) => `<li><a href="#family-${esc(f.id)}">${f.status === 'problem' ? T('Review a problem', 'Ver problema') : T('Check in', 'Dar um oi')} · ${esc(f.name)}</a></li>`);
+  if (m.loose.some((p) => serious(p) && m.now - p.at < PROBLEM_DAYS * DAY)) {
+    actions.push(`<li><a href="#unassigned">${T('Review errors without a family', 'Ver erros sem família')}</a></li>`);
+  }
+  if (recentNotes.length) actions.push(`<li><a href="#messages">${T('Read recent feedback', 'Ler mensagens recentes')} (${recentNotes.length})</a></li>`);
   const notes = m.notes.map((n) => `<li>${n.mood === 'down' ? '👎' : '👍'} <b>${esc(n.learner_name || '—')}</b> · ${esc(n.screen)} · ${stamp(n.created_at)}${n.note || n.song ? `<q>${esc(n.note || n.song)}</q>` : ''}
     ${n.voice ? `<audio controls preload="none" src="voice/${encodeURIComponent(n.id)}"></audio>` : ''}</li>`).join('');
   return `<!doctype html><html lang="${en ? 'en' : 'pt-BR'}"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
@@ -181,7 +188,13 @@ function render(m, { en = false, demo = false } = {}) {
     :root{color-scheme:light dark;--bg:#faf8f1;--card:#fff;--ink:#123d38;--soft:#56706a;--line:#b8c7be;--signal:#a33c20;--on:#1f7a6c}
     @media(prefers-color-scheme:dark){:root{--bg:#122420;--card:#18302b;--ink:#e8f3ea;--soft:#a3bab1;--line:#43675d;--signal:#ffc495;--on:#6fd0bd}}
     *{box-sizing:border-box}body{background:var(--bg);color:var(--ink);max-width:1000px;padding:24px 4vw 60px;margin:auto;font:16px/1.5 system-ui;overflow-wrap:anywhere}
-    .top{border-top:5px solid;display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:15px}
+    .top{display:flex;align-items:center;justify-content:space-between;padding:8px 0 22px;gap:16px}
+    .brand{display:flex;align-items:center;gap:14px}.brand svg{width:58px;height:58px;flex:none}
+    .attention{border:1px solid var(--line);border-inline-start:5px solid var(--on);border-radius:10px;padding:14px 18px;background:var(--card)}
+    .attention.has-actions{border-inline-start-color:var(--signal)}.attention p{margin:3px 0 0}
+    .attention ul{margin-top:8px}.attention a{color:inherit;display:flex;align-items:center;min-height:44px;text-underline-offset:3px}.attention li{padding:0}
+    :focus-visible,.fam:target{outline:2px solid var(--on);outline-offset:4px}
+    a.btn{white-space:nowrap;flex:none}a.btn:hover,button:hover{background:var(--card)}
     h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}h1{font-size:40px;letter-spacing:-.02em}h2{font-size:26px}
     a.btn,button{font:inherit;color:inherit;background:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid;border-radius:24px;text-decoration:none;cursor:pointer}
     small{display:block;font-size:14px;color:var(--soft)}.dim,small{font-weight:400}.dim{color:var(--soft)}
@@ -194,17 +207,22 @@ function render(m, { en = false, demo = false } = {}) {
     ul{list-style:none;padding:0;margin:0}li{padding:8px 0;border-top:1px solid var(--line)}q{display:block;color:var(--soft);quotes:none}.issues{margin-bottom:12px}
     summary{cursor:pointer;min-height:44px;padding-top:11px;font-weight:650}textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
     form{padding-bottom:14px}form small{margin-top:6px}.msgs{border-top:1px solid var(--line);margin-top:10px}audio{max-width:100%;display:block;margin-top:6px}
-    </style><div class=top><b>UKULELE MASTER / ${T('Private', 'Privado')}</b><a class=btn href="./">↻ ${T('Refresh', 'Atualizar')}</a></div>
-    <h1>${T('Who is using it', 'Quem está usando')}</h1>
-    <small>${stamp(m.now)} · ${T('Only what each phone has already synced. Offline practice shows up later.', 'Só o que cada celular já sincronizou. Treino offline aparece depois.')}</small>
+    @media(max-width:520px){.top{align-items:flex-start}.brand svg{width:42px;height:42px}.top h1{font-size:27px}.brand{gap:9px}.top a.btn{padding-inline:10px}.fam{padding:14px}}
+    </style><header class=top><div class=brand>${icon}<div><small>Ukulele Master</small><h1>${T('Family dashboard', 'Painel das famílias')}</h1></div></div><a class=btn href="./">↻ ${T('Refresh', 'Atualizar')}</a></header>
+    <main>
     ${demo ? `<p class=note><b>${T('Made-up data.', 'Dados inventados.')}</b> ${T('Nobody here is real.', 'Ninguém aqui é real.')}</p>` : ''}
+    <section class="attention${actions.length ? ' has-actions' : ''}" aria-labelledby=attention>
+      <h2 id=attention>${T('Needs your attention', 'Precisa da sua atenção')}</h2>
+      ${actions.length ? `<ul>${actions.join('')}</ul>` : `<p>${T('No follow-up in the synced data.', 'Nenhuma ação nos dados sincronizados.')}</p>`}
+    </section>
     <div class=tiles>${tiles}</div>
+    <small>${T('Synced data', 'Dados sincronizados')} · ${stamp(m.now)}</small>
     ${m.eventsOn ? '' : `<p class=note>${T('Errors from the phones do not reach this page yet. They start arriving after this version of the app is published and each phone opens it once.', 'Os erros dos celulares ainda não chegam aqui. Começam a chegar depois que esta versão do app for publicada e cada celular abrir uma vez.')}</p>`}
     ${fams.map(family).join('')}
-    <section class=fam><h2>${T('Messages', 'Mensagens')}</h2><ul>${notes || `<li>${T('No message received yet.', 'Nenhuma mensagem recebida ainda.')}</li>`}</ul><small>${T('Latest 60. Names come from the app.', 'Últimas 60. Os nomes vêm do aplicativo.')}</small></section>
-    ${m.loose.length ? `<section class=fam><h2>${T('Problems without a family', 'Problemas sem família')}</h2><small>${T('From phones or computers that did not sign in to a family.', 'De celulares ou computadores que não entraram em uma família.')}</small><ul>${m.loose.slice(0, 10).map(issue).join('')}</ul></section>` : ''}
+    <section class=fam id=messages><h2>${T('Messages', 'Mensagens')}</h2><ul>${notes || `<li>${T('No message received yet.', 'Nenhuma mensagem recebida ainda.')}</li>`}</ul><small>${T('Latest 60. Names come from the app.', 'Últimas 60. Os nomes vêm do aplicativo.')}</small></section>
+    ${m.loose.length ? `<section class=fam id=unassigned><h2>${T('Problems without a family', 'Problemas sem família')}</h2><small>${T('From phones or computers that did not sign in to a family.', 'De celulares ou computadores que não entraram em uma família.')}</small><ul>${m.loose.slice(0, 10).map(issue).join('')}</ul></section>` : ''}
     ${m.sandbox ? `<details><summary>${T('Test card', 'Cartão de teste')}</summary><small>${T('Not counted above.', 'Não entra na contagem acima.')}</small><ul>${logins(m.sandbox)}</ul></details>` : ''}
-    </html>`;
+    </main></html>`;
 }
 
 /* Made-up families, one per situation. Used by --demo and by tests/family-desk.test.js. */

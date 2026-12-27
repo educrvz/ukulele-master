@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-27 — Put Ukulele family follow-ups first (Codex)
+
+- Added the app icon and a first-screen action list to the private family dashboard. Recent problems, quiet families and messages link to their details.
+- Added Ukulele Master to the Notion Leader dashboard with top-level actions and a linked Task Database view. The linked view follows task status. Family evidence remains on the Mac and review findings are recorded as tasks.
+- Edu delegated the PR #20 publication decision. Its event collection is needed for actual phone opens and errors. Galaxy S23 confirmation of the daily-limit reset remains open.
+- Checked all eight Node suites, eight required browser suites, family sync and iOS gift flow. Verified desktop and phone demo layouts and action links, then switched the private Desktop launcher to the reviewed bundle and ran its production read-only check.
+
 | ID | Item | Stage | Updated | Link | Context | Next action | Completion criteria | Waiting on | Review date |
 |---|---|---|---|---|---|---|---|---|---|
 | uke-1 | Real-ukulele microphone check; tune thresholds (`CHORD_MIN` 0.72 in `js/mic.js`) if strums are missed | in progress | 2026-11-29 | [Calibration evidence](docs/microphone-calibration.md) · [Notion check](https://app.notion.com/p/427eeae1044a812c946ddfc24ccf4eae) | PR #12 fixes early completion. Replay checked; Edu says the last attempt worked well, with one possible earlier miss not localized. Thresholds unchanged. | Identify the possibly missed chord/exercise or review the next normal practice; tune only a confirmed missed clean strum. | Correct full sequence advances once per strum; speech and early switches cannot complete it; listening/browser checks pass after any tuning. | Edu — chord/exercise for possible miss or next practice result | 2026-12-29 |

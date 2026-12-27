@@ -4,7 +4,11 @@ const http = require('node:http');
 const { randomBytes } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { Readable } = require('node:stream');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
 const { summarize, render, demoData } = require('./family-desk-view.cjs');
+const icon = readFileSync(resolve(__dirname, '../icons/icon.svg'), 'utf8')
+  .replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 const demo = process.argv.includes('--demo');
 const sql = demo ? null : require('@neondatabase/serverless').neon(process.env.POSTGRES_URL);
 const en = process.env.LANG?.startsWith('en');
@@ -33,7 +37,7 @@ async function readAll(){
   return {learners,notes,logins,opens,problems,eventsOn};
 }
 async function page(){
-  return render(summarize(demo ? demoData() : await readAll()),{en,demo});
+  return render(summarize(demo ? demoData() : await readAll()),{en,demo,icon});
 }
 const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
