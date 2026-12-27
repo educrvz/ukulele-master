@@ -4,7 +4,7 @@ __pycache__/
 .claude/
 /shots/
 .vercel
-node_modules/
+node_modules
 .env
 .env.*
 local-cards/
